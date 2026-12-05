@@ -1,0 +1,9 @@
+{
+  "name": "standard",
+  "kind": "rigor",
+  "version": "0.1.0",
+  "summary": "Default quality base: one check command, tests first, independent review, human merge approval",
+  "use_when": "Any project without a formal regulatory or audit requirement.",
+  "requires": [],
+  "conflicts": []
+}

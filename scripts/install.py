@@ -1,0 +1,510 @@
+"""Install or update Lintel in a project.
+
+Usage:
+    python scripts/install.py <project> --profiles <id>[,<id>...] [--tools claude,kilo]
+    python scripts/install.py <project> --add <id>[,<id>...]   (replaces the current one where only one is allowed)
+    python scripts/install.py <project> --remove <id>[,<id>...]
+    python scripts/install.py <project>            (update with the recorded selection)
+    python scripts/install.py <project> --check    (verify, change nothing)
+    python scripts/install.py --list
+
+A profile id is `<slot>/<name>` for a stack profile (frontend/angular) and
+`<kind>/<name>` for the others (rigor/regulated, delivery/staged-release,
+pattern/outbox).
+
+Everything the framework owns in a project is under .lintel/, plus the
+workflows and agents in the folders each tool reads. Those files are replaced
+on every run. Every other file, including all of docs/, belongs to the
+project: it is created once and never overwritten.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import shutil
+import sys
+from dataclasses import dataclass, field
+from pathlib import Path
+
+FRAMEWORK_VERSION = "0.6.0"
+ROOT = Path(__file__).resolve().parent.parent
+CORE = ROOT / "core"
+BUILTIN_PROFILES = ROOT / "profiles"
+FRAMEWORK_DIR = Path(".lintel")
+MANIFEST = FRAMEWORK_DIR / "manifest.json"
+KINDS = ("stack", "rigor", "delivery", "pattern", "domain")
+# Kinds of which a project holds exactly one, with the profile used when none is chosen.
+SINGLE = {"rigor": "rigor/standard", "delivery": "delivery/continuous"}
+
+# Where each tool looks for project-level skills and agents.
+SKILL_DIRS = {
+    "claude": Path(".claude") / "skills",
+    "kilo": Path(".agents") / "skills",
+}
+AGENT_DIRS = {
+    "claude": Path(".claude") / "agents",
+    "kilo": Path(".kilo") / "agents",
+}
+ACCESS_LEVELS = ("read", "read-run", "write")
+
+
+OWNERSHIP_NOTE = """# .lintel
+
+This folder belongs to Lintel, the framework this project is built with,
+not to the project itself.
+
+- Do not edit anything here. Every file is replaced when the installer
+  runs. To change behaviour, change the selection of profiles (the
+  `reprofile` workflow) or record a decision in `docs/decisions/`.
+- `manifest.json` lists the installed profiles, the framework version and
+  every file the framework owns, including the workflows and agents it
+  placed in the folders the coding tools read.
+- `profiles/` holds the conventions and checks of each installed profile,
+  `lifecycle.md` the stages and standing rules, `catalogue.md` every
+  profile that could be added, `tools/` the scripts profiles provide.
+
+Everything outside this folder and those tool folders is the project's:
+`docs/` in particular holds only the project's own documents.
+
+Commit this folder. `python <framework>/scripts/install.py . --check` fails
+if any file the framework owns was changed by hand or is out of date.
+"""
+
+
+class InstallError(Exception):
+    """A problem the user can fix; reported without a traceback."""
+
+
+@dataclass
+class Profile:
+    """One profile found on disk."""
+
+    path: Path
+    name: str
+    kind: str
+    version: str
+    summary: str
+    use_when: str
+    slot: str = ""
+    requires: list[str] = field(default_factory=list)
+    conflicts: list[str] = field(default_factory=list)
+    source: str = "builtin"
+
+    @property
+    def id(self) -> str:
+        return f"{self.slot if self.kind == 'stack' else self.kind}/{self.name}"
+
+    @property
+    def group(self) -> str:
+        """The exclusive group this profile belongs to, or '' if several may coexist."""
+        if self.kind == "stack":
+            return self.slot
+        return self.kind if self.kind in SINGLE else ""
+
+
+def load_profile(folder: Path, source: str) -> Profile:
+    """Read and validate one profile folder."""
+    manifest = folder / "profile.json"
+    try:
+        data = json.loads(manifest.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise InstallError(f"{manifest}: invalid JSON ({exc})") from exc
+    for key in ("name", "kind", "version", "summary", "use_when"):
+        if not isinstance(data.get(key), str) or not data[key].strip():
+            raise InstallError(f"{manifest}: '{key}' is required")
+    if data["kind"] not in KINDS:
+        raise InstallError(f"{manifest}: kind must be one of {', '.join(KINDS)}")
+    if data["kind"] == "stack" and not data.get("slot"):
+        raise InstallError(f"{manifest}: a stack profile needs a 'slot'")
+    if data["kind"] == "stack" and data["slot"] in KINDS:
+        raise InstallError(f"{manifest}: slot cannot be named {data['slot']}")
+    if not (folder / "PROFILE.md").is_file():
+        raise InstallError(f"{folder}: PROFILE.md is missing")
+    return Profile(
+        path=folder,
+        name=data["name"],
+        kind=data["kind"],
+        version=data["version"],
+        summary=data["summary"],
+        use_when=data["use_when"],
+        slot=data.get("slot", ""),
+        requires=list(data.get("requires", [])),
+        conflicts=list(data.get("conflicts", [])),
+        source=source,
+    )
+
+
+def discover(extra_dirs: list[Path]) -> dict[str, Profile]:
+    """Find every profile under the built-in folder and the extra ones."""
+    found: dict[str, Profile] = {}
+    roots = [(BUILTIN_PROFILES, "builtin")] + [(d, str(d)) for d in extra_dirs]
+    for root, source in roots:
+        if not root.is_dir():
+            raise InstallError(f"profile directory not found: {root}")
+        for manifest in sorted(root.rglob("profile.json")):
+            profile = load_profile(manifest.parent, source)
+            if profile.id in found:
+                raise InstallError(
+                    f"profile {profile.id} is defined twice: "
+                    f"{found[profile.id].path} and {profile.path}"
+                )
+            found[profile.id] = profile
+    return found
+
+
+def validate_selection(ids: list[str], available: dict[str, Profile]) -> list[Profile]:
+    """Check a selection and return its profiles in a stable order."""
+    unknown = [i for i in ids if i not in available]
+    if unknown:
+        raise InstallError(
+            f"unknown profile(s): {', '.join(unknown)}. Run with --list to see the choices."
+        )
+    chosen = [available[i] for i in dict.fromkeys(ids)]
+    groups: dict[str, str] = {}
+    for profile in chosen:
+        if profile.group:
+            if profile.group in groups:
+                raise InstallError(
+                    f"only one {profile.group} profile is allowed: "
+                    f"{groups[profile.group]} and {profile.id}"
+                )
+            groups[profile.group] = profile.id
+    selected = {p.id for p in chosen}
+    for profile in chosen:
+        missing = [r for r in profile.requires if r not in selected]
+        if missing:
+            raise InstallError(f"{profile.id} requires {', '.join(missing)}")
+        clash = [c for c in profile.conflicts if c in selected]
+        if clash:
+            raise InstallError(f"{profile.id} conflicts with {', '.join(clash)}")
+    order = {kind: n for n, kind in enumerate(KINDS)}
+    return sorted(chosen, key=lambda p: (order[p.kind], p.slot, p.name))
+
+
+def parse_agent(path: Path) -> tuple[dict[str, str], str]:
+    """Split a tool-neutral agent file into its frontmatter fields and its body."""
+    text = path.read_text(encoding="utf-8")
+    if not text.startswith("---\n"):
+        raise InstallError(f"{path}: missing frontmatter")
+    head, _, body = text[4:].partition("\n---\n")
+    fields: dict[str, str] = {}
+    for line in head.splitlines():
+        key, sep, value = line.partition(":")
+        if sep:
+            fields[key.strip()] = value.strip()
+    for key in ("name", "description", "access"):
+        if key not in fields:
+            raise InstallError(f"{path}: missing '{key}'")
+    if fields["access"] not in ACCESS_LEVELS:
+        raise InstallError(f"{path}: access must be one of {', '.join(ACCESS_LEVELS)}")
+    return fields, body.lstrip("\n")
+
+
+def render_agent(tool: str, fields: dict[str, str], body: str) -> str:
+    """Write an agent with the frontmatter the given tool expects."""
+    access = fields["access"]
+    head: list[str] = []
+    if tool == "claude":
+        head.append(f"name: {fields['name']}")
+        head.append(f"description: {fields['description']}")
+        if access == "read":
+            head.append("tools: Read, Grep, Glob")
+        elif access == "read-run":
+            head.append("disallowedTools: Write, Edit, NotebookEdit")
+    elif tool == "kilo":
+        head.append(f"description: {fields['description']}")
+        head.append("mode: subagent")
+        if access == "read":
+            head += ["permission:", "  edit: deny", "  bash:", '    "*": deny']
+        elif access == "read-run":
+            head += ["permission:", "  edit: deny"]
+    return "---\n" + "\n".join(head) + "\n---\n\n" + body
+
+
+def catalogue(available: dict[str, Profile], selected: set[str]) -> str:
+    """Describe every available profile, marking the installed ones."""
+    lines = [
+        "# Profile catalogue",
+        "",
+        "Every profile this installation can see. Installed ones are marked.",
+        "To add one: record the decision, then run the installer with `--add <id>`.",
+        "",
+    ]
+    titles = {"stack": "Stack", "rigor": "Rigor", "delivery": "Delivery", "pattern": "Data patterns", "domain": "Domain"}
+    for kind in KINDS:
+        rows = sorted((p for p in available.values() if p.kind == kind), key=lambda p: p.id)
+        if not rows:
+            continue
+        lines += [f"## {titles[kind]}", "", "| Profile | Installed | What it is | Use when |", "|---|---|---|---|"]
+        for p in rows:
+            mark = "yes" if p.id in selected else ""
+            lines.append(f"| `{p.id}` | {mark} | {p.summary} | {p.use_when} |")
+        lines.append("")
+    return "\n".join(lines)
+
+
+def managed_files(
+    tools: list[str], chosen: list[Profile], available: dict[str, Profile]
+) -> dict[Path, str]:
+    """Build every framework-owned file as relative path -> content."""
+    files: dict[Path, str] = {}
+    docs = FRAMEWORK_DIR
+    files[docs / "README.md"] = OWNERSHIP_NOTE
+    files[docs / ".gitattributes"] = "* linguist-generated=true\n"
+    files[docs / "lifecycle.md"] = (CORE / "lifecycle.md").read_text(encoding="utf-8")
+    files[docs / "catalogue.md"] = catalogue(available, {p.id for p in chosen})
+    for profile in chosen:
+        text = (profile.path / "PROFILE.md").read_text(encoding="utf-8")
+        header = f"<!-- profile {profile.id} version {profile.version} -->\n"
+        files[docs / "profiles" / f"{profile.id.replace('/', '-')}.md"] = header + text
+
+    sources = [("core", CORE)] + [(p.id, p.path) for p in chosen]
+    skills: dict[str, tuple[str, Path]] = {}
+    agents: dict[str, tuple[str, Path]] = {}
+    for owner, base in sources:
+        for skill in sorted((base / "workflows").glob("*/SKILL.md")):
+            name = skill.parent.name
+            if name in skills:
+                raise InstallError(f"workflow '{name}' is provided by both {skills[name][0]} and {owner}")
+            skills[name] = (owner, skill.parent)
+        for agent in sorted((base / "agents").glob("*.md")):
+            name = parse_agent(agent)[0]["name"]
+            if name in agents:
+                raise InstallError(f"agent '{name}' is provided by both {agents[name][0]} and {owner}")
+            agents[name] = (owner, agent)
+        tools_dir = base / "tools"
+        for path in sorted(tools_dir.rglob("*")):
+            if path.is_file() and "__pycache__" not in path.parts:
+                rel = FRAMEWORK_DIR / "tools" / path.relative_to(tools_dir)
+                if rel in files:
+                    raise InstallError(f"{rel.as_posix()} is provided twice, the second time by {owner}")
+                files[rel] = path.read_text(encoding="utf-8")
+    for tool in tools:
+        for name, (_, folder) in skills.items():
+            for path in sorted(folder.rglob("*")):
+                if path.is_file():
+                    rel = SKILL_DIRS[tool] / name / path.relative_to(folder)
+                    files[rel] = path.read_text(encoding="utf-8")
+        for name, (_, path) in agents.items():
+            fields, body = parse_agent(path)
+            files[AGENT_DIRS[tool] / f"{name}.md"] = render_agent(tool, fields, body)
+    return files
+
+
+def prompt_selection(available: dict[str, Profile]) -> list[str]:
+    """Ask for the selection, one group at a time."""
+    ids: list[str] = []
+    slots = sorted({p.slot for p in available.values() if p.kind == "stack"})
+    for group in slots + list(SINGLE):
+        options = sorted(p for p in available if available[p].group == group)
+        print(f"\n{group}:")
+        for n, option in enumerate(options, 1):
+            print(f"  {n}. {option}  {available[option].summary}")
+        default = str(options.index(SINGLE[group]) + 1) if group in SINGLE else ""
+        hint = f"Enter for {SINGLE[group]}" if group in SINGLE else "Enter for none"
+        answer = input(f"  number ({hint}): ").strip() or default
+        if answer:
+            try:
+                ids.append(options[int(answer) - 1])
+            except (ValueError, IndexError) as exc:
+                raise InstallError(f"not a valid choice: {answer}") from exc
+    patterns = sorted(p for p in available if available[p].kind in ("pattern", "domain"))
+    if patterns:
+        print("\noptional profiles:")
+        for n, option in enumerate(patterns, 1):
+            print(f"  {n}. {option}  {available[option].summary}")
+        answer = input("  numbers separated by commas (Enter for none): ").strip()
+        for part in filter(None, (a.strip() for a in answer.split(","))):
+            try:
+                ids.append(patterns[int(part) - 1])
+            except (ValueError, IndexError) as exc:
+                raise InstallError(f"not a valid choice: {part}") from exc
+    return ids
+
+
+def split_ids(value: str | None) -> list[str]:
+    return [v.strip() for v in (value or "").split(",") if v.strip()]
+
+
+def run(args: argparse.Namespace) -> int:
+    extra = [Path(d).resolve() for d in args.profile_dir]
+
+    if args.list:
+        available = discover(extra)
+        for kind in KINDS:
+            for profile in sorted((p for p in available.values() if p.kind == kind), key=lambda p: p.id):
+                print(f"{profile.id:<28} {profile.version:<8} {profile.summary}")
+        return 0
+
+    if args.project is None:
+        raise InstallError("give the project directory, or --list")
+    project: Path = args.project.resolve()
+    if not project.is_dir():
+        raise InstallError(f"{project} is not a directory")
+
+    manifest_path = project / MANIFEST
+    previous: dict = {}
+    if manifest_path.is_file():
+        try:
+            previous = json.loads(manifest_path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as exc:
+            raise InstallError(f"{manifest_path}: invalid JSON ({exc})") from exc
+
+    if not extra:
+        extra = [Path(d) for d in previous.get("profile_dirs", [])]
+    available = discover(extra)
+
+    if args.check:
+        if not previous:
+            raise InstallError(f"{project} has no {MANIFEST.as_posix()}; nothing to check")
+        if args.profiles is not None or args.add or args.remove or args.tools:
+            raise InstallError("--check takes no selection; it verifies what is recorded")
+    if args.profiles is not None:
+        ids = split_ids(args.profiles)
+    elif previous:
+        ids = [p["id"] for p in previous.get("profiles", [])]
+    elif sys.stdin.isatty():
+        ids = prompt_selection(available)
+    else:
+        raise InstallError("new project: pass --profiles (see --list for the choices)")
+    removed = split_ids(args.remove)
+    not_installed = [r for r in removed if r not in ids]
+    if not_installed:
+        raise InstallError(f"cannot remove, not installed: {', '.join(not_installed)}")
+    ids = [i for i in ids if i not in removed]
+    replaced: list[tuple[str, str]] = []
+    for new in split_ids(args.add):
+        group = available[new].group if new in available else ""
+        if group:
+            for old in [i for i in ids if i != new and i in available and available[i].group == group]:
+                ids.remove(old)
+                replaced.append((old, new))
+        ids.append(new)
+    for kind, default in SINGLE.items():
+        if not any(i.startswith(f"{kind}/") for i in ids):
+            ids.append(default)
+    chosen = validate_selection(ids, available)
+
+    tools = split_ids(args.tools) if args.tools else previous.get("tools", ["claude", "kilo"])
+    unknown = [t for t in tools if t not in SKILL_DIRS]
+    if unknown:
+        raise InstallError(f"unknown tool(s): {', '.join(unknown)}")
+
+    files = managed_files(tools, chosen, available)
+    was_managed = {Path(p) for p in previous.get("managed", [])}
+
+    if args.check:
+        problems: list[str] = []
+        for rel in sorted(was_managed | set(files)):
+            target = project / rel
+            if rel not in files:
+                problems.append(f"no longer part of the framework: {rel.as_posix()}")
+            elif rel not in was_managed:
+                if not target.exists():
+                    problems.append(f"missing: {rel.as_posix()}")
+            elif not target.is_file():
+                problems.append(f"missing: {rel.as_posix()}")
+            elif target.read_text(encoding="utf-8") != files[rel]:
+                problems.append(f"modified or out of date: {rel.as_posix()}")
+        if previous.get("framework_version") != FRAMEWORK_VERSION:
+            problems.append(
+                f"installed by Lintel {previous.get('framework_version')}, this is {FRAMEWORK_VERSION}"
+            )
+        for problem in problems:
+            print(problem)
+        if problems:
+            print(f"\n{len(problems)} problem(s). Run the installer without --check to restore.")
+            return 1
+        print(f"Lintel files in {project} are intact and up to date.")
+        return 0
+
+    written: list[Path] = []
+    kept: list[Path] = []
+    for rel, content in files.items():
+        dst = project / rel
+        if dst.exists() and rel not in was_managed:
+            if dst.read_text(encoding="utf-8") != content:
+                kept.append(rel)
+                continue
+        if not dst.exists() or dst.read_text(encoding="utf-8") != content:
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            dst.write_text(content, encoding="utf-8", newline="\n")
+            written.append(rel)
+    now_managed = sorted(set(files) - set(kept))
+
+    deleted: list[Path] = []
+    for rel in sorted(was_managed - set(files)):
+        target = project / rel
+        if target.is_file():
+            target.unlink()
+            deleted.append(rel)
+            parent = target.parent
+            while parent != project and not any(parent.iterdir()):
+                parent.rmdir()
+                parent = parent.parent
+
+    created: list[Path] = []
+    for base in [CORE] + [p.path for p in chosen]:
+        templates = base / "templates"
+        for src in sorted(templates.rglob("*")):
+            if src.is_file():
+                rel = src.relative_to(templates)
+                dst = project / rel
+                if not dst.exists():
+                    dst.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(src, dst)
+                    created.append(rel)
+
+    manifest = {
+        "framework_version": FRAMEWORK_VERSION,
+        "tools": tools,
+        "profiles": [{"id": p.id, "version": p.version, "source": p.source} for p in chosen],
+        "profile_dirs": [str(d) for d in extra],
+        "managed": [p.as_posix() for p in now_managed],
+    }
+    manifest_path.parent.mkdir(parents=True, exist_ok=True)
+    manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8", newline="\n")
+
+    print(f"Lintel {FRAMEWORK_VERSION} in {project}")
+    print("Profiles: " + ", ".join(p.id for p in chosen))
+    print(f"  {len(created)} project file(s) created, {len(written)} framework file(s) written, "
+          f"{len(deleted)} removed")
+    for old, new in replaced:
+        print(f"  replaced {old} by {new}")
+    for rel in created:
+        print(f"  created  {rel.as_posix()}")
+    for rel in deleted:
+        print(f"  removed  {rel.as_posix()}")
+    for rel in kept:
+        print(f"  kept     {rel.as_posix()} (exists and is not the framework's; not replaced)")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        description="Install or update Lintel in a project.",
+        epilog="Run with --list to see the available profiles.",
+    )
+    parser.add_argument("project", type=Path, nargs="?", help="project directory")
+    parser.add_argument("--profiles", help="full selection, comma-separated profile ids")
+    parser.add_argument("--add", help="profile ids to add to the current selection")
+    parser.add_argument("--remove", help="profile ids to remove from the current selection")
+    parser.add_argument("--tools", help="comma-separated: " + ", ".join(sorted(SKILL_DIRS)))
+    parser.add_argument(
+        "--profile-dir", action="append", default=[], metavar="DIR",
+        help="extra folder containing profiles; may be repeated",
+    )
+    parser.add_argument("--check", action="store_true",
+                        help="verify the framework's files in the project; write nothing")
+    parser.add_argument("--list", action="store_true", help="list available profiles and exit")
+    args = parser.parse_args(argv)
+    try:
+        return run(args)
+    except InstallError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

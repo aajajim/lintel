@@ -1,0 +1,9 @@
+{
+  "name": "outbox",
+  "kind": "pattern",
+  "version": "0.1.0",
+  "summary": "Publish messages to other systems reliably by writing them in the same transaction as the data",
+  "use_when": "A change in the database must reliably trigger a message or a call to another system, with no loss and no phantom.",
+  "requires": [],
+  "conflicts": []
+}

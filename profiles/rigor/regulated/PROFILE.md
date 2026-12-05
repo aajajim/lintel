@@ -1,0 +1,105 @@
+# Rigor: enterprise and regulated
+
+Everything in the standard profile applies. In addition, every check that a
+stack profile marks `regulated` is mandatory, and the rules below hold.
+
+## Conventions
+
+- **Strict typing.** The strictest mode of each language's type checker, on
+  all code. No suppression without a comment giving the reason.
+- **Documentation in the code.** Every package, module, class and function
+  states its purpose, inputs, outputs and the errors it raises. A
+  documentation linter fails the build when one is missing.
+- **Blocking CI.** A merge is impossible unless all of these pass: types,
+  documentation, tests with the coverage floor, security analysis, secret
+  scan, dependency audit, architecture rules, performance budgets.
+- **Architecture verified automatically.** Module boundaries and dependency
+  direction are expressed as rules that fail the build, for every stack
+  slot.
+- **Architecture decisions traced.** Every architecture decision has a
+  record in `docs/decisions/` before the code that depends on it merges.
+- **Sensitive data known.** Every entity and field is classified in
+  `docs/compliance/data-classification.md`.
+- **Human approval before production.** A named person approves each
+  release; the approval is recorded in
+  `docs/compliance/release-approvals.md` before deployment.
+- **Audit trail of agent actions.** Every commit states the workflow, the
+  plan or change, the task and the agent that produced it, as trailers at
+  the end of the commit message:
+
+  ```
+  Workflow: build
+  Plan: 003
+  Task: 2
+  Agent: builder
+  ```
+
+  CI rejects commits without them (`.lintel/tools/check_commit_trailers.py`).
+  The main branch is protected: no direct push, no force push, so history
+  cannot be rewritten.
+
+## Checks
+
+| Check                          | Enforced by                                  |
+|--------------------------------|----------------------------------------------|
+| Strict types                   | each stack profile's `regulated` type check  |
+| In-code documentation          | each stack profile's documentation linter    |
+| Coverage floor                 | threshold in CI                              |
+| Static security analysis       | analyser in CI, findings block               |
+| Secrets                        | secret scan before commit and in CI          |
+| Dependencies                   | audit in CI; lock files; new ones approved   |
+| Architecture rules             | boundary checks of each stack profile        |
+| Performance budgets            | timed tests and size budgets                 |
+| Commit trailers                | `.lintel/tools/check_commit_trailers.py`   |
+| Release approval present       | pipeline step reading the approvals file     |
+
+## At domain
+
+Classify every kind of data named in the glossary in
+`docs/compliance/data-classification.md`. Ask who owns each and how long it
+may be kept.
+
+## At spec
+
+Run the `compliance` workflow in its spec mode before asking for approval.
+
+## At plan
+
+Flag every task that touches data classified as sensitive or restricted,
+and every task that needs an architecture decision. The decision record is
+a task of its own, placed before the code that depends on it.
+
+## At build
+
+Add the commit trailers. Write the documentation with the code, not after.
+No sensitive data in logs, fixtures, tests or error messages.
+
+## At review
+
+Always call `security-reviewer`. Run the `compliance` workflow in its build
+mode. A missing decision record or classification is a blocking finding.
+
+## At ship
+
+Run the `compliance` workflow in its release mode. Do not ask for the
+production deployment until the approval is recorded.
+
+## At amend
+
+The impact report states the effect on data classification, on retention
+and on existing approvals.
+
+## When adopted
+
+For a project that started under the standard profile:
+
+- Fill `docs/compliance/data-classification.md` for every existing entity
+  and field, with the user. This comes first; the other rules depend on it.
+- Turn on each `regulated` check of each stack profile. Where the existing
+  code does not pass, start from a recorded baseline that rejects new
+  violations, and plan the backlog.
+- Commit trailers are required from the adoption commit onward; give that
+  commit as the base reference to the trailer check.
+- Write decision records for the architecture choices already made, marked
+  as recorded after the fact.
+- Protect the main branch.

@@ -1,0 +1,58 @@
+---
+name: build
+description: Implement exactly one task from an approved plan, test first, and prove it with the check command. Use for each task of a plan, one task per session.
+---
+
+# Build
+
+Goal: one task from the plan, done and proven, committed, with the plan
+updated so the next session knows where things stand.
+
+Do one task only. Do not start the next one.
+
+## Steps
+
+1. Read the plan in `docs/plans/` and take the first unfinished task. If the
+   plan is not approved, stop.
+2. Read the acceptance criteria the task covers and the code it touches.
+3. Write the test first, from the criterion and not from the implementation
+   you have in mind. Put the criterion's identifier (`AC-n`) in the test's
+   name or description, so the test can be found from the spec later. Run it and show that it fails for the right reason.
+4. Write the smallest change that makes it pass. Reuse what the plan named.
+   Follow the conventions of the profiles in `.lintel/profiles/`,
+   and apply each one's `At build` section.
+5. For a task with a screen: open it, take a screenshot, and check the
+   empty, loading and error states and the use of the design system.
+6. Run the check command. Fix what it reports.
+7. Update the plan: mark the task done, and record under Progress anything
+   surprising and any decision taken. A decision between real alternatives
+   also gets a record in `docs/decisions/`.
+8. Commit. The message names the task and the criteria, for example
+   `plan 003 task 2: upload validation (AC-7, AC-8)`.
+
+## Rules
+
+- Never change a test or the CI configuration to make a check pass. If a
+  test is wrong, say why and ask before changing it.
+- If the task turns out larger than planned, stop and propose a split
+  instead of pressing on.
+- After two failed attempts at the same problem, stop. Write under Progress
+  what was tried and what was ruled out, and end the session.
+- Ask before adding a dependency or changing the schema, unless the plan
+  already approved it.
+- If the task would break an invariant in `docs/domain/invariants.md`,
+  stop and report; do not work around it.
+
+## Exit check
+
+Show the command and its output; a statement is not evidence.
+
+- The new test failed before the change and passes after it.
+- The check command passes.
+- The plan shows the task as done, with notes.
+- The work is committed.
+
+## Then
+
+Stop. The next task, or the `review` workflow when the plan is complete,
+starts in a fresh session.

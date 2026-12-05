@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 292" width="1200" height="292" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-labelledby="t d">
+<title id="t">Staged release</title>
+<desc id="d">Three environments: DEV, UAT and PROD. A release is cut from DEV, built once and deployed to UAT with a test book. Users test, answer and attach screenshots; fixes and retest rounds follow. After a named sign-off the same package is promoted to PROD. A hotfix path goes from the production tag through UAT and back to the main branch.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#57606A"/></marker></defs>
+<rect x="0" y="0" width="1200" height="292" rx="14" fill="#FFFFFF"/>
+<rect x="40" y="28" width="300" height="170" rx="10" fill="#F6F8FA" stroke="#8C959F" stroke-width="1.5"/>
+<text x="60" y="62" font-size="18" font-weight="700" fill="#1F2328" text-anchor="start">DEV</text>
+<text x="107" y="62" font-size="13" font-weight="400" fill="#57606A" text-anchor="start">development</text>
+<text x="60" y="94" font-size="13" font-weight="400" fill="#1F2328" text-anchor="start">every merge to main is deployed</text>
+<text x="60" y="118" font-size="13" font-weight="400" fill="#1F2328" text-anchor="start">synthetic data</text>
+<text x="60" y="142" font-size="13" font-weight="400" fill="#57606A" text-anchor="start">agents: full access</text>
+<rect x="450" y="28" width="300" height="170" rx="10" fill="#FFF8C5" stroke="#BF8700" stroke-width="1.5"/>
+<text x="470" y="62" font-size="18" font-weight="700" fill="#1F2328" text-anchor="start">UAT</text>
+<text x="517" y="62" font-size="13" font-weight="400" fill="#57606A" text-anchor="start">acceptance by users</text>
+<text x="470" y="94" font-size="13" font-weight="400" fill="#1F2328" text-anchor="start">users follow the test book</text>
+<text x="470" y="118" font-size="13" font-weight="400" fill="#1F2328" text-anchor="start">answer, comment, attach screenshots</text>
+<text x="470" y="142" font-size="13" font-weight="400" fill="#1F2328" text-anchor="start">fixes, then retest rounds</text>
+<text x="470" y="166" font-size="13" font-weight="400" fill="#57606A" text-anchor="start">agents: through the pipeline only</text>
+<rect x="860" y="28" width="300" height="170" rx="10" fill="#E6F4EA" stroke="#2DA44E" stroke-width="1.5"/>
+<text x="880" y="62" font-size="18" font-weight="700" fill="#1F2328" text-anchor="start">PROD</text>
+<text x="940" y="62" font-size="13" font-weight="400" fill="#57606A" text-anchor="start">live</text>
+<text x="880" y="94" font-size="13" font-weight="400" fill="#1F2328" text-anchor="start">runs the last accepted release</text>
+<text x="880" y="118" font-size="13" font-weight="400" fill="#1F2328" text-anchor="start">verified after the switch-over</text>
+<text x="880" y="142" font-size="13" font-weight="400" fill="#1F2328" text-anchor="start">rollback rehearsed beforehand</text>
+<text x="880" y="166" font-size="13" font-weight="400" fill="#57606A" text-anchor="start">agents: no access</text>
+<line x1="346" y1="113.0" x2="444" y2="113.0" stroke="#57606A" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="395.0" y="83.0" font-size="13" font-weight="700" fill="#1F2328" text-anchor="middle">release</text>
+<text x="395.0" y="101.0" font-size="12" font-weight="400" fill="#57606A" text-anchor="middle">build once</text>
+<text x="395.0" y="135.0" font-size="12" font-weight="400" fill="#57606A" text-anchor="middle">test book</text>
+<line x1="756" y1="113.0" x2="854" y2="113.0" stroke="#57606A" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="805.0" y="83.0" font-size="13" font-weight="700" fill="#9A6700" text-anchor="middle">sign-off</text>
+<text x="805.0" y="101.0" font-size="12" font-weight="400" fill="#57606A" text-anchor="middle">by a person</text>
+<text x="805.0" y="135.0" font-size="12" font-weight="400" fill="#57606A" text-anchor="middle">same package</text>
+<path d="M1010.0 200 V242 H606.0" fill="none" stroke="#57606A" stroke-width="1.5" stroke-dasharray="5 4"/>
+<path d="M600.0 242 V203" fill="none" stroke="#57606A" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#a)"/>
+<path d="M594.0 242 H190.0 V203" fill="none" stroke="#57606A" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#a)"/>
+<text x="805.0" y="264" font-size="12.5" font-weight="400" fill="#57606A" text-anchor="middle">hotfix: from the production tag, tested in UAT first</text>
+<text x="395.0" y="264" font-size="12.5" font-weight="400" fill="#57606A" text-anchor="middle">then brought back into main</text>
+</svg>

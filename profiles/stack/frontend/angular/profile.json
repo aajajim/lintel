@@ -1,0 +1,10 @@
+{
+  "name": "angular",
+  "kind": "stack",
+  "slot": "frontend",
+  "version": "0.1.0",
+  "summary": "Angular with strict TypeScript, standalone components and signals",
+  "use_when": "A web front end in an organisation that standardises on Angular, or a form-heavy application that benefits from its built-in structure.",
+  "requires": [],
+  "conflicts": []
+}

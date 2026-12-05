@@ -1,0 +1,82 @@
+# Lifecycle
+
+Each stage produces one artifact in the repository and has one exit check.
+A stage is done when its exit check passes, not when the agent says so.
+
+| # | Stage    | Artifact                               | Exit check                                              |
+|---|----------|----------------------------------------|---------------------------------------------------------|
+| 1 | Frame    | `docs/brief.md`                        | Success measure is observable; non-goals listed; approved |
+| 2 | Domain   | `docs/domain/`                         | Terms defined once; every invariant is checkable; approved |
+| 3 | Spec     | `docs/spec.md`                         | Every criterion is testable; every screen has its states |
+| 4 | Design   | `docs/decisions/`, `docs/integrations/` | Rules exist as machine-checked config; contracts written |
+| 5 | Skeleton | Running empty app, CI pipeline         | Fresh clone passes `check`; CI green; deploy path proven |
+| 6 | Build    | Code and tests for one slice           | Criteria of the slice pass in CI                         |
+| 7 | Ship     | Release                                | Independent review done; scans clean; rollback known     |
+| 8 | Evolve   | `docs/changes/NNN-name.md`             | Change is expressed against the existing spec            |
+
+Evolve feeds back into Spec: an extension is a change proposal, then the same
+loop at the size its track requires.
+
+A change of direction after work has been built is an amendment. The brief
+and spec are never edited directly: the `amend` workflow analyses the impact
+on built and planned work, gets approval, then updates brief, domain, spec,
+decisions and plans in that order, and ends with a rework plan.
+
+## Profiles
+
+The stages and workflows are the same for every project. What differs is in
+the profiles chosen when the framework was installed, listed in
+`.lintel/manifest.json` and documented in `.lintel/profiles/`:
+
+- **stack** profiles, one per slot (front end, back end, database, file
+  storage, authentication, reporting): conventions, structure and checks;
+- one **rigor** profile: how strict the checks and approvals are;
+- one **delivery** profile: how work reaches production, either each
+  change on its own or grouped into releases that users accept first;
+- **pattern** profiles: optional data patterns, added when the spec calls
+  for them;
+- **domain** profiles: optional shared vocabulary and rules for a field.
+
+A profile document may contain sections named `At <stage>`. Each workflow
+applies the matching section of every installed profile. Profiles add to a
+workflow; they never remove a step.
+
+`.lintel/` is owned by the framework and is replaced on update. Do not
+edit it; change a profile or record a decision instead. Everything under
+`docs/` belongs to the project; the framework never writes its own files
+there.
+
+The selection is not fixed at the start. A project typically begins light
+and tightens as it grows: a data pattern is added when an entity needs it,
+continuous delivery gives way to staged releases once there is a production
+to protect, the rigor level is raised when the context requires it. Each
+such change goes through the `reprofile` workflow.
+
+## Tracks
+
+| Track   | Use when                              | Stages used            |
+|---------|---------------------------------------|------------------------|
+| Quick   | The diff fits in one sentence         | Build only             |
+| Feature | Several files, behaviour is understood | Plan, Build, Review    |
+| Product | New system or a major extension       | All eight              |
+
+If in doubt between two tracks, take the lighter one and escalate when the
+work turns out larger than expected.
+
+## Standing rules
+
+- One stage per session. Start a fresh session for the next stage; the
+  artifact is the handoff.
+- Every session starts by reading `docs/domain/invariants.md` and
+  `docs/domain/glossary.md`. An invariant is never violated, whatever a task
+  says; a conflict between a task and an invariant stops the work.
+- Only one agent writes code at a time. Other agents read, explore or review.
+  The exception is tasks a plan marks `[parallel]`, each built in its own
+  git worktree and merged one at a time.
+- Acceptance criteria are never renumbered. Tests and commit messages cite
+  them, which is what makes later changes traceable.
+- A decision that is not visible in the code gets a record in
+  `docs/decisions/`.
+- Tests and CI configuration are not edited to make a failing check pass.
+- After two failed corrections on the same problem, stop, clear the session
+  and restate the task.

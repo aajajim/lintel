@@ -1,0 +1,56 @@
+---
+name: ship
+description: Take a reviewed change through release: final checks, scans, migration safety, staging, production through the pipeline, verification and rollback readiness. Use when a plan is complete and its review verdict is ready to merge.
+---
+
+# Ship
+
+Goal: the change runs in production, has been verified there, and can be
+rolled back. The agent prepares and verifies; the pipeline deploys; a person
+approves.
+
+The agent never holds production credentials and never deploys to
+production by hand.
+
+## Steps
+
+1. Confirm the preconditions: the plan is complete, the `review` verdict is
+   ready to merge, and a person has approved the merge. If any is missing,
+   stop.
+2. Confirm CI is green on the merged main branch, from a clean checkout.
+3. Run the scans and read their output: secrets, dependency
+   vulnerabilities, static analysis. A new finding blocks the release or
+   gets a written, approved exception.
+4. Check each migration: it has been applied to a copy of realistic data,
+   it can be reversed or a backup-and-restore path is written down, and it
+   does not lock or drop anything the running version still uses.
+5. Check configuration: every new setting and secret exists in the staging
+   and production environments, and none is in the repository.
+6. Apply the `At ship` section of every profile in
+   `.lintel/profiles/`.
+7. Deploy to staging through the pipeline. Run the end-to-end tests there
+   and walk through the acceptance criteria of the change.
+8. Write the release notes from the plan and the commits: what changed for
+   users, what changed for operators, and how to roll back.
+9. Tag the version.
+10. Ask a person to trigger the production deployment through the pipeline.
+11. Verify in production: health endpoint, error rate in the logs, and one
+    real pass through the main flow the change affects.
+12. Mark the plan as done, and update the status of the spec or change
+    document.
+
+## Exit check
+
+Show the evidence for each line.
+
+- CI green on the released commit.
+- Scans clean, or exceptions approved in writing.
+- Migrations rehearsed and their reverse path stated.
+- Staging end-to-end tests pass.
+- Production verification done after deployment.
+- The rollback command or procedure is written in the release notes.
+
+## If production verification fails
+
+Roll back first, through the pipeline, then investigate. Write what
+happened under Progress in the plan.

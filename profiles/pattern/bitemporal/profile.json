@@ -1,0 +1,9 @@
+{
+  "name": "bitemporal",
+  "kind": "pattern",
+  "version": "0.1.0",
+  "summary": "Keep both when a fact was true and when the system knew it",
+  "use_when": "Users must reproduce what the system showed at a past date, or correct past data without losing what was previously recorded.",
+  "requires": [],
+  "conflicts": []
+}

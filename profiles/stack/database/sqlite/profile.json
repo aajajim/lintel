@@ -1,0 +1,10 @@
+{
+  "name": "sqlite",
+  "kind": "stack",
+  "slot": "database",
+  "version": "0.1.0",
+  "summary": "SQLite file database with versioned migrations",
+  "use_when": "A prototype, a single-user tool, or an embedded store. Not for several concurrent writers.",
+  "requires": [],
+  "conflicts": []
+}

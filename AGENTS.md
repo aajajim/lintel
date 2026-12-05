@@ -1,0 +1,50 @@
+# AGENTS.md
+
+This repository is Lintel itself, the framework, not a project that uses
+it.
+
+## Commands
+
+- Run the tests: `python -m unittest discover -s tests -v`
+- Regenerate the README diagrams: `python scripts/make_overview.py`
+- List profiles: `python scripts/install.py --list`
+- Try the installer: `python scripts/install.py <empty-dir> --profiles <ids>`
+
+## Where things are
+
+- `core/lifecycle.md`: stages, tracks, standing rules, how profiles hook in.
+- `core/workflows/<name>/SKILL.md`: one workflow each.
+- `core/agents/<name>.md`: one agent each, with an `access` level.
+- `core/templates/`: files created once in a project.
+- `profiles/`: stack, rigor, delivery and pattern profiles.
+- `docs/`: guides for people who use the framework, such as
+  `creating-a-profile.md`.
+- `design/decisions/`: why the framework itself is the way it is.
+- `scripts/install.py`: installs, adds, removes, updates; translates agents
+  per tool.
+
+## Rules
+
+- The core stays generic. Nothing specific to a stack, a business domain or
+  one project goes in `core/`. Stack and rigor specifics go in a profile.
+  Nothing from any real project goes in this repository at all: no brief,
+  spec, plan or manifest of a project that uses the framework. A project
+  used to try the framework lives in its own repository. A test fails if
+  such a file appears here.
+- In a project, everything the framework owns goes under `.lintel/` or
+  in the tool folders, never in the project's `docs/`.
+- A design choice about the framework gets a record in `design/decisions/`.
+- A change of behaviour for some projects only is a profile hook
+  (`At <stage>`), not a condition in a core workflow.
+- Core files and profiles stay tool-neutral. Tool-specific syntax lives only
+  in `scripts/install.py`.
+- Every change to the lifecycle, a workflow, an agent, a template, a
+  profile or the installer updates `README.md` in the same change.
+- If the change alters what a diagram shows, edit
+  `scripts/make_overview.py` and regenerate the files in `assets/` in the
+  same change. One figure carries one idea; add a figure instead of
+  crowding one. Never edit an SVG by hand. A test fails if one is stale.
+- Keep workflows short. A rule that can be a check belongs in a check.
+- Run the tests before saying a change is done, and show the output.
+- A change of direction for the framework itself follows its own rule:
+  brief first, then what it affects, then the build.

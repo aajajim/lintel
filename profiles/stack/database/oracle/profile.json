@@ -1,0 +1,10 @@
+{
+  "name": "oracle",
+  "kind": "stack",
+  "slot": "database",
+  "version": "0.1.0",
+  "summary": "Oracle Database with versioned migrations and a dedicated CI job",
+  "use_when": "The organisation requires Oracle.",
+  "requires": [],
+  "conflicts": []
+}

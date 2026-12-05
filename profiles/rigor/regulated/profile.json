@@ -1,0 +1,9 @@
+{
+  "name": "regulated",
+  "kind": "rigor",
+  "version": "0.1.0",
+  "summary": "Enterprise and regulated contexts: strict typing, mandatory in-code documentation, blocking CI, enforced architecture, recorded human approvals, audit trail",
+  "use_when": "The system handles sensitive or regulated data, is subject to audit, or the organisation requires traceable approvals.",
+  "requires": [],
+  "conflicts": []
+}

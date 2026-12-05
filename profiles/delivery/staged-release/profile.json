@@ -1,0 +1,9 @@
+{
+  "name": "staged-release",
+  "kind": "delivery",
+  "version": "0.1.0",
+  "summary": "Three environments (DEV, UAT, PROD): changes are grouped into a release, tested by users in UAT, signed off, then promoted",
+  "use_when": "Production must keep running untouched while new work is developed, and users must test and accept a release before it goes live.",
+  "requires": [],
+  "conflicts": []
+}

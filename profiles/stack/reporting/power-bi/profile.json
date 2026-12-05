@@ -1,0 +1,10 @@
+{
+  "name": "power-bi",
+  "kind": "stack",
+  "slot": "reporting",
+  "version": "0.1.0",
+  "summary": "Power BI reporting on a dedicated, versioned reporting layer",
+  "use_when": "Dashboards and reports are built in Power BI by people other than the application's developers.",
+  "requires": [],
+  "conflicts": []
+}

@@ -1,0 +1,9 @@
+{
+  "name": "append-only",
+  "kind": "pattern",
+  "version": "0.1.0",
+  "summary": "Tables where rows are only ever inserted",
+  "use_when": "A record must be provably unaltered: ledgers, audit logs, signed events.",
+  "requires": [],
+  "conflicts": []
+}

@@ -1,0 +1,10 @@
+{
+  "name": "python-fastapi",
+  "kind": "stack",
+  "slot": "backend",
+  "version": "0.1.0",
+  "summary": "Python service with FastAPI, layered around a pure domain package",
+  "use_when": "Business logic or calculation engines in Python, exposed through an HTTP API.",
+  "requires": [],
+  "conflicts": []
+}

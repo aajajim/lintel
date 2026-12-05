@@ -1,0 +1,102 @@
+# Front end: Angular
+
+Angular changes with every major version. Use the current stable release and
+its own guidance: where the Angular command-line tool's assistant server
+(`ng mcp`) is available, consult its best-practices tool before generating
+code, and prefer it to remembered conventions.
+
+## Conventions
+
+- TypeScript strict mode and Angular strict templates.
+- Standalone components only. No NgModules in new code.
+- State in signals: `signal`, `computed`, `input`, `output`, `model`. Use
+  RxJS for streams and events, converted to signals at the component edge.
+- Built-in control flow (`@if`, `@for`, `@switch`); no structural directive
+  equivalents in new templates.
+- Zoneless change detection and `OnPush` semantics.
+- Dependencies through `inject()`.
+- Lazy-load every feature route.
+- Server data goes through one typed client generated from the back end's
+  schema, wrapped in services. Components never call `HttpClient` directly.
+- Every data-driven screen implements its empty, loading and error states.
+
+## Forms
+
+- One forms approach for the whole application, recorded as a decision at
+  the skeleton stage: signal forms if the project's Angular version ships
+  them as stable, otherwise typed reactive forms.
+- No template-driven forms for business data.
+- Validation rules live beside the form model, not in templates. Each rule
+  that mirrors a business rule cites it by identifier.
+- Each field shows its error next to the field, and the form announces
+  errors to assistive technology.
+- A form never loses what the user typed on a failed submit.
+
+## Design system
+
+- One component library, chosen at the skeleton stage and recorded as a
+  decision (for example Angular Material with the CDK, or the
+  organisation's own library).
+- Theme through the library's tokens and CSS custom properties, defined in
+  one theme folder. No colour, spacing or type size literal in a component
+  style.
+- Shared components live in `shared/ui`; look there before creating one.
+
+## Structure
+
+```
+frontend/
+  src/app/
+    core/           app-wide singletons: auth, http interceptors, config
+    shared/
+      ui/           shared presentational components
+      util/         pure helpers
+    features/
+      <feature>/
+        pages/      routed components
+        components/ feature-local components
+        data/       services and state for this feature
+        <feature>.routes.ts
+    api/            typed client generated from the back-end schema
+    theme/          tokens; the only place colours and spacing live
+  e2e/
+```
+
+Dependency direction: `features` may import `shared`, `core` and `api`;
+`shared` imports nothing from `features` or `core`; a feature never imports
+another feature.
+
+## Checks
+
+| Check                          | Tool                                   | Required from |
+|--------------------------------|----------------------------------------|---------------|
+| Types and templates            | `ng build` with strict options         | standard      |
+| Lint                           | angular-eslint                         | standard      |
+| Dependency direction           | ESLint import boundaries               | standard      |
+| No raw colours or spacing      | Stylelint rule on style values         | standard      |
+| Unit and component tests       | the CLI's default test runner          | standard      |
+| End to end                     | Playwright                             | standard      |
+| Accessibility                  | axe inside the Playwright tests        | standard      |
+| Dependency audit               | `npm audit`, lock file committed       | standard      |
+| Documented public members      | ESLint JSDoc rules on exported symbols | regulated     |
+| Bundle budgets                 | `budgets` in `angular.json`, as errors | regulated     |
+
+## At skeleton
+
+Generate the workspace with the CLI's strict defaults. Create the structure
+above, the theme folder, one lazy-loaded feature with one page and its three
+states, one form with one validated field, and one test at each level.
+Record the forms approach and the component library as decisions. Prove the
+dependency-direction rule and the raw-colour rule by breaking each once.
+
+## At build
+
+For a task with a screen: build from `shared/ui` first, then open the screen
+and check its states at phone, tablet and desktop widths. For a form: check
+keyboard order, error announcement and that a failed submit keeps the input.
+
+## At review
+
+Check for NgModules or structural directives in new code, state held
+outside signals without reason, cross-feature imports, `HttpClient` used in
+components, and form rules written in templates.

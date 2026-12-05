@@ -1,0 +1,124 @@
+# Creating a Lintel profile
+
+A profile adds what is specific to a stack, a level of rigor, a data pattern
+or a business field, without changing the core. It is a folder with two
+required files.
+
+```
+my-profile/
+  profile.json      what it is
+  PROFILE.md        what agents must follow
+  workflows/        optional: extra workflows, one folder each with SKILL.md
+  agents/           optional: extra agents, tool-neutral format
+  templates/        optional: files created once in the project
+  tools/            optional: scripts, installed under .lintel/tools/
+```
+
+## profile.json
+
+```json
+{
+  "name": "vue",
+  "kind": "stack",
+  "slot": "frontend",
+  "version": "1.0.0",
+  "summary": "Vue with TypeScript in strict mode",
+  "use_when": "A web front end where the team knows Vue.",
+  "requires": [],
+  "conflicts": []
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `name` | Lower case, hyphens. |
+| `kind` | `stack`, `rigor`, `delivery`, `pattern` or `domain`. |
+| `slot` | Stack profiles only: the slot it fills, for example `frontend`, `backend`, `database`, `storage`, `auth`, `reporting`. A new slot name creates a new slot. |
+| `version` | The profile's own version, recorded in each project's `.lintel/manifest.json`. |
+| `summary` | One line, shown by `--list` and in the catalogue. |
+| `use_when` | When to choose it. The spec workflow reads this to propose patterns. |
+| `requires` | Profile ids that must also be installed. |
+| `conflicts` | Profile ids that must not be. |
+
+The profile's id is `<slot>/<name>` for a stack profile and `<kind>/<name>`
+otherwise. A project can hold one profile per slot, exactly one rigor
+profile, exactly one delivery profile, and any number of pattern and domain
+profiles.
+
+## PROFILE.md
+
+Start with a level-one title. Then use the sections that apply:
+
+| Section | Content |
+|---|---|
+| `## Conventions` | The rules to follow when writing code. Short, concrete, checkable. |
+| `## Structure` | The folder layout and the allowed direction of dependencies. |
+| `## Checks` | A table of checks: what is checked, the tool, and for stack profiles the rigor level from which it is required (`standard` or `regulated`). |
+| `## Do not use when` | For patterns: when the cost is not worth it. |
+| `## At <stage>` | What to do in addition during that workflow. |
+| `## When adopted` | What to do when the profile is added to a project that is already running: baselines, migrations of existing data, what cannot be recovered. Applied by the `reprofile` workflow. |
+
+The stages that have a hook are: `domain`, `spec`, `integrate`, `skeleton`,
+`plan`, `build`, `review`, `ship`, `amend`, and `release` under staged
+delivery. A hook adds to a workflow; it
+cannot remove a step. The test suite rejects a hook for a stage that no
+workflow applies.
+
+Write for an agent that reads the file cold:
+
+- State what to do, not background. If a rule can be a check, name the
+  check.
+- Do not restate what the tool's own documentation says; point to it.
+- Avoid pinning version-specific details that will age. Say "the current
+  stable release" and name the decision to record.
+- Keep it under two screens. Agents read every installed profile.
+- A data pattern must have a `Do not use when` section, and an `At spec`
+  section that scopes it to the entities named in the spec's `Data
+  patterns` table. The test suite checks both.
+
+## Workflows, agents and templates
+
+- A workflow is `workflows/<name>/SKILL.md` with `name` and `description`
+  in its frontmatter; `name` must equal the folder name and be unique across
+  the core and the installed profiles.
+- An agent is `agents/<name>.md` with `name`, `description` and `access`
+  (`read`, `read-run` or `write`) in its frontmatter. The installer turns
+  `access` into each tool's permission syntax. Do not write tool-specific
+  frontmatter.
+- Files under `templates/` are copied into the project at the same relative
+  path, once. They belong to the project afterwards and are never
+  overwritten or deleted by the installer.
+- Files under `tools/` are installed in the project's `.lintel/tools/`
+  and stay the framework's: they are replaced on every update and removed
+  when the profile is removed. Refer to them by that path in the profile's
+  text. They must be text files.
+
+## What must not go in a profile
+
+Nothing that belongs to one project: its glossary, its business rules, its
+systems, its names. Those are produced inside the project by the `domain`
+and `integrate` workflows. A domain profile holds only what is true for a
+whole field and safe to share.
+
+## Using and sharing a profile
+
+Keep profiles anywhere, for example in their own repository, and point the
+installer at the folder that contains them:
+
+```
+python scripts/install.py <project> --profile-dir ../our-profiles --add frontend/vue
+```
+
+The folder is remembered in the project's `.lintel/manifest.json`, with each
+profile's version and where it came from. To propose a profile for this
+repository, add it under `profiles/` and run the tests.
+
+## Checking your profile
+
+```
+python scripts/install.py --list --profile-dir <folder>
+python scripts/install.py <empty-folder> --profile-dir <folder> --profiles <id>
+```
+
+The first shows whether the manifest is valid. The second shows the files a
+project receives.

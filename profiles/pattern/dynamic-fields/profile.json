@@ -1,0 +1,9 @@
+{
+  "name": "dynamic-fields",
+  "kind": "pattern",
+  "version": "0.1.0",
+  "summary": "User-defined fields driven by a catalogue instead of schema changes",
+  "use_when": "Administrators must add or change fields on an entity without a release, and those fields must still be validated and reportable.",
+  "requires": [],
+  "conflicts": []
+}

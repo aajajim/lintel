@@ -1,0 +1,60 @@
+---
+name: adopt
+description: Bring an existing codebase under the framework without rewriting it: survey it, record how it really works, establish a baseline check, and agree an ordered list of gaps. Use once on a project that was not started with this framework.
+---
+
+# Adopt
+
+Goal: an existing project gains the framework's memory and checks, starting
+from how it actually is. Nothing is refactored in this workflow.
+
+Describe what exists; do not describe what should exist.
+
+## Steps
+
+1. Survey, read-only: the structure, the languages and frameworks, how it
+   is run, tested, built and deployed, the dependencies, and any existing
+   documentation or CI. Use a separate read-only agent for wide searches if
+   the tool supports one.
+2. Run what already exists: tests, linters, the build. Record the baseline
+   exactly, including what fails. Fix nothing.
+3. Write `AGENTS.md` with the real commands and a map of where things are.
+4. Write `docs/decisions/0001-current-architecture.md` describing the
+   actual structure and the rules the code really follows. Where the code
+   is inconsistent, say so. Compare with the installed profiles in
+   `.lintel/profiles/` and list each difference as a gap, not as
+   something to fix now.
+5. Write `docs/domain/` from the code, the screens and the user: the terms
+   actually used, the rules actually enforced. Mark each as observed or
+   told by the user.
+6. Write `docs/spec.md` for the main flows as observed behaviour. Mark each
+   statement as observed from code, observed by running, or told by the
+   user. Do not invent intent.
+7. Interview the user for the decisions the code cannot explain: why this
+   database, why this structure, what must never change. Record each with
+   the `decide` workflow.
+8. List the gaps against the framework's standard: missing check command,
+   missing tests around critical flows, no type checking, no layer rules,
+   no secret scan, no CI gate, no design system, and each check the installed
+   profiles require. Rank them by the risk they
+   carry for upcoming work.
+9. Propose a ratchet. Each new check starts in a mode that accepts today's
+   violations as a baseline and rejects new ones, so the check can be
+   turned on now and the backlog reduced over time.
+10. Create the single check command from what passes today, and wire it
+   into a pre-commit hook and CI.
+11. Agree with the user the order in which gaps will be closed. Each gap
+    becomes a change handled by the normal `plan`, `build`, `review` loop.
+
+## Rule for later changes
+
+Before changing an area that has no tests, first write tests that pin down
+its current behaviour, then change it.
+
+## Exit check
+
+- The check command exists and passes on the code as it is today.
+- `AGENTS.md` contains commands that were actually run.
+- The baseline of failures is written down.
+- The gap list is ranked and the user has agreed the order.
+- No production code was changed.

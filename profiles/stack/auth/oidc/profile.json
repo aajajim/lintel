@@ -1,0 +1,10 @@
+{
+  "name": "oidc",
+  "kind": "stack",
+  "slot": "auth",
+  "version": "0.1.0",
+  "summary": "Sign-in delegated to an OpenID Connect identity provider",
+  "use_when": "Users already have accounts in an organisational or third-party identity provider.",
+  "requires": [],
+  "conflicts": []
+}

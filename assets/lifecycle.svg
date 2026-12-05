@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 196" width="1200" height="196" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-labelledby="t d">
+<title id="t">Lifecycle</title>
+<desc id="d">Eight stages in a row: Frame, Domain, Spec, Design, Skeleton, Build, Ship, Evolve. Each names the artifact it produces. A dashed arrow loops from Evolve back to Spec for each new change.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#57606A"/></marker></defs>
+<rect x="0" y="0" width="1200" height="196" rx="14" fill="#FFFFFF"/>
+<rect x="34" y="64" width="124" height="48" rx="24" fill="#E6EEFB" stroke="#3B6FD4" stroke-width="1.5"/>
+<text x="96.0" y="94" font-size="15" font-weight="600" fill="#1F2328" text-anchor="middle">1 Frame</text>
+<text x="96.0" y="136" font-size="12.5" font-weight="600" fill="#57606A" text-anchor="middle">brief</text>
+<text x="96.0" y="154" font-size="12.5" font-weight="400" fill="#57606A" text-anchor="middle">problem, users</text>
+<line x1="160" y1="88.0" x2="175" y2="88.0" stroke="#57606A" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="178" y="64" width="124" height="48" rx="24" fill="#E6EEFB" stroke="#3B6FD4" stroke-width="1.5"/>
+<text x="240.0" y="94" font-size="15" font-weight="600" fill="#1F2328" text-anchor="middle">2 Domain</text>
+<text x="240.0" y="136" font-size="12.5" font-weight="600" fill="#57606A" text-anchor="middle">glossary, rules</text>
+<text x="240.0" y="154" font-size="12.5" font-weight="400" fill="#57606A" text-anchor="middle">invariants, actors</text>
+<line x1="304" y1="88.0" x2="319" y2="88.0" stroke="#57606A" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="322" y="64" width="124" height="48" rx="24" fill="#E6EEFB" stroke="#3B6FD4" stroke-width="1.5"/>
+<text x="384.0" y="94" font-size="15" font-weight="600" fill="#1F2328" text-anchor="middle">3 Spec</text>
+<text x="384.0" y="136" font-size="12.5" font-weight="600" fill="#57606A" text-anchor="middle">spec</text>
+<text x="384.0" y="154" font-size="12.5" font-weight="400" fill="#57606A" text-anchor="middle">testable criteria</text>
+<line x1="448" y1="88.0" x2="463" y2="88.0" stroke="#57606A" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="466" y="64" width="124" height="48" rx="24" fill="#E6EEFB" stroke="#3B6FD4" stroke-width="1.5"/>
+<text x="528.0" y="94" font-size="15" font-weight="600" fill="#1F2328" text-anchor="middle">4 Design</text>
+<text x="528.0" y="136" font-size="12.5" font-weight="600" fill="#57606A" text-anchor="middle">decisions</text>
+<text x="528.0" y="154" font-size="12.5" font-weight="400" fill="#57606A" text-anchor="middle">contracts</text>
+<line x1="592" y1="88.0" x2="607" y2="88.0" stroke="#57606A" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="610" y="64" width="124" height="48" rx="24" fill="#E6EEFB" stroke="#3B6FD4" stroke-width="1.5"/>
+<text x="672.0" y="94" font-size="15" font-weight="600" fill="#1F2328" text-anchor="middle">5 Skeleton</text>
+<text x="672.0" y="136" font-size="12.5" font-weight="600" fill="#57606A" text-anchor="middle">empty app, CI</text>
+<text x="672.0" y="154" font-size="12.5" font-weight="400" fill="#57606A" text-anchor="middle">deploy path proven</text>
+<line x1="736" y1="88.0" x2="751" y2="88.0" stroke="#57606A" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="754" y="64" width="124" height="48" rx="24" fill="#E6EEFB" stroke="#3B6FD4" stroke-width="1.5"/>
+<text x="816.0" y="94" font-size="15" font-weight="600" fill="#1F2328" text-anchor="middle">6 Build</text>
+<text x="816.0" y="136" font-size="12.5" font-weight="600" fill="#57606A" text-anchor="middle">code and tests</text>
+<text x="816.0" y="154" font-size="12.5" font-weight="400" fill="#57606A" text-anchor="middle">one task a session</text>
+<line x1="880" y1="88.0" x2="895" y2="88.0" stroke="#57606A" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="898" y="64" width="124" height="48" rx="24" fill="#E6EEFB" stroke="#3B6FD4" stroke-width="1.5"/>
+<text x="960.0" y="94" font-size="15" font-weight="600" fill="#1F2328" text-anchor="middle">7 Ship</text>
+<text x="960.0" y="136" font-size="12.5" font-weight="600" fill="#57606A" text-anchor="middle">release</text>
+<text x="960.0" y="154" font-size="12.5" font-weight="400" fill="#57606A" text-anchor="middle">verified, reversible</text>
+<line x1="1024" y1="88.0" x2="1039" y2="88.0" stroke="#57606A" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="1042" y="64" width="124" height="48" rx="24" fill="#E6EEFB" stroke="#3B6FD4" stroke-width="1.5"/>
+<text x="1104.0" y="94" font-size="15" font-weight="600" fill="#1F2328" text-anchor="middle">8 Evolve</text>
+<text x="1104.0" y="136" font-size="12.5" font-weight="600" fill="#57606A" text-anchor="middle">change proposal</text>
+<text x="1104.0" y="154" font-size="12.5" font-weight="400" fill="#57606A" text-anchor="middle">against the spec</text>
+<path d="M1104.0 62 V32 H384.0 V60" fill="none" stroke="#57606A" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#a)"/>
+<rect x="674.0" y="21" width="140" height="22" fill="#FFFFFF"/>
+<text x="744.0" y="37" font-size="12.5" font-weight="400" fill="#57606A" text-anchor="middle">each new change</text>
+</svg>

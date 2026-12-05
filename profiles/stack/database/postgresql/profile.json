@@ -1,0 +1,10 @@
+{
+  "name": "postgresql",
+  "kind": "stack",
+  "slot": "database",
+  "version": "0.1.0",
+  "summary": "PostgreSQL with versioned, reversible migrations",
+  "use_when": "The default for any shared, multi-user system.",
+  "requires": [],
+  "conflicts": []
+}

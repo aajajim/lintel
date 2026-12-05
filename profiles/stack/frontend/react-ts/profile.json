@@ -1,0 +1,10 @@
+{
+  "name": "react-ts",
+  "kind": "stack",
+  "slot": "frontend",
+  "version": "0.1.0",
+  "summary": "React with TypeScript in strict mode, built with Vite",
+  "use_when": "A web front end where the team knows React or wants the largest component ecosystem.",
+  "requires": [],
+  "conflicts": []
+}

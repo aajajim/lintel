@@ -1,0 +1,74 @@
+---
+name: spec
+description: Turn an approved brief and domain into a testable specification by interviewing the user about flows, screens, data, rules and security. Use after domain and before any design or code.
+---
+
+# Spec
+
+Goal: `docs/spec.md`, precise enough that a different agent in a fresh
+session could build from it without asking what was meant.
+
+Write no code in this workflow. Describe behaviour, not implementation.
+
+## Steps
+
+1. Read `docs/brief.md` and `docs/domain/`. If either is missing or not
+   approved, stop and say so. Use the glossary's terms throughout, and cite
+   business rules by their identifier instead of restating them.
+2. Interview the user, one question at a time. Prefer concrete examples over
+   general statements, and ask for a real sample whenever data or a file is
+   mentioned. Cover each area until nothing is ambiguous:
+   - **Users and roles.** Who can see and do what.
+   - **Flows.** For each user goal, the steps from start to finish.
+   - **Screens.** For each screen: what it shows, and its empty, loading and
+     error states.
+   - **Data.** Entities, where each comes from, volumes, how long it is kept.
+   - **Files.** Formats accepted and produced, sizes, what happens to a bad
+     file.
+   - **Business rules.** Which rules from `docs/domain/rules.md` apply
+     where. A rule that is missing there is added there first.
+   - **External systems.** Each one the system exchanges data with. Each
+     gets its own contract through the `integrate` workflow.
+   - **Security.** Sensitivity of the data, authentication, audit needs.
+   - **Quality.** Response times, availability, accessibility level.
+3. Write acceptance criteria. Number them `AC-1`, `AC-2`, and phrase each as
+   `WHEN <condition> THE SYSTEM SHALL <behaviour>`. Each must be checkable by
+   a test or by looking at a screen.
+4. Write the boundaries: what the agent always does, what it asks first
+   about, and what it never does.
+5. Cut the work into vertical slices. Each slice delivers something a user
+   can see end to end and lists the criteria it satisfies. Slice 1 is the
+   thinnest possible path through the whole system.
+6. List open questions that the user could not answer, each with the
+   assumption that will be used until it is answered.
+7. Decide the data patterns, entity by entity. Read
+   `.lintel/catalogue.md`; where an entity's needs match the `use
+   when` of a pattern, propose it for that entity with its cost and its
+   `do not use when`, and let the user decide. Fill the `Data patterns`
+   table: one row per entity and pattern, with the reason. Several patterns
+   may apply in one project, each to different entities. A pattern that is
+   not installed yet is added with the `reprofile` workflow.
+8. Apply the `At spec` section of every profile in
+   `.lintel/profiles/`.
+9. Write `docs/spec.md` using its existing headings, then ask for approval.
+
+## Exit check
+
+- Every acceptance criterion is testable as written.
+- Every screen lists its empty, loading and error states.
+- Every business rule cited exists in `docs/domain/rules.md`.
+- Every external system is listed and has, or is scheduled for, a contract.
+- Every entity that uses a data pattern has a row in the `Data patterns`
+  table, and every pattern named there is installed or scheduled.
+- Every criterion belongs to a slice.
+- Non-goals from the brief are repeated, and nothing in the spec contradicts
+  them.
+- The user has approved the spec.
+
+## Then
+
+Stop. For a new project, tell the user to start a fresh session and run the
+`integrate` workflow for each external system, then the `skeleton`
+workflow. For an extension of an existing system, the spec change
+goes in `docs/changes/NNN-name.md` and states which criteria it adds, changes
+or removes.

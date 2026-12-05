@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 132" width="1200" height="132" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-labelledby="t d">
+<title id="t">Profiles</title>
+<desc id="d">Five kinds of profile chosen at installation and changed later with the reprofile workflow: stack, one per slot; rigor, one; delivery, one; data patterns, per entity; domain, optional.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#57606A"/></marker></defs>
+<rect x="0" y="0" width="1200" height="132" rx="14" fill="#FFFFFF"/>
+<rect x="32.0" y="24" width="214" height="84" rx="10" fill="#E6F4EA" stroke="#2DA44E" stroke-width="1.5"/>
+<text x="44.0" y="52" font-size="14" font-weight="700" fill="#1F2328" text-anchor="start">Stack, one per slot</text>
+<text x="44.0" y="75" font-size="12" font-weight="400" fill="#57606A" text-anchor="start">front end, back end, database,</text>
+<text x="44.0" y="93" font-size="12" font-weight="400" fill="#57606A" text-anchor="start">file storage, sign-in, reporting</text>
+<rect x="262.5" y="24" width="214" height="84" rx="10" fill="#E6F4EA" stroke="#2DA44E" stroke-width="1.5"/>
+<text x="274.5" y="52" font-size="14" font-weight="700" fill="#1F2328" text-anchor="start">Rigor, one</text>
+<text x="274.5" y="75" font-size="12" font-weight="400" fill="#57606A" text-anchor="start">standard</text>
+<text x="274.5" y="93" font-size="12" font-weight="400" fill="#57606A" text-anchor="start">enterprise and regulated</text>
+<rect x="493.0" y="24" width="214" height="84" rx="10" fill="#E6F4EA" stroke="#2DA44E" stroke-width="1.5"/>
+<text x="505.0" y="52" font-size="14" font-weight="700" fill="#1F2328" text-anchor="start">Delivery, one</text>
+<text x="505.0" y="75" font-size="12" font-weight="400" fill="#57606A" text-anchor="start">continuous</text>
+<text x="505.0" y="93" font-size="12" font-weight="400" fill="#57606A" text-anchor="start">DEV, UAT, PROD with sign-off</text>
+<rect x="723.5" y="24" width="214" height="84" rx="10" fill="#E6F4EA" stroke="#2DA44E" stroke-width="1.5"/>
+<text x="735.5" y="52" font-size="14" font-weight="700" fill="#1F2328" text-anchor="start">Data patterns, per entity</text>
+<text x="735.5" y="75" font-size="12" font-weight="400" fill="#57606A" text-anchor="start">bitemporal, append-only, outbox,</text>
+<text x="735.5" y="93" font-size="12" font-weight="400" fill="#57606A" text-anchor="start">row-level security, dynamic fields</text>
+<rect x="954.0" y="24" width="214" height="84" rx="10" fill="#E6F4EA" stroke="#2DA44E" stroke-width="1.5"/>
+<text x="966.0" y="52" font-size="14" font-weight="700" fill="#1F2328" text-anchor="start">Domain, optional</text>
+<text x="966.0" y="75" font-size="12" font-weight="400" fill="#57606A" text-anchor="start">shared vocabulary and rules</text>
+<text x="966.0" y="93" font-size="12" font-weight="400" fill="#57606A" text-anchor="start">for a field</text>
+</svg>

@@ -1,0 +1,175 @@
+"""Regenerate the diagrams shown in the README, in assets/.
+
+Run after any change to the lifecycle, the workflows, the agents, the
+profile kinds or the delivery paths:
+    python scripts/make_overview.py
+
+Four figures, one idea each: lifecycle.svg, daily-loop.svg,
+staged-release.svg, profiles.svg. Never edit the SVG files by hand.
+"""
+import pathlib
+
+INK = "#1F2328"
+MUTED = "#57606A"
+AMBER = "#9A6700"
+LINE = "#57606A"
+W = 1200
+FONT = "-apple-system, Segoe UI, Helvetica, Arial, sans-serif"
+ASSETS = pathlib.Path(__file__).resolve().parent.parent / "assets"
+
+
+class Figure:
+    """One SVG figure with a white rounded background."""
+
+    def __init__(self, name, height, title, desc):
+        self.name = name
+        self.o = [
+            f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {height}" width="{W}" height="{height}" font-family="{FONT}" role="img" aria-labelledby="t d">',
+            f'<title id="t">{title}</title>',
+            f'<desc id="d">{desc}</desc>',
+            f'<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="{LINE}"/></marker></defs>',
+            f'<rect x="0" y="0" width="{W}" height="{height}" rx="14" fill="#FFFFFF"/>',
+        ]
+
+    def text(self, x, y, s, size=14, weight=400, fill=INK, anchor="middle"):
+        self.o.append(f'<text x="{x}" y="{y}" font-size="{size}" font-weight="{weight}" fill="{fill}" text-anchor="{anchor}">{s}</text>')
+
+    def box(self, x, y, w, h, fill, stroke, rx=10, dash=False):
+        extra = ' stroke-dasharray="5 4"' if dash else ""
+        self.o.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{rx}" fill="{fill}" stroke="{stroke}" stroke-width="1.5"{extra}/>')
+
+    def arrow(self, x1, y1, x2, y2):
+        self.o.append(f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" stroke="{LINE}" stroke-width="1.5" marker-end="url(#a)"/>')
+
+    def raw(self, s):
+        self.o.append(s)
+
+    def write(self):
+        ASSETS.mkdir(exist_ok=True)
+        out = ASSETS / self.name
+        out.write_text("\n".join(self.o + ["</svg>"]) + "\n", encoding="utf-8", newline="\n")
+        print(f"wrote {out}")
+
+
+def lifecycle():
+    f = Figure("lifecycle.svg", 196, "Lifecycle",
+               "Eight stages in a row: Frame, Domain, Spec, Design, Skeleton, Build, Ship, Evolve. Each names the artifact it produces. A dashed arrow loops from Evolve back to Spec for each new change.")
+    stages = [
+        ("1 Frame", "brief", "problem, users"),
+        ("2 Domain", "glossary, rules", "invariants, actors"),
+        ("3 Spec", "spec", "testable criteria"),
+        ("4 Design", "decisions", "contracts"),
+        ("5 Skeleton", "empty app, CI", "deploy path proven"),
+        ("6 Build", "code and tests", "one task a session"),
+        ("7 Ship", "release", "verified, reversible"),
+        ("8 Evolve", "change proposal", "against the spec"),
+    ]
+    pw, gap, x0, y0, ph = 124, 20, 34, 64, 48
+    cx = []
+    for i, (n, a, b) in enumerate(stages):
+        x = x0 + i * (pw + gap)
+        cx.append(x + pw / 2)
+        f.box(x, y0, pw, ph, "#E6EEFB", "#3B6FD4", rx=24)
+        f.text(x + pw / 2, y0 + 30, n, 15, 600)
+        f.text(x + pw / 2, y0 + 72, a, 12.5, 600, MUTED)
+        f.text(x + pw / 2, y0 + 90, b, 12.5, 400, MUTED)
+        if i < len(stages) - 1:
+            f.arrow(x + pw + 2, y0 + ph / 2, x + pw + gap - 3, y0 + ph / 2)
+    ly = 32
+    f.raw(f'<path d="M{cx[-1]} {y0 - 2} V{ly} H{cx[2]} V{y0 - 4}" fill="none" stroke="{LINE}" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#a)"/>')
+    mx = (cx[2] + cx[-1]) / 2
+    f.raw(f'<rect x="{mx - 70}" y="{ly - 11}" width="140" height="22" fill="#FFFFFF"/>')
+    f.text(mx, ly + 5, "each new change", 12.5, 400, MUTED)
+    f.write()
+
+
+def daily_loop():
+    f = Figure("daily-loop.svg", 222, "Daily loop",
+               "Four steps in a row: plan, run, review, ship. A person approves the plan, approves the merge and triggers production. Below, the amend path for a change of direction: impact analysis, the person chooses an option, documents are updated, a rework plan is written, then run.")
+    bw, bh, bg, bx0, by = 220, 64, 72, 52, 24
+    loop = [
+        ("plan", "tasks, each with a check", "you approve the plan"),
+        ("run", "builds each task in a fresh session", "stops after two failures"),
+        ("review", "correctness, security, interface", "you approve the merge"),
+        ("ship", "scans, staging, pipeline", "you trigger production"),
+    ]
+    for i, (n, a, g) in enumerate(loop):
+        x = bx0 + i * (bw + bg)
+        f.box(x, by, bw, bh, "#F6F8FA", "#8C959F")
+        f.text(x + bw / 2, by + 27, n, 15, 600)
+        f.text(x + bw / 2, by + 48, a, 12.5, 400, MUTED)
+        human = g.startswith("you")
+        f.text(x + bw / 2, by + bh + 22, g, 12.5, 600 if human else 400, AMBER if human else MUTED)
+        if i < 3:
+            f.arrow(x + bw + 4, by + bh / 2, x + bw + bg - 4, by + bh / 2)
+    ay = 140
+    f.box(32, ay, 1136, 56, "#FFFFFF", "#8C959F", dash=True)
+    f.raw(f'<text x="52" y="{ay + 34}" font-size="13.5" fill="{INK}"><tspan font-weight="700" font-size="15">amend</tspan><tspan dx="10" fill="{MUTED}">when the brief or spec changes after building:</tspan><tspan dx="10">impact analysis</tspan><tspan dx="7" fill="{MUTED}">→</tspan><tspan dx="7" font-weight="600" fill="{AMBER}">you choose an option</tspan><tspan dx="7" fill="{MUTED}">→</tspan><tspan dx="7">brief, spec, decisions, plans updated</tspan><tspan dx="7" fill="{MUTED}">→</tspan><tspan dx="7">rework plan</tspan><tspan dx="7" fill="{MUTED}">→</tspan><tspan dx="7">run</tspan></text>')
+    f.write()
+
+
+def staged_release():
+    f = Figure("staged-release.svg", 292, "Staged release",
+               "Three environments: DEV, UAT and PROD. A release is cut from DEV, built once and deployed to UAT with a test book. Users test, answer and attach screenshots; fixes and retest rounds follow. After a named sign-off the same package is promoted to PROD. A hotfix path goes from the production tag through UAT and back to the main branch.")
+    bw, bh, by = 300, 170, 28
+    xs = [40, 450, 860]
+    envs = [
+        ("DEV", "development", ["every merge to main is deployed", "synthetic data", "agents: full access"], "#F6F8FA", "#8C959F"),
+        ("UAT", "acceptance by users", ["users follow the test book", "answer, comment, attach screenshots", "fixes, then retest rounds", "agents: through the pipeline only"], "#FFF8C5", "#BF8700"),
+        ("PROD", "live", ["runs the last accepted release", "verified after the switch-over", "rollback rehearsed beforehand", "agents: no access"], "#E6F4EA", "#2DA44E"),
+    ]
+    for x, (name, sub, lines, fill, stroke) in zip(xs, envs):
+        f.box(x, by, bw, bh, fill, stroke)
+        f.text(x + 20, by + 34, name, 18, 700, anchor="start")
+        f.text(x + 20 + len(name) * 13 + 8, by + 34, sub, 13, 400, MUTED, "start")
+        for j, line in enumerate(lines):
+            f.text(x + 20, by + 66 + j * 24, line, 13, 400, INK if not line.startswith("agents") else MUTED, "start")
+    mid = by + bh / 2
+    f.arrow(xs[0] + bw + 6, mid, xs[1] - 6, mid)
+    f.text((xs[0] + bw + xs[1]) / 2, mid - 30, "release", 13, 700)
+    f.text((xs[0] + bw + xs[1]) / 2, mid - 12, "build once", 12, 400, MUTED)
+    f.text((xs[0] + bw + xs[1]) / 2, mid + 22, "test book", 12, 400, MUTED)
+    f.arrow(xs[1] + bw + 6, mid, xs[2] - 6, mid)
+    f.text((xs[1] + bw + xs[2]) / 2, mid - 30, "sign-off", 13, 700, AMBER)
+    f.text((xs[1] + bw + xs[2]) / 2, mid - 12, "by a person", 12, 400, MUTED)
+    f.text((xs[1] + bw + xs[2]) / 2, mid + 22, "same package", 12, 400, MUTED)
+    # hotfix path: PROD -> UAT -> main
+    hy = by + bh + 44
+    px, ux, dx = xs[2] + bw / 2, xs[1] + bw / 2, xs[0] + bw / 2
+    f.raw(f'<path d="M{px} {by + bh + 2} V{hy} H{ux + 6}" fill="none" stroke="{LINE}" stroke-width="1.5" stroke-dasharray="5 4"/>')
+    f.raw(f'<path d="M{ux} {hy} V{by + bh + 5}" fill="none" stroke="{LINE}" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#a)"/>')
+    f.raw(f'<path d="M{ux - 6} {hy} H{dx} V{by + bh + 5}" fill="none" stroke="{LINE}" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#a)"/>')
+    f.text((px + ux) / 2, hy + 22, "hotfix: from the production tag, tested in UAT first", 12.5, 400, MUTED)
+    f.text((ux + dx) / 2, hy + 22, "then brought back into main", 12.5, 400, MUTED)
+    f.write()
+
+
+def profiles():
+    f = Figure("profiles.svg", 132, "Profiles",
+               "Five kinds of profile chosen at installation and changed later with the reprofile workflow: stack, one per slot; rigor, one; delivery, one; data patterns, per entity; domain, optional.")
+    qw, qh, qg, qy = 214, 84, 16.5, 24
+    items = [
+        ("Stack, one per slot", "front end, back end, database,", "file storage, sign-in, reporting"),
+        ("Rigor, one", "standard", "enterprise and regulated"),
+        ("Delivery, one", "continuous", "DEV, UAT, PROD with sign-off"),
+        ("Data patterns, per entity", "bitemporal, append-only, outbox,", "row-level security, dynamic fields"),
+        ("Domain, optional", "shared vocabulary and rules", "for a field"),
+    ]
+    for i, (title, a, b) in enumerate(items):
+        x = 32 + i * (qw + qg)
+        f.box(x, qy, qw, qh, "#E6F4EA", "#2DA44E")
+        f.text(x + 12, qy + 28, title, 14, 700, anchor="start")
+        f.text(x + 12, qy + 51, a, 12, 400, MUTED, "start")
+        f.text(x + 12, qy + 69, b, 12, 400, MUTED, "start")
+    f.write()
+
+
+FIGURES = (lifecycle, daily_loop, staged_release, profiles)
+
+
+def main():
+    for figure in FIGURES:
+        figure()
+
+
+main()

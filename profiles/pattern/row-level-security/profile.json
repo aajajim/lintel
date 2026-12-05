@@ -1,0 +1,9 @@
+{
+  "name": "row-level-security",
+  "kind": "pattern",
+  "version": "0.1.0",
+  "summary": "Isolate tenants or owners in the database itself",
+  "use_when": "Several tenants, entities or workspaces share tables and must never see each other's rows.",
+  "requires": [],
+  "conflicts": []
+}

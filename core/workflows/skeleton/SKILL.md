@@ -1,0 +1,56 @@
+---
+name: skeleton
+description: Build the empty but complete shell of a new project (one trivial end-to-end slice, all checks wired, CI and deploy path proven) before any feature. Use once per project, after the spec is approved.
+---
+
+# Skeleton
+
+Goal: an application that does almost nothing, but does it through every
+layer, passes every check, and can be deployed. Features come later and are
+then verified against a path that is known to work.
+
+Build no feature from the spec in this workflow.
+
+## Steps
+
+1. Read `docs/spec.md`, `.lintel/manifest.json` and every profile document in
+   `.lintel/profiles/`. If the spec is not approved, stop.
+2. If a stack slot the spec needs has no profile (for example the spec has
+   screens and no front-end profile is installed), stop and tell the user
+   to add one with the installer. Do not choose a stack yourself.
+3. Ask the user only what the profiles leave open, typically: where it will
+   run and where staging is, the CI system, and each choice a profile says
+   is made at this stage. Record the answers with the `decide` workflow.
+4. Create the project structure each stack profile describes.
+5. Build one trivial slice through every installed slot: one entity from
+   the spec, stored, served, displayed, with access denied by default.
+   Then apply the `At skeleton` section of every profile.
+6. Wire every check the profiles require at the installed rigor level
+   behind a single `check` command, and run the same command in a
+   pre-commit hook and in CI.
+7. Turn each invariant in `docs/domain/invariants.md` into a constraint or
+   a test where the skeleton's one entity allows, and fill in its
+   `Enforced by` column. Leave the others marked `not yet enforced`.
+8. Prove the guardrails. For each rule a profile says is enforced
+   automatically, break it once on purpose, see the check fail, and revert.
+9. Deploy the skeleton to staging through CI. If no staging environment
+   exists yet, run it from containers with production-like settings and
+   record the gap as an open item in a decision record.
+10. Fill in the commands in `AGENTS.md`. Keep it short.
+
+## Exit check
+
+Show the command and its output for each line; a statement is not evidence.
+
+- A fresh clone, following only the README, passes `check`.
+- CI is green on the main branch.
+- The end-to-end path works against the deployed or containerised skeleton.
+- Each automatically enforced rule of each profile was seen to fail when
+  broken.
+- No secret is in the repository; the secret scan passes.
+- Rolling back to the previous version has been done once.
+
+## Then
+
+Stop. Tell the user the skeleton is ready and that slice 1 of the spec is the
+next piece of work, in a fresh session.

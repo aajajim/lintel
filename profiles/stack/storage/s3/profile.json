@@ -1,0 +1,10 @@
+{
+  "name": "s3",
+  "kind": "stack",
+  "slot": "storage",
+  "version": "0.1.0",
+  "summary": "S3-compatible object storage behind one adapter",
+  "use_when": "Files uploaded, generated or exchanged by the application.",
+  "requires": [],
+  "conflicts": []
+}

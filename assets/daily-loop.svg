@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 222" width="1200" height="222" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-labelledby="t d">
+<title id="t">Daily loop</title>
+<desc id="d">Four steps in a row: plan, run, review, ship. A person approves the plan, approves the merge and triggers production. Below, the amend path for a change of direction: impact analysis, the person chooses an option, documents are updated, a rework plan is written, then run.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#57606A"/></marker></defs>
+<rect x="0" y="0" width="1200" height="222" rx="14" fill="#FFFFFF"/>
+<rect x="52" y="24" width="220" height="64" rx="10" fill="#F6F8FA" stroke="#8C959F" stroke-width="1.5"/>
+<text x="162.0" y="51" font-size="15" font-weight="600" fill="#1F2328" text-anchor="middle">plan</text>
+<text x="162.0" y="72" font-size="12.5" font-weight="400" fill="#57606A" text-anchor="middle">tasks, each with a check</text>
+<text x="162.0" y="110" font-size="12.5" font-weight="600" fill="#9A6700" text-anchor="middle">you approve the plan</text>
+<line x1="276" y1="56.0" x2="340" y2="56.0" stroke="#57606A" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="344" y="24" width="220" height="64" rx="10" fill="#F6F8FA" stroke="#8C959F" stroke-width="1.5"/>
+<text x="454.0" y="51" font-size="15" font-weight="600" fill="#1F2328" text-anchor="middle">run</text>
+<text x="454.0" y="72" font-size="12.5" font-weight="400" fill="#57606A" text-anchor="middle">builds each task in a fresh session</text>
+<text x="454.0" y="110" font-size="12.5" font-weight="400" fill="#57606A" text-anchor="middle">stops after two failures</text>
+<line x1="568" y1="56.0" x2="632" y2="56.0" stroke="#57606A" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="636" y="24" width="220" height="64" rx="10" fill="#F6F8FA" stroke="#8C959F" stroke-width="1.5"/>
+<text x="746.0" y="51" font-size="15" font-weight="600" fill="#1F2328" text-anchor="middle">review</text>
+<text x="746.0" y="72" font-size="12.5" font-weight="400" fill="#57606A" text-anchor="middle">correctness, security, interface</text>
+<text x="746.0" y="110" font-size="12.5" font-weight="600" fill="#9A6700" text-anchor="middle">you approve the merge</text>
+<line x1="860" y1="56.0" x2="924" y2="56.0" stroke="#57606A" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="928" y="24" width="220" height="64" rx="10" fill="#F6F8FA" stroke="#8C959F" stroke-width="1.5"/>
+<text x="1038.0" y="51" font-size="15" font-weight="600" fill="#1F2328" text-anchor="middle">ship</text>
+<text x="1038.0" y="72" font-size="12.5" font-weight="400" fill="#57606A" text-anchor="middle">scans, staging, pipeline</text>
+<text x="1038.0" y="110" font-size="12.5" font-weight="600" fill="#9A6700" text-anchor="middle">you trigger production</text>
+<rect x="32" y="140" width="1136" height="56" rx="10" fill="#FFFFFF" stroke="#8C959F" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="52" y="174" font-size="13.5" fill="#1F2328"><tspan font-weight="700" font-size="15">amend</tspan><tspan dx="10" fill="#57606A">when the brief or spec changes after building:</tspan><tspan dx="10">impact analysis</tspan><tspan dx="7" fill="#57606A">→</tspan><tspan dx="7" font-weight="600" fill="#9A6700">you choose an option</tspan><tspan dx="7" fill="#57606A">→</tspan><tspan dx="7">brief, spec, decisions, plans updated</tspan><tspan dx="7" fill="#57606A">→</tspan><tspan dx="7">rework plan</tspan><tspan dx="7" fill="#57606A">→</tspan><tspan dx="7">run</tspan></text>
+</svg>

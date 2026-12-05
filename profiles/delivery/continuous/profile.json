@@ -1,0 +1,9 @@
+{
+  "name": "continuous",
+  "kind": "delivery",
+  "version": "0.1.0",
+  "summary": "Each change is released on its own, as soon as it is reviewed",
+  "use_when": "A small or young project where every merged change can go to production by itself.",
+  "requires": [],
+  "conflicts": []
+}

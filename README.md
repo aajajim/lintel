@@ -1,0 +1,352 @@
+# Lintel
+
+**The beam that carries your AI-built code.**
+
+A lintel is the beam above an opening that carries the load of the wall. In
+a building nobody notices it; without it the wall comes down. Lintel does
+that job for software built with AI coding agents: a small kit you install
+into a project so the agents work inside a harness, with written intent
+going in, mechanical checks coming out, and everything worth remembering
+stored in the repository.
+
+The core is the same for every project. What differs between projects (the
+technical stack, how strict the checks are, how work reaches production,
+optional data patterns) comes from profiles you choose at installation.
+
+![The eight stages of the lifecycle, from Frame to Evolve, each with the artifact it produces, and the loop back to Spec for each new change](assets/lifecycle.svg)
+
+Status: version 0.6.0, a first draft not yet tried on a real project.
+
+## How it works, in four pictures
+
+1. **A lifecycle of eight stages** (above). Each stage leaves one artifact
+   in the repository and has one exit check. See [Use](#use).
+2. **A daily loop** that runs without you between three approvals. See
+   [the daily loop](#the-daily-loop).
+3. **Profiles** that adapt the same core to a stack, a level of rigor and a
+   way of delivering. See [Profiles](#profiles).
+4. **A staged release path** for projects with a production to protect. See
+   [Staged releases](#staged-releases-dev-uat-prod).
+
+## Principles
+
+1. **Thin core.** Agents get only what they cannot infer from the repo.
+2. **Enforce, don't ask.** A rule that must always hold is a linter, test, hook
+   or CI check, never a sentence in a prompt.
+3. **Proportionate.** Three tracks (Quick, Feature, Product) decide how much
+   ceremony a piece of work gets.
+4. **Generic core, selectable profiles.** Nothing specific to a stack, a
+   business domain or one project lives in the core. Stack and rigor come
+   from profiles; a project's own vocabulary, rules and integrations are
+   written into that project's repository.
+5. **Tool-neutral.** The core is plain Markdown in the Agent Skills format plus
+   scripts. Adapters only decide where files are copied.
+6. **Memory lives in files.** Brief, domain, spec, decisions and plans are in
+   `docs/`; sessions are short and disposable.
+
+## Install into a project
+
+Get Lintel (Python 3.10 or later, no dependency to install):
+
+```
+git clone https://github.com/aajajim/lintel.git
+cd lintel
+```
+
+See what can be selected:
+
+```
+python scripts/install.py --list
+```
+
+Install with a selection:
+
+```
+python scripts/install.py <project> --profiles frontend/angular,backend/python-fastapi,database/postgresql,storage/s3,auth/oidc,rigor/standard
+```
+
+Run it in a terminal without `--profiles` and it asks, slot by slot. Later:
+
+```
+python scripts/install.py <project> --add pattern/outbox      add a profile; where only one is
+                                                              allowed, it replaces the current one
+python scripts/install.py <project> --remove pattern/outbox   remove one
+python scripts/install.py <project>                           update to this version of the framework
+```
+
+The selection is recorded in `.lintel/manifest.json` in the project.
+
+### What belongs to whom in a project
+
+```
+my-project/
+  docs/              the project's, and only the project's
+    brief.md  domain/  spec.md  decisions/
+    plans/  changes/  integrations/  releases/
+  AGENTS.md          the project's
+  .lintel/        the framework's; never edited by hand
+    manifest.json    installed profiles, version, list of owned files
+    lifecycle.md  catalogue.md  profiles/  tools/
+  .claude/  .agents/  .kilo/    workflows and agents, where each tool reads them
+```
+
+| | Owned by the framework | Owned by the project |
+|---|---|---|
+| Where | `.lintel/`, and the workflows and agents it placed in the tool folders | everything else: all of `docs/`, `AGENTS.md`, the code |
+| On each installer run | replaced | never overwritten, never deleted |
+| How to change it | change the profile selection with `/reprofile` | edit it, through the workflows |
+
+Nothing the framework owns is ever written into `docs/`. Files a profile
+contributes to the project, such as `docs/environments.md` or
+`docs/compliance/`, are created once as starting points and are the
+project's from then on.
+
+Commit `.lintel/` with the project, so that an agent or a CI job has the
+exact version the project was built with. To verify that nobody edited the
+framework's files by hand and that they are up to date:
+
+```
+python scripts/install.py <project> --check
+```
+
+It changes nothing and exits with an error if a file is missing, modified
+or stale; use it in CI. A file that already exists where the framework
+would put one of its own, and that the framework did not create, is left
+alone and reported.
+
+### Tools
+
+| Tool        | Workflows go to   | Agents go to      |
+|-------------|-------------------|-------------------|
+| Claude Code | `.claude/skills/` | `.claude/agents/` |
+| Kilo Code   | `.agents/skills/` | `.kilo/agents/`   |
+
+Choose with `--tools claude,kilo` (the default is both). Workflows are
+invoked by name, for example `/frame` or `/plan`. Agents are written once in
+a tool-neutral form with an `access` level, and the installer translates
+that into each tool's own permission syntax. For wide read-only searches the
+workflows rely on each tool's built-in exploration agent.
+
+## Profiles
+
+![Five kinds of profile: stack, one per slot; rigor, one; delivery, one; data patterns, per entity; domain, optional](assets/profiles.svg)
+
+| Kind | How many | Shipped |
+|---|---|---|
+| **Stack**, by slot | one per slot, each slot optional | `frontend/react-ts`, `frontend/angular`, `backend/python-fastapi`, `database/postgresql`, `database/oracle`, `database/sqlite`, `storage/s3`, `auth/oidc`, `reporting/power-bi` |
+| **Rigor** | exactly one | `rigor/standard` (default), `rigor/regulated` |
+| **Delivery** | exactly one | `delivery/continuous` (default), `delivery/staged-release` |
+| **Data pattern** | any number, added when the spec calls for them | `pattern/bitemporal`, `pattern/append-only`, `pattern/outbox`, `pattern/row-level-security`, `pattern/dynamic-fields` |
+| **Domain** | any number | none shipped; the kind exists so a shared vocabulary can be packaged |
+
+A stack profile brings its conventions, its folder structure and its list of
+checks. Each check says from which rigor level it is required.
+
+`rigor/regulated` adds: strict typing, mandatory documentation in the code,
+blocking CI, architecture rules verified automatically, architecture
+decisions recorded before the code that depends on them, a data
+classification register, a named human approval recorded before each
+release, and an audit trail of agent actions as commit trailers checked in
+CI. It also adds the `compliance` workflow.
+
+`delivery/staged-release` is for a project that has grown: production keeps
+running on the last accepted release while development continues in DEV.
+Finished changes are grouped into a release, packaged once for UAT, tested
+by users, signed off, and the same package is promoted to PROD. It adds the
+`release`, `accept` and `hotfix` workflows, a release record, and two
+scripts for the acceptance test book (see below). Schema and contract
+changes must keep the previous release working, so a rollback never needs
+the data to be rolled back.
+
+### Profiles change as the project grows
+
+The selection is not fixed at the start. A typical path: begin locally with
+`delivery/continuous` and `rigor/standard`; after the first release, move
+to `delivery/staged-release` so production is protected; add a data pattern
+the day an entity needs it. Each change goes through the `/reprofile`
+workflow: it records the decision, runs the installer, applies the new
+profile's `When adopted` section (for staged delivery: tag the production
+baseline, create UAT, remove other ways of reaching production), and writes
+a plan for whatever in the existing project does not yet match.
+
+Data patterns are never a start-up setting. They are decided entity by
+entity while the spec is written, several may coexist in one project for
+different needs, and the spec's `Data patterns` table records which entity
+uses which pattern and why. Review checks the code against that table.
+
+Profiles hook into the workflows through sections named `At <stage>` in
+their document: every workflow applies the matching section of every
+installed profile. That is how a profile changes behaviour without the core
+knowing about it.
+
+To write your own, see [docs/creating-a-profile.md](docs/creating-a-profile.md).
+A profile is a folder; it can live in its own repository, carry its own
+version, and be used with `--profile-dir`.
+
+## Use
+
+How much of this a piece of work needs depends on its track:
+
+| Track | Use when | Stages used |
+|---|---|---|
+| Quick | the diff fits in one sentence | build only |
+| Feature | several files, behaviour is understood | plan, build, review |
+| Product | a new system or a major extension | all eight |
+
+New project, in order, each in a fresh session:
+
+1. `/frame` turns an idea into `docs/brief.md`.
+2. `/domain` captures the business: glossary, business rules, invariants
+   that must never be broken, actors and roles, in `docs/domain/`. Agents
+   read the invariants and the glossary at the start of every session.
+3. `/spec` turns brief and domain into `docs/spec.md`.
+4. `/integrate`, once per external system, writes its contract: interface,
+   mapping, error handling, idempotency, reconciliation.
+5. `/skeleton` builds the deployable empty shell with every check of the
+   installed profiles wired, before any feature.
+
+### The daily loop
+
+![The daily loop: plan, run, review, ship, with the three points where a person approves, and the amend path for a change of direction](assets/daily-loop.svg)
+
+For each slice or change:
+
+6. `/plan` writes `docs/plans/NNN-name.md`.
+7. `/run` builds every task of the plan, each in a fresh agent, verifies
+   each result, then calls the reviewers. You do not open a session per
+   task.
+8. `/ship` releases the change through the pipeline and verifies it.
+
+`/run` uses `/build` and `/review` underneath. Both can also be run by hand,
+one task per session, when you want to stay close to the work.
+
+At any time:
+
+- `/decide` records a decision and turns it into a check where possible.
+- `/handoff` writes the state of the work into the repo before a session ends.
+- `/reprofile` adds, removes or replaces a profile in a running project and
+  plans the work to bring the project in line with it.
+- `/amend` handles a change to the brief, the domain or the spec after work
+  has been built: impact analysis first, your approval, then brief, domain,
+  spec, decisions and plans updated in order, ending in a rework plan.
+- `/compliance` (regulated rigor only) reviews sensitive data and traced
+  decisions when a spec is written and when a change is built, and
+  assembles the evidence for a recorded human approval before a release.
+
+With staged delivery (`delivery/staged-release`), detailed in
+[Staged releases](#staged-releases-dev-uat-prod):
+
+- `/release` groups finished changes into a release candidate, deploys it
+  to UAT and generates the test book for users.
+- `/accept` processes the testers' answers, sorts each failure (defect,
+  unclear scenario, new request, environment), drives fixes and retest
+  rounds, and prepares the sign-off.
+- `/ship` then promotes the accepted package to PROD.
+- `/hotfix` fixes a production defect from the production tag, through UAT,
+  and brings the fix back into development.
+
+Existing project:
+
+- `/adopt` brings a codebase under the framework without rewriting it.
+
+An extension to a shipped system starts as `docs/changes/NNN-name.md`, then
+follows the daily loop.
+
+## Staged releases: DEV, UAT, PROD
+
+![Three environments. A release is built once in DEV and deployed to UAT with a test book; users test and answer; after a named sign-off the same package is promoted to PROD. A hotfix goes from the production tag through UAT and back to main](assets/staged-release.svg)
+
+With `delivery/staged-release`, production keeps running on the last
+accepted release while development continues. The package tested in UAT is
+the one promoted to PROD, and schema and contract changes must keep the
+previous release working.
+
+### How users answer the acceptance tests
+
+`/release` writes the scenarios in the users' own words and generates one
+file, `uat-test-book.html`. Testers open it in any browser, with no account
+and nothing to install. For each scenario they follow the steps and choose
+"works", "does not work" or "could not test", add a comment, and attach
+screenshots by picking a file or pasting from the clipboard. Their answers
+are kept in the browser as they go. At the end they export a single results
+file and send it back. A scenario marked as not working cannot be exported
+without a comment. The book is available in English and French.
+
+The returned files go in `docs/releases/<version>/results/`.
+`.lintel/tools/uat_results.py` then extracts the screenshots, combines the
+answers of all testers and writes `uat-summary.md`: the result per scenario
+and per tester, and each failure with its comment and screenshots, which the
+agent reads before proposing a fix. After fixes, a retest book contains only
+the scenarios to run again. The same script, with `--require-complete`,
+can gate the pipeline.
+
+An agent never records a tester's answer or a sign-off.
+
+## Where a person is needed
+
+The loop runs without you between three points: you approve the plan, you
+approve the merge, and you trigger the production deployment. An agent that
+needs a decision stops and asks instead of guessing. A change of direction
+adds a fourth: `/amend` shows you the impact and the options, and you choose
+before any document is touched. Under the regulated profile, the release
+approval is written down by a named person; an agent never records it.
+With staged delivery, users test each release in UAT and the business owner
+signs it off before promotion.
+
+## Layout of this repository
+
+```
+core/
+  lifecycle.md            stages, tracks, standing rules, how profiles hook in
+  workflows/              one folder per workflow, each a SKILL.md
+    frame/  domain/  spec/  integrate/  skeleton/
+    plan/  build/  run/  review/  ship/
+    decide/  handoff/  amend/  reprofile/  adopt/
+  agents/                 builder, reviewer, security-reviewer, ux-verifier
+  templates/              files created once in a project
+profiles/
+  stack/<slot>/<name>/    profile.json, PROFILE.md
+  rigor/<name>/           a profile may add workflows/, agents/,
+  delivery/<name>/        templates/ (created once in the project)
+  pattern/<name>/         and tools/ (installed under .lintel/tools/)
+docs/
+  creating-a-profile.md   guides for people who use the framework
+design/
+  decisions/              why the framework itself is the way it is
+scripts/
+  install.py              installs, adds, removes, updates
+  make_overview.py        regenerates the diagrams in assets/
+tests/
+  test_install.py         installer and shipped-file checks
+assets/
+  *.svg                   generated diagrams; do not edit by hand
+AGENTS.md                 rules for working on Lintel itself
+```
+
+## Development
+
+```
+python -m unittest discover -s tests -v
+```
+
+The tests install the framework into temporary folders in several
+combinations, check every shipped profile, workflow and agent for a valid
+format, exercise the acceptance test book and results scripts, and fail if
+a diagram is out of date.
+
+## Limits
+
+- Not yet run end to end on a real project.
+- Stack profiles describe conventions, structure and required checks. They
+  do not ship ready-made configuration files; the skeleton stage creates
+  those and proves each rule by breaking it once.
+- One back-end profile and two tool adapters so far.
+- The acceptance test book keeps answers in the tester's browser until
+  they export; a tester who clears browser data before exporting loses
+  them. Results travel as files, not through a server.
+
+## License
+
+[MIT](LICENSE). You can use Lintel in any project, open or closed. The files
+it installs into your project may be kept, changed and redistributed under
+the same terms.
