@@ -15,7 +15,7 @@ optional data patterns) comes from profiles you choose at installation.
 
 ![The eight stages of the lifecycle, from Frame to Evolve, each with the artifact it produces, and the loop back to Spec for each new change](assets/lifecycle.svg)
 
-Status: version 0.6.0, a first draft not yet tried on a real project.
+Status: version 0.6.0, an early release tested on small projects only.
 
 ## How it works, in four pictures
 
@@ -336,7 +336,8 @@ a diagram is out of date.
 
 ## Limits
 
-- Not yet run end to end on a real project.
+- Tested on small projects only so far. It has not been proven on a large
+  codebase, with a large team, or on a long-running production system.
 - Stack profiles describe conventions, structure and required checks. They
   do not ship ready-made configuration files; the skeleton stage creates
   those and proves each rule by breaking it once.
