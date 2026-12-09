@@ -12,8 +12,11 @@ Change no code in this workflow. Read and search only.
 
 ## Steps
 
-1. Identify the work: a slice from `docs/spec.md`, or a change in
-   `docs/changes/`. List the acceptance criteria it must satisfy.
+1. Identify the work: a slice from the spec (`docs/spec.md`, or
+   `docs/spec/` for a spec split by area), or a change in `docs/changes/`.
+   List the acceptance criteria it must satisfy, by identifier. A criterion
+   marked `Proved by: none` whose behaviour the work changes gets a
+   characterisation test as the first task.
 2. Explore the code that the work touches. Find what already exists that can
    be reused: components, services, helpers, tests. If the tool supports a
    separate read-only agent for wide searches, use it and keep only its

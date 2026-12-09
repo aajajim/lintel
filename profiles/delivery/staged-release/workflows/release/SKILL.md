@@ -38,7 +38,8 @@ Change no application code in this workflow.
    - including the refusals: what a role must not be able to do.
    Fields: `release`, `title`, `language` (`en` or `fr`), `environment`,
    `url`, optional `instructions`, and `scenarios`, each with `id`
-   (`S-01`), `title`, `criteria`, `role`, `preconditions`, `steps`,
+   (`S-01`), `title`, `criteria` (the identifiers as written in the spec,
+   `AC-n` or `AC-<AREA>-n`), `role`, `preconditions`, `steps`,
    `expected`.
 7. Generate the test book:
    `python .lintel/tools/uat_book.py docs/releases/<version>`.

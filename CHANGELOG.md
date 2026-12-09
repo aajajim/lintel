@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.7.0 (2026-12-09)
+
+- Spec as a folder for large projects: `docs/spec/` with one file per
+  functional area and an index, `docs/spec/README.md`, listing each area,
+  its file and its criterion prefix. `docs/spec.md` stays the default.
+  The `spec` workflow creates the folder from templates installed under
+  `.lintel/templates/`; nothing is created by default.
+- Criteria in a split spec are `AC-<AREA>-n`. Identifiers are never
+  renumbered or reused, prefixes never changed or reassigned, and a spec
+  split later keeps its `AC-n` identifiers.
+- `Proved by:` line on a criterion, naming its tests. Mandatory in the
+  retro-spec written by `adopt`, which can now proceed one area at a time;
+  a criterion with `Proved by: none` gets a characterisation test before
+  its area is changed. Mandatory for built criteria under `rigor/regulated`.
+- Lifecycle, workflows, agents, templates, the staged-release and regulated
+  profiles, and the profile guide name the spec as `docs/spec.md` or
+  `docs/spec/`.
+- `.lintel/tools/check.py`, installed in every project: verifies with the
+  standard library only that no file the framework owns is missing or
+  edited by hand, for use in the project's check command and CI without a
+  Lintel checkout. The `skeleton` and `adopt` workflows wire it in.
+- The manifest records a sha256 of every owned file (`sha256`). A manifest
+  from an earlier version must be updated once with the installer.
+- `install.py --check` shares its comparison with `check.py` and also
+  reports missing or stale hashes in the manifest.
+- Templates under `templates/on-demand/` are installed in `.lintel/templates/`
+  instead of being created in the project. A template `<name>.md` is not
+  created where the project keeps a folder `<name>/`.
+
 ## 0.6.0
 
 - The framework is named Lintel.

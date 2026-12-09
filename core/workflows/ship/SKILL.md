@@ -36,8 +36,8 @@ production by hand.
 10. Ask a person to trigger the production deployment through the pipeline.
 11. Verify in production: health endpoint, error rate in the logs, and one
     real pass through the main flow the change affects.
-12. Mark the plan as done, and update the status of the spec or change
-    document.
+12. Mark the plan as done, and update the status of the spec (or of its
+    area files) or of the change document.
 
 ## Exit check
 

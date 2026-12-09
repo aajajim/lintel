@@ -29,6 +29,8 @@ Write no code and choose no technology in this workflow.
    `.lintel/lifecycle.md`) and
    say why.
 5. Write `docs/brief.md` using its existing headings. Keep it to one page.
+   If the product has clearly separate functional areas, name them under
+   scope: the spec may later be split along them.
 6. Show the brief and ask for approval or corrections.
 
 ## Exit check

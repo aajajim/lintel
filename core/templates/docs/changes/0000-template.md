@@ -10,6 +10,9 @@ The problem or request behind the change.
 
 ## Criteria
 
+Identifiers as in the spec: `AC-n`, or `AC-<AREA>-n` in a spec split by
+area. New criteria take the next free number; none is renumbered.
+
 - Adds: AC-n: WHEN <condition> THE SYSTEM SHALL <behaviour>
 - Changes: AC-n, from <old> to <new>
 - Removes: AC-n

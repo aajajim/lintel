@@ -28,7 +28,8 @@ Change no code in this workflow. Change no document before step 5.
    - **Decisions and contracts.** Decision records that no longer hold,
      integration contracts that change, profiles to add or remove.
    - **Built work.** Find the code and tests behind each changed or removed
-     criterion, using the `AC-n` identifiers in tests and commit messages.
+     criterion, using the criterion identifiers in tests, commit messages
+     and `Proved by:` lines.
      Classify each piece: keep, rework, or remove.
    - **Data.** Existing data that must be migrated, and whether the
      migration can be reversed.
@@ -48,10 +49,12 @@ Change no code in this workflow. Change no document before step 5.
       Amendments naming the change document.
    2. `docs/domain/`: update terms, rules and invariants. A withdrawn rule
       stays in place, marked withdrawn.
-   3. `docs/spec.md`: update criteria without renumbering. A removed
-      criterion stays in place marked `removed by change NNN`; a changed
-      one is rewritten and marked `changed by change NNN`; new ones take
-      the next free numbers. Update the slices.
+   3. The spec (`docs/spec.md`, or `docs/spec/` for a spec split by
+      area): update criteria without renumbering. A removed criterion
+      stays in place marked `removed by change NNN`; a changed one is
+      rewritten and marked `changed by change NNN`; new ones take the next
+      free numbers, in their area for a split spec. A new area is declared
+      in the index first. Update the slices.
    4. Decision records: supersede with the `decide` workflow. Integration
       contracts: update the affected ones.
    5. `AGENTS.md`, only if commands change. A change of profile is made

@@ -48,7 +48,11 @@ Response times, availability, accessibility level.
 
 ## Acceptance criteria
 
+Numbered `AC-1`, `AC-2`, never renumbered or reused. A criterion may carry a
+`Proved by:` line naming the tests that prove it.
+
 - AC-1: WHEN <condition> THE SYSTEM SHALL <behaviour>
+  Proved by: <test file and test name>
 
 ## Boundaries
 

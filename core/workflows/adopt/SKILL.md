@@ -27,9 +27,13 @@ Describe what exists; do not describe what should exist.
 5. Write `docs/domain/` from the code, the screens and the user: the terms
    actually used, the rules actually enforced. Mark each as observed or
    told by the user.
-6. Write `docs/spec.md` for the main flows as observed behaviour. Mark each
-   statement as observed from code, observed by running, or told by the
-   user. Do not invent intent.
+6. Write the spec as observed behaviour, a retro-spec: the main flows in
+   `docs/spec.md`, or, for a large codebase, one area at a time in
+   `docs/spec/` (see the `spec` workflow for the split form). Write each
+   observed behaviour as a criterion and map it to the existing tests that
+   prove it, on a `Proved by:` line; write `Proved by: none` where no test
+   does. Mark each criterion as observed from code, observed by running, or
+   told by the user. Do not invent intent.
 7. Interview the user for the decisions the code cannot explain: why this
    database, why this structure, what must never change. Record each with
    the `decide` workflow.
@@ -41,20 +45,23 @@ Describe what exists; do not describe what should exist.
 9. Propose a ratchet. Each new check starts in a mode that accepts today's
    violations as a baseline and rejects new ones, so the check can be
    turned on now and the backlog reduced over time.
-10. Create the single check command from what passes today, and wire it
-   into a pre-commit hook and CI.
+10. Create the single check command from what passes today, including
+    `python .lintel/tools/check.py`, and wire it into a pre-commit hook and
+    CI.
 11. Agree with the user the order in which gaps will be closed. Each gap
     becomes a change handled by the normal `plan`, `build`, `review` loop.
 
 ## Rule for later changes
 
-Before changing an area that has no tests, first write tests that pin down
-its current behaviour, then change it.
+Before changing an area, give each of its criteria marked
+`Proved by: none` a characterisation test that pins down its current
+behaviour, and name that test on the line. Then change it.
 
 ## Exit check
 
 - The check command exists and passes on the code as it is today.
 - `AGENTS.md` contains commands that were actually run.
 - The baseline of failures is written down.
+- Every criterion of the retro-spec has a `Proved by:` line.
 - The gap list is ranked and the user has agreed the order.
 - No production code was changed.

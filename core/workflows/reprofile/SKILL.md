@@ -26,8 +26,9 @@ Change no application code in this workflow.
    `When adopted` section, apply it.
 6. Compare the project as it is with the profile's conventions, structure
    and checks. List every difference as a gap. Do not fix anything yet.
-7. For a data pattern, add a row to the `Data patterns` table of
-   `docs/spec.md` for each entity it applies to, with the reason. A pattern
+7. For a data pattern, add a row to the spec's `Data patterns` table (in
+   `docs/spec.md`, or in `docs/spec/README.md` for a spec split by area)
+   for each entity it applies to, with the reason. A pattern
    applies to named entities, never to the whole project by default.
 8. Propose how each new check is turned on: at once if the project already
    passes it, otherwise in a mode that accepts today's violations as a

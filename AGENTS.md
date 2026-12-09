@@ -15,7 +15,10 @@ it.
 - `core/lifecycle.md`: stages, tracks, standing rules, how profiles hook in.
 - `core/workflows/<name>/SKILL.md`: one workflow each.
 - `core/agents/<name>.md`: one agent each, with an `access` level.
-- `core/templates/`: files created once in a project.
+- `core/templates/`: files created once in a project; those under
+  `on-demand/` go to `.lintel/templates/` for a workflow to copy.
+- `core/tools/`: scripts installed in every project under `.lintel/tools/`,
+  standard library only, such as `check.py`.
 - `profiles/`: stack, rigor, delivery and pattern profiles.
 - `docs/`: guides for people who use the framework, such as
   `creating-a-profile.md`.

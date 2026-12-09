@@ -18,6 +18,8 @@ stack profile marks `regulated` is mandatory, and the rules below hold.
   slot.
 - **Architecture decisions traced.** Every architecture decision has a
   record in `docs/decisions/` before the code that depends on it merges.
+- **Criteria traced to tests.** Every acceptance criterion that has been
+  built carries a `Proved by:` line naming the tests that prove it.
 - **Sensitive data known.** Every entity and field is classified in
   `docs/compliance/data-classification.md`.
 - **Human approval before production.** A named person approves each
@@ -72,12 +74,14 @@ a task of its own, placed before the code that depends on it.
 ## At build
 
 Add the commit trailers. Write the documentation with the code, not after.
+Add each new test to its criterion's `Proved by:` line.
 No sensitive data in logs, fixtures, tests or error messages.
 
 ## At review
 
 Always call `security-reviewer`. Run the `compliance` workflow in its build
-mode. A missing decision record or classification is a blocking finding.
+mode. A missing decision record or classification is a blocking finding,
+and so is a criterion of the change without a `Proved by:` line.
 
 ## At ship
 

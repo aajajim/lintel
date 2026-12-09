@@ -51,4 +51,5 @@ trigger the exchange.
 
 ## Acceptance criteria
 
-The `AC-n` in `docs/spec.md` that cover this integration.
+The criteria of the spec (`docs/spec.md`, or `docs/spec/` for a spec split
+by area) that cover this integration, by identifier.

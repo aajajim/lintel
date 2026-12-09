@@ -15,7 +15,7 @@ optional data patterns) comes from profiles you choose at installation.
 
 ![The eight stages of the lifecycle, from Frame to Evolve, each with the artifact it produces, and the loop back to Spec for each new change](assets/lifecycle.svg)
 
-Status: version 0.6.0, an early release tested on small projects only.
+Status: version 0.7.0, an early release tested on small projects only.
 
 ## How it works, in four pictures
 
@@ -81,12 +81,13 @@ The selection is recorded in `.lintel/manifest.json` in the project.
 ```
 my-project/
   docs/              the project's, and only the project's
-    brief.md  domain/  spec.md  decisions/
+    brief.md  domain/  spec.md (or spec/)  decisions/
     plans/  changes/  integrations/  releases/
   AGENTS.md          the project's
-  .lintel/        the framework's; never edited by hand
-    manifest.json    installed profiles, version, list of owned files
-    lifecycle.md  catalogue.md  profiles/  tools/
+  .lintel/           the framework's; never edited by hand
+    manifest.json    installed profiles, version, every owned file with its sha256
+    lifecycle.md  catalogue.md  profiles/  templates/
+    tools/           check.py, and the scripts profiles provide
   .claude/  .agents/  .kilo/    workflows and agents, where each tool reads them
 ```
 
@@ -95,6 +96,7 @@ my-project/
 | Where | `.lintel/`, and the workflows and agents it placed in the tool folders | everything else: all of `docs/`, `AGENTS.md`, the code |
 | On each installer run | replaced | never overwritten, never deleted |
 | How to change it | change the profile selection with `/reprofile` | edit it, through the workflows |
+| How it is verified | `.lintel/tools/check.py`: missing or edited by hand fails | by the project's own checks |
 
 Nothing the framework owns is ever written into `docs/`. Files a profile
 contributes to the project, such as `docs/environments.md` or
@@ -102,17 +104,32 @@ contributes to the project, such as `docs/environments.md` or
 project's from then on.
 
 Commit `.lintel/` with the project, so that an agent or a CI job has the
-exact version the project was built with. To verify that nobody edited the
-framework's files by hand and that they are up to date:
+exact version the project was built with. Every project carries its own
+check, which needs Python 3.10 or later and nothing else, not even a copy
+of Lintel:
+
+```
+python .lintel/tools/check.py
+```
+
+It reads the manifest, which records a sha256 of every file the framework
+owns (the workflows and agents in the tool folders included), and prints
+one line per owned file that is missing or was edited by hand, then exits
+with an error. Project files are never looked at. Put it in the project's
+check command and in CI; the `skeleton` and `adopt` workflows do. A
+manifest written before 0.7.0 has no hashes: the check says so, and one
+run of the installer fixes it.
+
+From a Lintel checkout, the full check also reports files that are out of
+date against that version of Lintel:
 
 ```
 python scripts/install.py <project> --check
 ```
 
-It changes nothing and exits with an error if a file is missing, modified
-or stale; use it in CI. A file that already exists where the framework
-would put one of its own, and that the framework did not create, is left
-alone and reported.
+Both change nothing. A file that already exists where the framework would
+put one of its own, and that the framework did not create, is left alone,
+reported by the installer, and not owned by the framework.
 
 ### Tools
 
@@ -144,7 +161,8 @@ checks. Each check says from which rigor level it is required.
 
 `rigor/regulated` adds: strict typing, mandatory documentation in the code,
 blocking CI, architecture rules verified automatically, architecture
-decisions recorded before the code that depends on them, a data
+decisions recorded before the code that depends on them, every built
+acceptance criterion traced to its tests by a `Proved by:` line, a data
 classification register, a named human approval recorded before each
 release, and an audit trail of agent actions as commit trailers checked in
 CI. It also adds the `compliance` workflow.
@@ -199,11 +217,38 @@ New project, in order, each in a fresh session:
 2. `/domain` captures the business: glossary, business rules, invariants
    that must never be broken, actors and roles, in `docs/domain/`. Agents
    read the invariants and the glossary at the start of every session.
-3. `/spec` turns brief and domain into `docs/spec.md`.
+3. `/spec` turns brief and domain into the spec: `docs/spec.md`, or
+   `docs/spec/` for a spec split by area (see below).
 4. `/integrate`, once per external system, writes its contract: interface,
    mapping, error handling, idempotency, reconciliation.
 5. `/skeleton` builds the deployable empty shell with every check of the
    installed profiles wired, before any feature.
+
+### The spec: one file, or one folder by area
+
+A small project keeps one `docs/spec.md`, with acceptance criteria
+numbered `AC-1`, `AC-2`. A large one splits it into `docs/spec/`: one file
+per functional area and an index, `docs/spec/README.md`, that lists each
+area, its file and its criterion prefix, and holds what all areas share
+(roles, data patterns, security, quality, boundaries, slices). Criteria
+are then numbered per area, `AC-<AREA>-1`, with a prefix of 2 to 8 capital
+letters declared in the index. Split when one file would pass about 500
+lines or the product has clearly separate areas. The `spec` workflow
+creates the folder from templates installed in `.lintel/templates/`; it is
+never created by default.
+
+Identifiers are never renumbered or reused, and a spec that is split later
+keeps its `AC-n` identifiers. A criterion may carry a `Proved by:` line
+naming the tests that prove it:
+
+```
+- AC-AUTH-3: WHEN a session has been idle for 30 minutes THE SYSTEM SHALL ask to sign in again
+  Proved by: tests/auth/test_session.py::test_ac_auth_3_idle_timeout
+```
+
+The line is mandatory in a spec written from an existing codebase by
+`/adopt`, where `Proved by: none` marks behaviour no test pins down yet;
+such a criterion gets a characterisation test before its area is changed.
 
 ### The daily loop
 
@@ -248,6 +293,9 @@ With staged delivery (`delivery/staged-release`), detailed in
 Existing project:
 
 - `/adopt` brings a codebase under the framework without rewriting it.
+  It writes a retro-spec of the behaviour it observes, one area at a time
+  for a large codebase, mapping each criterion to the existing tests that
+  prove it.
 
 An extension to a shipped system starts as `docs/changes/NNN-name.md`, then
 follows the daily loop.
@@ -303,7 +351,9 @@ core/
     plan/  build/  run/  review/  ship/
     decide/  handoff/  amend/  reprofile/  adopt/
   agents/                 builder, reviewer, security-reviewer, ux-verifier
-  templates/              files created once in a project
+  templates/              files created once in a project; on-demand/ ones
+                          go to .lintel/templates/ for a workflow to copy
+  tools/                  check.py, installed in every project
 profiles/
   stack/<slot>/<name>/    profile.json, PROFILE.md
   rigor/<name>/           a profile may add workflows/, agents/,
@@ -331,13 +381,17 @@ python -m unittest discover -s tests -v
 
 The tests install the framework into temporary folders in several
 combinations, check every shipped profile, workflow and agent for a valid
-format, exercise the acceptance test book and results scripts, and fail if
-a diagram is out of date.
+format, run each project's own `check.py` against hand edits, deletions
+and old manifests, exercise the acceptance test book and results scripts,
+and fail if a diagram is out of date or a workflow names `docs/spec.md`
+without the spec folder alternative.
 
 ## Limits
 
 - Tested on small projects only so far. It has not been proven on a large
-  codebase, with a large team, or on a long-running production system.
+  codebase, with a large team, or on a long-running production system. The
+  spec split by area and the retro-spec with `Proved by:` lines are meant
+  for large codebases and are not yet proven on one.
 - Stack profiles describe conventions, structure and required checks. They
   do not ship ready-made configuration files; the skeleton stage creates
   those and proves each rule by breaking it once.

@@ -6,11 +6,14 @@ Run from the repository root:
 
 from __future__ import annotations
 
+import ast
 import contextlib
 import importlib.util
 import io
 import json
 import re
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -298,13 +301,167 @@ class InstallerTests(unittest.TestCase):
         code, out = run(self.project, "--check", "--add", "pattern/outbox")
         self.assertEqual(code, 2)
 
+    def test_check_reports_a_manifest_without_hashes(self) -> None:
+        run(self.project, "--profiles", "database/sqlite")
+        path = self.project / ".lintel/manifest.json"
+        data = json.loads(path.read_text())
+        del data["sha256"]
+        path.write_text(json.dumps(data))
+        code, out = run(self.project, "--check")
+        self.assertEqual(code, 1)
+        self.assertIn("records no content hashes", out)
+
+    def test_manifest_records_a_hash_of_every_owned_file(self) -> None:
+        run(self.project, "--profiles", FULL)
+        manifest = self.manifest()
+        self.assertEqual(sorted(manifest["sha256"]), sorted(manifest["managed"]))
+        self.assertIn(".lintel/tools/check.py", manifest["managed"])
+        self.assertIn(".claude/agents/builder.md", manifest["managed"])
+
+    def test_spec_folder_templates_are_installed_not_created(self) -> None:
+        run(self.project, "--profiles", "database/sqlite")
+        self.assertTrue((self.project / "docs/spec.md").is_file())
+        self.assertFalse((self.project / "docs/spec").exists())
+        self.assertFalse((self.project / "on-demand").exists())
+        managed = self.manifest()["managed"]
+        for rel in (".lintel/templates/docs/spec/README.md", ".lintel/templates/docs/spec/area.md"):
+            self.assertTrue((self.project / rel).is_file(), rel)
+            self.assertIn(rel, managed)
+
+    def test_spec_file_is_not_recreated_once_the_spec_is_a_folder(self) -> None:
+        run(self.project, "--profiles", "database/sqlite")
+        (self.project / "docs/spec").mkdir()
+        (self.project / "docs/spec/README.md").write_text("index")
+        (self.project / "docs/spec.md").unlink()
+        code, out = run(self.project)
+        self.assertEqual(code, 0, out)
+        self.assertFalse((self.project / "docs/spec.md").exists())
+        self.assertEqual((self.project / "docs/spec/README.md").read_text(), "index")
+
     def test_new_project_without_selection_is_refused_when_not_interactive(self) -> None:
         code, out = run(self.project)
         self.assertEqual(code, 2)
         self.assertIn("--profiles", out)
 
 
+class ProjectCheckTests(unittest.TestCase):
+    """`.lintel/tools/check.py`, run as a project's CI would run it: no Lintel at hand."""
+
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.project = Path(self._tmp.name)
+        self.addCleanup(self._tmp.cleanup)
+        code, out = run(self.project, "--profiles", "database/sqlite,rigor/regulated,delivery/staged-release")
+        self.assertEqual(code, 0, out)
+
+    def check(self) -> tuple[int, str]:
+        # -I: isolated, so nothing from this repository can be imported by accident
+        result = subprocess.run(
+            [sys.executable, "-I", ".lintel/tools/check.py"],
+            cwd=self.project, capture_output=True, text=True,
+        )
+        return result.returncode, result.stdout + result.stderr
+
+    def test_clean_install_passes(self) -> None:
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+
+    def test_hand_edit_of_an_owned_file_fails_with_its_path(self) -> None:
+        (self.project / ".lintel/lifecycle.md").write_text("edited by hand")
+        with (self.project / ".kilo/agents/reviewer.md").open("a") as f:
+            f.write("one more line\n")
+        code, out = self.check()
+        self.assertEqual(code, 1, out)
+        self.assertIn("modified: .lintel/lifecycle.md", out)
+        self.assertIn("modified: .kilo/agents/reviewer.md", out)
+
+    def test_deleted_owned_file_fails_with_its_path(self) -> None:
+        (self.project / ".claude/skills/plan/SKILL.md").unlink()
+        (self.project / ".lintel/tools/uat_book.py").unlink()
+        code, out = self.check()
+        self.assertEqual(code, 1, out)
+        self.assertIn("missing: .claude/skills/plan/SKILL.md", out)
+        self.assertIn("missing: .lintel/tools/uat_book.py", out)
+
+    def test_project_files_are_never_reported(self) -> None:
+        (self.project / "docs/brief.md").write_text("the project's own")
+        (self.project / "AGENTS.md").write_text("the project's own")
+        (self.project / "docs/environments.md").unlink()
+        mine = self.project / ".claude/skills/my-own/SKILL.md"
+        mine.parent.mkdir(parents=True)
+        mine.write_text("a workflow of the project")
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+
+    def test_converted_line_endings_are_not_a_hand_edit(self) -> None:
+        path = self.project / ".claude/skills/build/SKILL.md"
+        path.write_bytes(path.read_bytes().replace(b"\n", b"\r\n"))
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+
+    def test_manifest_without_hashes_asks_for_one_update(self) -> None:
+        path = self.project / ".lintel/manifest.json"
+        data = json.loads(path.read_text())
+        del data["sha256"]
+        data["framework_version"] = "0.6.0"
+        path.write_text(json.dumps(data))
+        code, out = self.check()
+        self.assertEqual(code, 2, out)
+        self.assertIn("records no content hash", out)
+        self.assertIn("Lintel 0.6.0", out)
+        self.assertIn("installer", out)
+        run(self.project)
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+
+    def test_project_without_lintel_is_reported(self) -> None:
+        with tempfile.TemporaryDirectory() as empty:
+            result = subprocess.run(
+                [sys.executable, "-I", str(self.project / ".lintel/tools/check.py"), empty],
+                capture_output=True, text=True,
+            )
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("Lintel is not installed", result.stderr)
+
+    def test_check_uses_the_standard_library_only(self) -> None:
+        tree = ast.parse((ROOT / "core/tools/check.py").read_text())
+        for node in ast.walk(tree):
+            names = []
+            if isinstance(node, ast.Import):
+                names = [a.name for a in node.names]
+            elif isinstance(node, ast.ImportFrom):
+                names = [node.module or ""]
+            for name in names:
+                self.assertIn(name.split(".")[0], sys.stdlib_module_names | {"__future__"}, name)
+
+
 class ShippedFilesTests(unittest.TestCase):
+    def test_spec_folder_templates_exist(self) -> None:
+        folder = ROOT / "core/templates/on-demand/docs/spec"
+        index = (folder / "README.md").read_text()
+        area = (folder / "area.md").read_text()
+        for heading in ("## Areas", "## Data patterns", "## Slices"):
+            self.assertIn(heading, index)
+        self.assertIn("| Prefix |", index)
+        self.assertIn("AC-<AREA>-1", area)
+        self.assertIn("Proved by:", area)
+        self.assertIn("Proved by:", (ROOT / "core/templates/docs/spec.md").read_text())
+
+    def test_no_file_names_the_single_spec_without_the_folder(self) -> None:
+        files = (list(ROOT.glob("core/**/*.md")) + list(ROOT.glob("profiles/**/*.md"))
+                 + list(ROOT.glob("docs/**/*.md")))
+        for path in files:
+            text = path.read_text()
+            for match in re.finditer(re.escape("docs/spec.md"), text):
+                near = text[max(0, match.start() - 300):match.end() + 300]
+                self.assertIn("docs/spec/", near, f"{path.relative_to(ROOT)}: names docs/spec.md "
+                              "without the alternative of a spec split by area")
+
+    def test_version_is_the_same_everywhere(self) -> None:
+        version = install.FRAMEWORK_VERSION
+        self.assertIn(f"Status: version {version},", (ROOT / "README.md").read_text())
+        self.assertRegex((ROOT / "CHANGELOG.md").read_text(), rf"(?m)^## {re.escape(version)}\b")
+
     def test_every_profile_is_valid(self) -> None:
         available = install.discover([])
         self.assertGreaterEqual(len(available), 18)
@@ -353,7 +510,7 @@ class ShippedFilesTests(unittest.TestCase):
             self.assertNotIn("`docs/lifecycle.md`", text, path)
 
     def test_no_project_artifact_in_the_framework_repository(self) -> None:
-        for rel in (".lintel", "framework" + ".json", "docs/brief.md", "docs/spec.md", "docs/domain",
+        for rel in (".lintel", "framework" + ".json", "docs/brief.md", "docs/spec.md", "docs/spec", "docs/domain",
                     "docs/decisions", "docs/plans", "docs/changes", "docs/integrations", "docs/releases",
                     "docs/compliance", "docs/environments.md"):
             self.assertFalse((ROOT / rel).exists(), f"{rel} belongs to a project, not to the framework")

@@ -13,7 +13,8 @@ Build no feature from the spec in this workflow.
 
 ## Steps
 
-1. Read `docs/spec.md`, `.lintel/manifest.json` and every profile document in
+1. Read the spec (`docs/spec.md`, or `docs/spec/` for a spec split by
+   area), `.lintel/manifest.json` and every profile document in
    `.lintel/profiles/`. If the spec is not approved, stop.
 2. If a stack slot the spec needs has no profile (for example the spec has
    screens and no front-end profile is installed), stop and tell the user
@@ -26,7 +27,8 @@ Build no feature from the spec in this workflow.
    the spec, stored, served, displayed, with access denied by default.
    Then apply the `At skeleton` section of every profile.
 6. Wire every check the profiles require at the installed rigor level
-   behind a single `check` command, and run the same command in a
+   behind a single `check` command, together with
+   `python .lintel/tools/check.py`, and run the same command in a
    pre-commit hook and in CI.
 7. Turn each invariant in `docs/domain/invariants.md` into a constraint or
    a test where the skeleton's one entity allows, and fill in its

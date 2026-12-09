@@ -13,11 +13,12 @@ A hotfix fixes a defect. Anything else waits for a release.
 ## Steps
 
 1. State the defect: what happens, since when, who is affected, and the
-   acceptance criterion or business rule it breaks. If it breaks none, it
+   identifier of the acceptance criterion or business rule it breaks. If it breaks none, it
    is a change request, not a hotfix; stop and say so.
 2. Branch `hotfix/<version>` from the tag now in PROD, never from `main`.
-3. Write a test that reproduces the defect and fails. Then make the
-   smallest change that passes it. No refactoring, no other fix.
+3. Write a test that reproduces the defect and fails, named after the
+   criterion and added to its `Proved by:` line if it has one. Then make
+   the smallest change that passes it. No refactoring, no other fix.
 4. Run the full check, then the `review` workflow on the diff.
 5. Create `docs/releases/<version>/` with a short release record and a
    `scenarios.json` holding the scenario that shows the defect is gone and

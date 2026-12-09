@@ -21,7 +21,8 @@ Never record an answer or an approval on someone's behalf.
    steps with the tester's values.
 4. Sort each one with the user, and write the result on its `Triage` line
    in the release record, not in the generated summary:
-   - **Defect**: the system does not do what the spec says.
+   - **Defect**: the system does not do what the spec says; name the
+     criterion it breaks.
    - **Scenario unclear**: the system is right; the scenario misled the
      tester. Rewrite the scenario.
    - **New request**: the system does what the spec says, and the tester

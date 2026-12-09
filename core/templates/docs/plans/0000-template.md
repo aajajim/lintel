@@ -1,8 +1,8 @@
 # Plan NNN: <name>
 
 Status: draft | approved on <date> | needs replanning (change NNN) | done on <date>
-Work: slice <n> of `docs/spec.md` | `docs/changes/NNN-name.md`
-Criteria: AC-n, AC-n
+Work: slice <n> of the spec | `docs/changes/NNN-name.md`
+Criteria: <identifiers: AC-n, or AC-<AREA>-n in a spec split by area>
 
 ## Approach
 

@@ -74,7 +74,10 @@ Write for an agent that reads the file cold:
 - Keep it under two screens. Agents read every installed profile.
 - A data pattern must have a `Do not use when` section, and an `At spec`
   section that scopes it to the entities named in the spec's `Data
-  patterns` table. The test suite checks both.
+  patterns` table (in `docs/spec.md`, or in `docs/spec/README.md` for a
+  spec split by area). The test suite checks both.
+- Refer to acceptance criteria by identifier without assuming a form:
+  `AC-n` in a single spec, `AC-<AREA>-n` in a spec split by area.
 
 ## Workflows, agents and templates
 
@@ -87,11 +90,16 @@ Write for an agent that reads the file cold:
   frontmatter.
 - Files under `templates/` are copied into the project at the same relative
   path, once. They belong to the project afterwards and are never
-  overwritten or deleted by the installer.
+  overwritten or deleted by the installer. A template `<name>.md` is not
+  created where the project keeps a folder `<name>/` instead.
+- Files under `templates/on-demand/` are not created in the project. They
+  are installed under `.lintel/templates/`, at the same relative path, for
+  a workflow to copy when the project needs them; the core's spec-folder
+  templates work this way.
 - Files under `tools/` are installed in the project's `.lintel/tools/`
   and stay the framework's: they are replaced on every update and removed
   when the profile is removed. Refer to them by that path in the profile's
-  text. They must be text files.
+  text. They must be text files. `check.py` is taken by the core.
 
 ## What must not go in a profile
 

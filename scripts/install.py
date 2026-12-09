@@ -6,6 +6,7 @@ Usage:
     python scripts/install.py <project> --remove <id>[,<id>...]
     python scripts/install.py <project>            (update with the recorded selection)
     python scripts/install.py <project> --check    (verify, change nothing)
+    python .lintel/tools/check.py                  (in a project, without Lintel: verify owned files)
     python scripts/install.py --list
 
 A profile id is `<slot>/<name>` for a stack profile (frontend/angular) and
@@ -16,18 +17,24 @@ Everything the framework owns in a project is under .lintel/, plus the
 workflows and agents in the folders each tool reads. Those files are replaced
 on every run. Every other file, including all of docs/, belongs to the
 project: it is created once and never overwritten.
+
+The manifest records the sha256 of every owned file, so that the project can
+verify them on its own with .lintel/tools/check.py (core/tools/check.py here).
+Templates under `templates/on-demand/` are not created in the project; they
+are installed under .lintel/templates/ for a workflow to copy when needed.
 """
 
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
 import shutil
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-FRAMEWORK_VERSION = "0.6.0"
+FRAMEWORK_VERSION = "0.7.0"
 ROOT = Path(__file__).resolve().parent.parent
 CORE = ROOT / "core"
 BUILTIN_PROFILES = ROOT / "profiles"
@@ -47,6 +54,19 @@ AGENT_DIRS = {
     "kilo": Path(".kilo") / "agents",
 }
 ACCESS_LEVELS = ("read", "read-run", "write")
+# Templates in this subfolder are installed under .lintel/templates/, not created in the project.
+ON_DEMAND = "on-demand"
+
+
+def _load_check():
+    """The project-side check, shared so that both compute hashes the same way."""
+    spec = importlib.util.spec_from_file_location("lintel_check", CORE / "tools" / "check.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+check_tool = _load_check()
 
 
 OWNERSHIP_NOTE = """# .lintel
@@ -62,13 +82,18 @@ not to the project itself.
   placed in the folders the coding tools read.
 - `profiles/` holds the conventions and checks of each installed profile,
   `lifecycle.md` the stages and standing rules, `catalogue.md` every
-  profile that could be added, `tools/` the scripts profiles provide.
+  profile that could be added, `tools/` the framework's and the profiles'
+  scripts, `templates/` files a workflow copies into the project when it
+  needs them.
 
 Everything outside this folder and those tool folders is the project's:
 `docs/` in particular holds only the project's own documents.
 
-Commit this folder. `python <framework>/scripts/install.py . --check` fails
-if any file the framework owns was changed by hand or is out of date.
+Commit this folder. `python .lintel/tools/check.py` fails if any file the
+framework owns is missing or was changed by hand; it needs nothing but
+Python, so put it in the project's check command and in CI. From a Lintel
+checkout, `python <lintel>/scripts/install.py . --check` also reports files
+that are out of date against that version.
 """
 
 
@@ -280,6 +305,13 @@ def managed_files(
                 if rel in files:
                     raise InstallError(f"{rel.as_posix()} is provided twice, the second time by {owner}")
                 files[rel] = path.read_text(encoding="utf-8")
+        on_demand = base / "templates" / ON_DEMAND
+        for path in sorted(on_demand.rglob("*")):
+            if path.is_file():
+                rel = FRAMEWORK_DIR / "templates" / path.relative_to(on_demand)
+                if rel in files:
+                    raise InstallError(f"{rel.as_posix()} is provided twice, the second time by {owner}")
+                files[rel] = path.read_text(encoding="utf-8")
     for tool in tools:
         for name, (_, folder) in skills.items():
             for path in sorted(folder.rglob("*")):
@@ -290,6 +322,11 @@ def managed_files(
             fields, body = parse_agent(path)
             files[AGENT_DIRS[tool] / f"{name}.md"] = render_agent(tool, fields, body)
     return files
+
+
+def file_hash(content: str) -> str:
+    """The hash recorded in the manifest for a file the installer writes."""
+    return check_tool.content_hash(content.encode("utf-8"))
 
 
 def prompt_selection(available: dict[str, Profile]) -> list[str]:
@@ -395,18 +432,23 @@ def run(args: argparse.Namespace) -> int:
     was_managed = {Path(p) for p in previous.get("managed", [])}
 
     if args.check:
-        problems: list[str] = []
-        for rel in sorted(was_managed | set(files)):
-            target = project / rel
-            if rel not in files:
-                problems.append(f"no longer part of the framework: {rel.as_posix()}")
-            elif rel not in was_managed:
-                if not target.exists():
-                    problems.append(f"missing: {rel.as_posix()}")
-            elif not target.is_file():
+        expected = {rel.as_posix(): file_hash(files[rel]) for rel in files if rel in was_managed}
+        problems = check_tool.compare(project, expected, "modified or out of date")
+        for rel in sorted(set(files) - was_managed):
+            if not (project / rel).exists():
                 problems.append(f"missing: {rel.as_posix()}")
-            elif target.read_text(encoding="utf-8") != files[rel]:
-                problems.append(f"modified or out of date: {rel.as_posix()}")
+        for rel in sorted(was_managed - set(files)):
+            problems.append(f"no longer part of the framework: {rel.as_posix()}")
+        recorded = previous.get("sha256")
+        if not isinstance(recorded, dict):
+            problems.append(
+                "the manifest records no content hashes, so .lintel/tools/check.py cannot run; "
+                "update the project once with the installer"
+            )
+        else:
+            for rel, digest in sorted(expected.items()):
+                if recorded.get(rel) != digest and f"modified or out of date: {rel}" not in problems:
+                    problems.append(f"hash recorded in the manifest is out of date: {rel}")
         if previous.get("framework_version") != FRAMEWORK_VERSION:
             problems.append(
                 f"installed by Lintel {previous.get('framework_version')}, this is {FRAMEWORK_VERSION}"
@@ -450,7 +492,12 @@ def run(args: argparse.Namespace) -> int:
         for src in sorted(templates.rglob("*")):
             if src.is_file():
                 rel = src.relative_to(templates)
+                if rel.parts[0] == ON_DEMAND:
+                    continue
                 dst = project / rel
+                # A document kept as a folder (docs/spec/) replaces its one-file form (docs/spec.md).
+                if dst.suffix == ".md" and dst.with_suffix("").is_dir():
+                    continue
                 if not dst.exists():
                     dst.parent.mkdir(parents=True, exist_ok=True)
                     shutil.copyfile(src, dst)
@@ -462,6 +509,7 @@ def run(args: argparse.Namespace) -> int:
         "profiles": [{"id": p.id, "version": p.version, "source": p.source} for p in chosen],
         "profile_dirs": [str(d) for d in extra],
         "managed": [p.as_posix() for p in now_managed],
+        "sha256": {p.as_posix(): file_hash(files[p]) for p in now_managed},
     }
     manifest_path.parent.mkdir(parents=True, exist_ok=True)
     manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8", newline="\n")

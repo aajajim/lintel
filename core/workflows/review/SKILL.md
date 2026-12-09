@@ -13,18 +13,20 @@ Run this in a fresh session or a separate agent. Change no code.
 
 ## Inputs
 
-Use only these: the diff against the main branch, `docs/spec.md`,
-`docs/domain/`, the plan, the integration contracts, the profile documents
-in `.lintel/profiles/` and the decision records. Do not rely on the author's
+Use only these: the diff against the main branch, the spec
+(`docs/spec.md`, or `docs/spec/` for a spec split by area), `docs/domain/`,
+the plan, the integration contracts, the profile documents in
+`.lintel/profiles/` and the decision records. Do not rely on the author's
 account of what the change does.
 
 ## Steps
 
 1. Read the plan and list the acceptance criteria the change claims.
 2. Read the whole diff before judging any part of it.
-3. For each claimed criterion, find the test that proves it and ask whether
-   that test would fail if the behaviour were missing. A criterion with no
-   such test is a finding.
+3. For each claimed criterion, find the test that proves it (its
+   `Proved by:` line names it, if it has one) and ask whether that test
+   would fail if the behaviour were missing. A criterion with no such test,
+   or a `Proved by:` line naming a test that does not exist, is a finding.
 4. Look for defects in this order:
    - **Correctness.** Wrong results, unhandled cases, broken existing
      behaviour, a broken invariant or business rule.

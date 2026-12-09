@@ -7,7 +7,7 @@ A stage is done when its exit check passes, not when the agent says so.
 |---|----------|----------------------------------------|---------------------------------------------------------|
 | 1 | Frame    | `docs/brief.md`                        | Success measure is observable; non-goals listed; approved |
 | 2 | Domain   | `docs/domain/`                         | Terms defined once; every invariant is checkable; approved |
-| 3 | Spec     | `docs/spec.md`                         | Every criterion is testable; every screen has its states |
+| 3 | Spec     | `docs/spec.md` or `docs/spec/`         | Every criterion is testable; every screen has its states |
 | 4 | Design   | `docs/decisions/`, `docs/integrations/` | Rules exist as machine-checked config; contracts written |
 | 5 | Skeleton | Running empty app, CI pipeline         | Fresh clone passes `check`; CI green; deploy path proven |
 | 6 | Build    | Code and tests for one slice           | Criteria of the slice pass in CI                         |
@@ -21,6 +21,22 @@ A change of direction after work has been built is an amendment. The brief
 and spec are never edited directly: the `amend` workflow analyses the impact
 on built and planned work, gets approval, then updates brief, domain, spec,
 decisions and plans in that order, and ends with a rework plan.
+
+## The spec
+
+The spec is `docs/spec.md`, or `docs/spec/` for a spec split by area. A
+single file is the default. Split it when one file would pass about 500
+lines, or when the product has clearly separate functional areas (different
+users, data or screens). A split spec has one file per area and an index,
+`docs/spec/README.md`, that lists each area, its file and its criterion
+prefix, and holds what all areas share: roles, the `Data patterns` table,
+security, quality, boundaries, slices, non-goals. The `spec` workflow
+creates the folder from `.lintel/templates/docs/spec/`.
+
+Acceptance criteria are `AC-n` in a single spec and `AC-<AREA>-n` in a
+split one, AREA being 2 to 8 capital letters declared in the index. A
+criterion may carry a `Proved by:` line naming the tests that prove it; in
+a spec written from an existing codebase every criterion carries one.
 
 ## Profiles
 
@@ -73,8 +89,14 @@ work turns out larger than expected.
 - Only one agent writes code at a time. Other agents read, explore or review.
   The exception is tasks a plan marks `[parallel]`, each built in its own
   git worktree and merged one at a time.
-- Acceptance criteria are never renumbered. Tests and commit messages cite
-  them, which is what makes later changes traceable.
+- Acceptance criteria are never renumbered, and an identifier is never
+  reused, even after its criterion is removed. An area prefix, once
+  declared, is never changed or given to another area. When a single spec
+  is split, its criteria keep their `AC-n` identifiers. Tests, commit
+  messages and `Proved by:` lines cite them, which is what makes later
+  changes traceable.
+- A criterion with no test (`Proved by: none`) gets a characterisation
+  test, pinning down today's behaviour, before its area is changed.
 - A decision that is not visible in the code gets a record in
   `docs/decisions/`.
 - Tests and CI configuration are not edited to make a failing check pass.

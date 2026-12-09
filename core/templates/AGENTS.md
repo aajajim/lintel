@@ -10,7 +10,9 @@ wrong twice or cannot learn from the code.
 
 ## Commands
 
-<!-- Filled in by the skeleton workflow. -->
+<!-- Filled in by the skeleton workflow. The check command includes
+     `python .lintel/tools/check.py`, which fails if a file the framework
+     owns is missing or was edited by hand. -->
 - Check everything: `TODO`
 - Run the tests: `TODO`
 - Run the app locally: `TODO`
@@ -19,7 +21,10 @@ wrong twice or cannot learn from the code.
 
 - `docs/brief.md`: why this exists and for whom.
 - `docs/domain/`: glossary, business rules (`BR-n`), invariants, actors.
-- `docs/spec.md`: what it must do; acceptance criteria are numbered `AC-n`.
+- `docs/spec.md`, or `docs/spec/` for a spec split by area with its index
+  in `docs/spec/README.md`: what it must do. Acceptance criteria are
+  numbered `AC-n`, or `AC-<AREA>-n` by area; a `Proved by:` line names the
+  tests that prove one.
 - `docs/integrations/`: one contract per external system.
 - `docs/decisions/`: why things are the way they are. Read the relevant
   record before changing an established choice.

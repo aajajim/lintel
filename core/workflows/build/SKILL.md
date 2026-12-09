@@ -16,8 +16,11 @@ Do one task only. Do not start the next one.
    plan is not approved, stop.
 2. Read the acceptance criteria the task covers and the code it touches.
 3. Write the test first, from the criterion and not from the implementation
-   you have in mind. Put the criterion's identifier (`AC-n`) in the test's
-   name or description, so the test can be found from the spec later. Run it and show that it fails for the right reason.
+   you have in mind. Put the criterion's identifier (`AC-n`, or
+   `AC-<AREA>-n` in a spec split by area) in the test's name or
+   description, so the test can be found from the spec later. Run it and
+   show that it fails for the right reason. If the criterion has a
+   `Proved by:` line, add the test to it.
 4. Write the smallest change that makes it pass. Reuse what the plan named.
    Follow the conventions of the profiles in `.lintel/profiles/`,
    and apply each one's `At build` section.

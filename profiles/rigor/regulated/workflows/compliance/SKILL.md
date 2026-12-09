@@ -13,6 +13,9 @@ Say which mode you are running. Change no code.
 
 ## Spec mode: when a spec or change document is written
 
+For a spec split by area, review the area files written or changed and the
+index.
+
 1. List every entity and field the spec introduces or changes.
 2. Check each against `docs/compliance/data-classification.md`. Add the
    missing ones by asking the user for the class, the owner, the retention

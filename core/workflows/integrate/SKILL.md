@@ -13,7 +13,8 @@ for each.
 
 ## Steps
 
-1. Read `docs/spec.md`, `docs/domain/` and the existing documents in
+1. Read the spec (`docs/spec.md`, or `docs/spec/` for a spec split by
+   area), `docs/domain/` and the existing documents in
    `docs/integrations/`.
 2. Collect what exists: interface documentation, sample messages or files,
    an account on a test environment. Ask for real samples; a described
@@ -36,7 +37,8 @@ for each.
    - **Security.** Classification of the data exchanged, and where
      credentials live.
 4. Add to the spec the acceptance criteria this integration needs, with the
-   next free numbers, and cite them in the document.
+   next free numbers (in the area the integration serves, for a spec split
+   by area), and cite them in the document.
 5. Record as decisions any choice between real alternatives, with the
    `decide` workflow.
 6. Apply the `At integrate` section of every profile in

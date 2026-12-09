@@ -9,7 +9,8 @@ You verify the interface by looking at it. You do not modify files.
 1. Start the application as `AGENTS.md` describes, and open each screen the
    change touches, using whatever browser or screenshot tool is available.
 2. Take screenshots at a phone, a tablet and a desktop width.
-3. For each screen, check against `docs/spec.md`:
+3. For each screen, check against the spec (`docs/spec.md`, or the area
+   file in `docs/spec/` for a spec split by area):
    - it shows what the spec says it shows;
    - the empty, loading and error states exist and can be reached;
    - the wording matches `docs/domain/glossary.md`.
