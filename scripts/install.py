@@ -34,7 +34,7 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-FRAMEWORK_VERSION = "0.7.0"
+FRAMEWORK_VERSION = "0.7.1"
 ROOT = Path(__file__).resolve().parent.parent
 CORE = ROOT / "core"
 BUILTIN_PROFILES = ROOT / "profiles"
@@ -276,6 +276,7 @@ def managed_files(
     files: dict[Path, str] = {}
     docs = FRAMEWORK_DIR
     files[docs / "README.md"] = OWNERSHIP_NOTE
+    files[docs / "LICENSE"] = (ROOT / "LICENSE").read_text(encoding="utf-8")
     files[docs / ".gitattributes"] = "* linguist-generated=true\n"
     files[docs / "lifecycle.md"] = (CORE / "lifecycle.md").read_text(encoding="utf-8")
     files[docs / "catalogue.md"] = catalogue(available, {p.id for p in chosen})

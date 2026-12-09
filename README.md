@@ -15,7 +15,7 @@ optional data patterns) comes from profiles you choose at installation.
 
 ![The eight stages of the lifecycle, from Frame to Evolve, each with the artifact it produces, and the loop back to Spec for each new change](assets/lifecycle.svg)
 
-Status: version 0.7.0, an early release tested on small projects only.
+Status: version 0.7.1, an early release tested on small projects only.
 
 ## How it works, in four pictures
 
@@ -87,6 +87,7 @@ my-project/
   .lintel/           the framework's; never edited by hand
     manifest.json    installed profiles, version, every owned file with its sha256
     lifecycle.md  catalogue.md  profiles/  templates/
+    LICENSE          Lintel's MIT licence, which travels with the vendored files
     tools/           check.py, and the scripts profiles provide
   .claude/  .agents/  .kilo/    workflows and agents, where each tool reads them
 ```

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.1 (2026-12-09)
+
+- The installer copies Lintel's licence to `.lintel/LICENSE`, so the
+  files a project vendors carry their MIT licence with them (a project's
+  third-party notices can point at it). It is an owned file, checked like
+  the others.
+
 ## 0.7.0 (2026-12-09)
 
 - Spec as a folder for large projects: `docs/spec/` with one file per

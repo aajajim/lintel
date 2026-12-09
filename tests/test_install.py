@@ -318,6 +318,12 @@ class InstallerTests(unittest.TestCase):
         self.assertIn(".lintel/tools/check.py", manifest["managed"])
         self.assertIn(".claude/agents/builder.md", manifest["managed"])
 
+    def test_the_licence_travels_with_the_vendored_files(self) -> None:
+        run(self.project, "--profiles", "database/sqlite")
+        licence = self.project / ".lintel" / "LICENSE"
+        self.assertEqual(licence.read_text(encoding="utf-8"), (ROOT / "LICENSE").read_text(encoding="utf-8"))
+        self.assertIn(".lintel/LICENSE", self.manifest()["managed"])
+
     def test_spec_folder_templates_are_installed_not_created(self) -> None:
         run(self.project, "--profiles", "database/sqlite")
         self.assertTrue((self.project / "docs/spec.md").is_file())
