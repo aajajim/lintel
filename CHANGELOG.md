@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.8.0 (2026-12-21)
+
+Four corrections from the first project built end to end with Lintel.
+
+- `run`: the coordinator is the session the person opened. A coordinator
+  that was itself started as an agent cannot start builders or ask a
+  question; it now stops and says so instead of building in one context.
+  `Without agent support` becomes `When agents cannot be started` and
+  covers both cases. `[parallel]` is stated as a permission, not an
+  obligation.
+- The check command has two levels. `check` runs everything that needs no
+  network and is used by builders, by `run` and before each commit;
+  `check --full` adds the network checks and runs in CI, and is required
+  to merge, ship and release. `check` names each check it leaves out.
+  A commit made offline no longer fails on the dependency audit.
+- Stack profiles: the `Checks` table gains a `Needs network` column
+  (`yes` or `no`). The installer prints a note for a stack profile, built
+  in or external, whose table lacks it, and treats its checks as `no`.
+- One adapter per outside system now reads: the client library is imported
+  in its own adapter and nowhere else, other adapters included. The Python
+  profile asks for the import contract with the whole application as
+  source and the adapter as the only exception, proved by a violation from
+  a second adapter, and gains an `At integrate` section. `integrate`,
+  `review` and the storage profile say the same.
+- Standing rule added to the lifecycle: a rule counts as enforced only
+  once it has been seen to fail.
+- SQLite profile: the skeleton creates two tables linked by a foreign key,
+  since one table cannot prove foreign keys are enforced.
+- The project `AGENTS.md` template has one line per check level.
+- Design records 0008 and 0009. The daily-loop figure names the check
+  after each task and the full check at ship.
+
+To update a project: run the installer once. A project keeps its single
+check command until it splits it; nothing fails if it does not.
+
 ## 0.7.1 (2026-12-09)
 
 - The installer copies Lintel's licence to `.lintel/LICENSE`, so the

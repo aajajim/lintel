@@ -27,9 +27,12 @@ Build no feature from the spec in this workflow.
    the spec, stored, served, displayed, with access denied by default.
    Then apply the `At skeleton` section of every profile.
 6. Wire every check the profiles require at the installed rigor level
-   behind a single `check` command, together with
-   `python .lintel/tools/check.py`, and run the same command in a
-   pre-commit hook and in CI.
+   behind a single check command with two levels (see `The check command`
+   in `.lintel/lifecycle.md`). `check` runs every check a profile marks
+   `Needs network: no`, together with `python .lintel/tools/check.py`,
+   and prints one line for each check it leaves out. `check --full` adds
+   those marked `Needs network: yes`. Run `check` in a pre-commit hook and
+   `check --full` in CI.
 7. Turn each invariant in `docs/domain/invariants.md` into a constraint or
    a test where the skeleton's one entity allows, and fill in its
    `Enforced by` column. Leave the others marked `not yet enforced`.
@@ -38,14 +41,17 @@ Build no feature from the spec in this workflow.
 9. Deploy the skeleton to staging through CI. If no staging environment
    exists yet, run it from containers with production-like settings and
    record the gap as an open item in a decision record.
-10. Fill in the commands in `AGENTS.md`. Keep it short.
+10. Fill in the commands in `AGENTS.md`, both levels of the check command
+    included. Keep it short.
 
 ## Exit check
 
 Show the command and its output for each line; a statement is not evidence.
 
 - A fresh clone, following only the README, passes `check`.
-- CI is green on the main branch.
+- `check` passes with the network off, and names each check it left to
+  `check --full`.
+- CI, which runs `check --full`, is green on the main branch.
 - The end-to-end path works against the deployed or containerised skeleton.
 - Each automatically enforced rule of each profile was seen to fail when
   broken.

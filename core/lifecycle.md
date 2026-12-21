@@ -38,6 +38,22 @@ split one, AREA being 2 to 8 capital letters declared in the index. A
 criterion may carry a `Proved by:` line naming the tests that prove it; in
 a spec written from an existing codebase every criterion carries one.
 
+## The check command
+
+Every project has one check command, with two levels. How it is spelled is
+the project's choice, written in `AGENTS.md`; this document calls the levels
+`check` and `check --full`.
+
+- `check` runs every check that needs no network. Builders, the `run`
+  workflow after each task and the pre-commit hook use it, so work can be
+  verified and committed offline.
+- `check --full` runs `check`, then the checks a profile marks
+  `Needs network: yes`, such as a dependency audit. CI runs it on every
+  push. Nothing is merged, shipped or released unless it is green.
+
+`check` prints one line for each check it left to `check --full`. A check is
+never skipped silently.
+
 ## Profiles
 
 The stages and workflows are the same for every project. What differs is in
@@ -100,5 +116,7 @@ work turns out larger than expected.
 - A decision that is not visible in the code gets a record in
   `docs/decisions/`.
 - Tests and CI configuration are not edited to make a failing check pass.
+- A rule counts as enforced only once it has been seen to fail: when a
+  check is added, break its rule once on purpose, see the failure, revert.
 - After two failed corrections on the same problem, stop, clear the session
   and restate the task.

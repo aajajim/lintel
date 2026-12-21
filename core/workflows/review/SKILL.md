@@ -34,8 +34,10 @@ account of what the change does.
      unsafe output, dependencies that are new, unnecessary or do not exist.
    - **Tests.** Tests removed, weakened, skipped, or mocking away the thing
      under test.
-   - **Structure.** Layer rules broken, logic in the wrong layer, code that
-     duplicates something already in the repository. A data pattern
+   - **Structure.** Layer rules broken, logic in the wrong layer, an
+     external system's client library used outside its own adapter (in
+     another adapter too), code that duplicates something already in the
+     repository. A data pattern
      missing from an entity the spec's `Data patterns` table names, or
      applied to one it does not name.
    - **Interface.** Missing empty, loading or error states, values that

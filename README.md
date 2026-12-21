@@ -15,7 +15,7 @@ optional data patterns) comes from profiles you choose at installation.
 
 ![The eight stages of the lifecycle, from Frame to Evolve, each with the artifact it produces, and the loop back to Spec for each new change](assets/lifecycle.svg)
 
-Status: version 0.7.1, an early release tested on small projects only.
+Status: version 0.8.0, an early release tested on small projects only.
 
 ## How it works, in four pictures
 
@@ -158,7 +158,8 @@ workflows rely on each tool's built-in exploration agent.
 | **Domain** | any number | none shipped; the kind exists so a shared vocabulary can be packaged |
 
 A stack profile brings its conventions, its folder structure and its list of
-checks. Each check says from which rigor level it is required.
+checks. Each check says from which rigor level it is required, and whether
+it needs the network (see [the check command](#the-check-command-two-levels)).
 
 `rigor/regulated` adds: strict typing, mandatory documentation in the code,
 blocking CI, architecture rules verified automatically, architecture
@@ -263,8 +264,37 @@ For each slice or change:
    task.
 8. `/ship` releases the change through the pipeline and verifies it.
 
-`/run` uses `/build` and `/review` underneath. Both can also be run by hand,
-one task per session, when you want to stay close to the work.
+`/run` uses `/build` and `/review` underneath. There are three ways to
+execute a plan:
+
+| Way | Who coordinates | When |
+|---|---|---|
+| `/run` | the session you opened; it starts one builder agent per task, then the reviewers | the default |
+| `/build` per task, then `/review` | you, one fresh session per task | the tool has no agents, or you want to stay close to the work |
+| not supported | an agent started by another session | a delegated coordinator cannot start builders or ask you a question, so `/run` stops and says so instead of building everything in one context |
+
+A task marked `[parallel]` in a plan may be built at the same time as
+another, each in its own git worktree. The mark is a permission: on a small
+machine `/run` builds them one after another.
+
+### The check command: two levels
+
+Every project has one check command, created by `/skeleton` (or `/adopt`)
+and written in `AGENTS.md`:
+
+| Level | Runs | Used |
+|---|---|---|
+| `check` | every check that needs no network, and `.lintel/tools/check.py` | by builders, by `/run` after each task, before each commit |
+| `check --full` | `check`, then the checks a profile marks `Needs network: yes`, such as dependency audits | in CI on every push; nothing is merged, shipped or released without it |
+
+So a commit made offline passes, and an audit is never forgotten: `check`
+prints one line for each check it left to `check --full`.
+
+A rule counts as enforced only once it has been seen to fail. `/skeleton`
+breaks each automatically enforced rule once on purpose. For the rule "one
+adapter per outside system", the violation to try is the library imported
+from another adapter, since a rule that only protects the core passes the
+obvious test and still lets the library spread.
 
 At any time:
 
@@ -384,8 +414,9 @@ The tests install the framework into temporary folders in several
 combinations, check every shipped profile, workflow and agent for a valid
 format, run each project's own `check.py` against hand edits, deletions
 and old manifests, exercise the acceptance test book and results scripts,
-and fail if a diagram is out of date or a workflow names `docs/spec.md`
-without the spec folder alternative.
+and fail if a diagram is out of date, a workflow names `docs/spec.md`
+without the spec folder alternative, or a stack profile's `Checks` table
+lacks its `Needs network` column.
 
 ## Limits
 
@@ -397,6 +428,8 @@ without the spec folder alternative.
   do not ship ready-made configuration files; the skeleton stage creates
   those and proves each rule by breaking it once.
 - One back-end profile and two tool adapters so far.
+- `/run` needs a tool whose main session can start agents. A coordinator
+  that is itself a delegated agent is not supported; `/run` stops there.
 - The acceptance test book keeps answers in the tester's browser until
   they export; a tester who clears browser data before exporting loses
   them. Results travel as files, not through a server.

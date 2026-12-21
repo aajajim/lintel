@@ -14,13 +14,14 @@
 
 ## Checks
 
-| Check                       | Tool                         | Required from |
-|-----------------------------|------------------------------|---------------|
-| Migrations apply from empty | CI job on a fresh file       | standard      |
-| Models match migrations     | drift check in CI            | standard      |
-| Foreign keys enforced       | test that a bad insert fails | standard      |
+| Check                       | Tool                         | Required from | Needs network |
+|-----------------------------|------------------------------|---------------|---------------|
+| Migrations apply from empty | CI job on a fresh file       | standard      | no |
+| Models match migrations     | drift check in CI            | standard      | no |
+| Foreign keys enforced       | test that a bad insert fails | standard      | no |
 
 ## At skeleton
 
-One migration that creates one table, and the test proving foreign keys are
-enforced.
+One migration that creates two tables linked by a foreign key, and the test
+proving that an insert breaking the key fails. One table is not enough: a
+foreign key cannot be tested without a second one.

@@ -17,7 +17,8 @@ production by hand.
 1. Confirm the preconditions: the plan is complete, the `review` verdict is
    ready to merge, and a person has approved the merge. If any is missing,
    stop.
-2. Confirm CI is green on the merged main branch, from a clean checkout.
+2. Confirm CI, which runs `check --full`, is green on the merged main
+   branch, from a clean checkout.
 3. Run the scans and read their output: secrets, dependency
    vulnerabilities, static analysis. A new finding blocks the release or
    gets a written, approved exception.
@@ -43,7 +44,7 @@ production by hand.
 
 Show the evidence for each line.
 
-- CI green on the released commit.
+- CI green on the released commit, with `check --full`.
 - Scans clean, or exceptions approved in writing.
 - Migrations rehearsed and their reverse path stated.
 - Staging end-to-end tests pass.

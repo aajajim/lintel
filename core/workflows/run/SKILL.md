@@ -1,6 +1,6 @@
 ---
 name: run
-description: Execute an approved plan from start to finish by handing each task to a fresh builder agent, verifying each result, then calling the reviewers. Use instead of opening one session per task by hand.
+description: Execute an approved plan from start to finish by handing each task to a fresh builder agent, verifying each result, then calling the reviewers. Use from the session the person opened, instead of opening one session per task by hand.
 ---
 
 # Run
@@ -10,6 +10,14 @@ verified by you, then reviewed. You coordinate; you write no code yourself.
 
 Keep your own context small. From each agent keep its short report and
 nothing else.
+
+## Who coordinates
+
+You are the session the person opened. Only that session can start builder
+and reviewer agents and ask the person a question. If you were yourself
+started as an agent by another session, you cannot do either: build
+nothing, and return a report saying that `run` must be started from the
+main session.
 
 ## Before starting
 
@@ -47,8 +55,10 @@ nothing else.
 
 ## Building tasks in parallel
 
-Tasks run one after another unless the plan marks them `[parallel]`. For
-tasks so marked:
+Tasks run one after another unless the plan marks them `[parallel]`. The
+mark is a permission, not an obligation: on a machine with few cores, or
+when the check command is slow, run them one after another too. For tasks
+so marked that you do run in parallel:
 
 - give each builder its own git worktree and branch;
 - when they finish, merge the branches one at a time and run the check
@@ -59,11 +69,14 @@ tasks so marked:
 Never run in parallel two tasks that touch the same file, a migration, or a
 shared component, whatever the plan says.
 
-## Without agent support
+## When agents cannot be started
 
-If the tool cannot start separate agents, do not simulate them in one
-session. Tell the user to run the `build` workflow once per task, each in a
-fresh session, then the `review` workflow.
+Two cases: the tool has no separate agents, or you are not the session the
+person opened (see `Who coordinates`). In both, do not simulate builders
+in one session: a builder's value is its fresh context. Stop, and tell the
+user either to start `run` from the main session, or to run the `build`
+workflow once per task, each in a fresh session, then the `review`
+workflow.
 
 ## Exit check
 

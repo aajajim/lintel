@@ -16,12 +16,12 @@
 
 ## Checks
 
-| Check                           | Tool                                      | Required from |
-|---------------------------------|-------------------------------------------|---------------|
-| Migrations apply from empty     | CI job on a fresh schema                  | standard      |
-| Integration tests on the real engine | CI job against an Oracle container or a licensed test instance | standard |
-| Models match migrations         | drift check in CI                         | standard      |
-| Migration rehearsal on realistic data | staging step before release         | regulated     |
+| Check                           | Tool                                      | Required from | Needs network |
+|---------------------------------|-------------------------------------------|---------------|---------------|
+| Migrations apply from empty     | CI job on a fresh schema                  | standard      | yes |
+| Integration tests on the real engine | CI job against an Oracle container or a licensed test instance | standard | yes |
+| Models match migrations         | drift check in CI                         | standard      | no |
+| Migration rehearsal on realistic data | staging step before release         | regulated     | yes |
 
 Fast unit tests may run without a database, but nothing that touches SQL is
 considered tested until it has run on Oracle.

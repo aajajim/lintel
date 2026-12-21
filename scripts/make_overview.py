@@ -89,9 +89,9 @@ def daily_loop():
     bw, bh, bg, bx0, by = 220, 64, 72, 52, 24
     loop = [
         ("plan", "tasks, each with a check", "you approve the plan"),
-        ("run", "builds each task in a fresh session", "stops after two failures"),
+        ("run", "fresh agent per task, then check", "stops after two failures"),
         ("review", "correctness, security, interface", "you approve the merge"),
-        ("ship", "scans, staging, pipeline", "you trigger production"),
+        ("ship", "full check, scans, pipeline", "you trigger production"),
     ]
     for i, (n, a, g) in enumerate(loop):
         x = bx0 + i * (bw + bg)

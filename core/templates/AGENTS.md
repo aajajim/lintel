@@ -13,7 +13,8 @@ wrong twice or cannot learn from the code.
 <!-- Filled in by the skeleton workflow. The check command includes
      `python .lintel/tools/check.py`, which fails if a file the framework
      owns is missing or was edited by hand. -->
-- Check everything: `TODO`
+- Check, no network needed (before each commit): `TODO`
+- Check, full (what CI runs): `TODO`
 - Run the tests: `TODO`
 - Run the app locally: `TODO`
 

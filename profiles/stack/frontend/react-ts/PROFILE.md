@@ -27,18 +27,18 @@ frontend/
 
 ## Checks
 
-| Check                         | Tool                              | Required from |
-|-------------------------------|-----------------------------------|---------------|
-| Types                         | `tsc --noEmit`, strict            | standard      |
-| Lint                          | ESLint with the React hooks rules | standard      |
-| No raw colours or spacing     | ESLint rule on style values       | standard      |
-| Features do not import each other | ESLint import boundaries      | standard      |
-| Unit and component tests      | Vitest                            | standard      |
-| End to end                    | Playwright                        | standard      |
-| Accessibility                 | axe inside the Playwright tests   | standard      |
-| Dependency audit              | `npm audit`, lock file committed  | standard      |
-| Documented exports            | ESLint JSDoc rules on exports     | regulated     |
-| Bundle size budget            | size check in CI                  | regulated     |
+| Check                         | Tool                              | Required from | Needs network |
+|-------------------------------|-----------------------------------|---------------|---------------|
+| Types                         | `tsc --noEmit`, strict            | standard      | no |
+| Lint                          | ESLint with the React hooks rules | standard      | no |
+| No raw colours or spacing     | ESLint rule on style values       | standard      | no |
+| Features do not import each other | ESLint import boundaries      | standard      | no |
+| Unit and component tests      | Vitest                            | standard      | no |
+| End to end                    | Playwright                        | standard      | no |
+| Accessibility                 | axe inside the Playwright tests   | standard      | no |
+| Dependency audit              | `npm audit`, lock file committed  | standard      | yes |
+| Documented exports            | ESLint JSDoc rules on exports     | regulated     | no |
+| Bundle size budget            | size check in CI                  | regulated     | no |
 
 ## At skeleton
 

@@ -26,7 +26,8 @@ Do one task only. Do not start the next one.
    and apply each one's `At build` section.
 5. For a task with a screen: open it, take a screenshot, and check the
    empty, loading and error states and the use of the design system.
-6. Run the check command. Fix what it reports.
+6. Run the check command (`check`, the level that needs no network).
+   Fix what it reports. The network checks run in CI with `check --full`.
 7. Update the plan: mark the task done, and record under Progress anything
    surprising and any decision taken. A decision between real alternatives
    also gets a record in `docs/decisions/`.

@@ -47,7 +47,10 @@ for each.
 
 ## Rules for the build that follows
 
-- Each external system is reached through exactly one adapter.
+- Each external system is reached through exactly one adapter. Its client
+  library is used there and nowhere else, other adapters included, and a
+  check enforces it. The check is proved once by using the library from
+  another adapter and seeing it fail.
 - Tests run against a recorded or simulated version of the other system
   built from the real samples, never against its production.
 - The reconciliation is a test that can be run, and it runs on a schedule

@@ -68,18 +68,18 @@ another feature.
 
 ## Checks
 
-| Check                          | Tool                                   | Required from |
-|--------------------------------|----------------------------------------|---------------|
-| Types and templates            | `ng build` with strict options         | standard      |
-| Lint                           | angular-eslint                         | standard      |
-| Dependency direction           | ESLint import boundaries               | standard      |
-| No raw colours or spacing      | Stylelint rule on style values         | standard      |
-| Unit and component tests       | the CLI's default test runner          | standard      |
-| End to end                     | Playwright                             | standard      |
-| Accessibility                  | axe inside the Playwright tests        | standard      |
-| Dependency audit               | `npm audit`, lock file committed       | standard      |
-| Documented public members      | ESLint JSDoc rules on exported symbols | regulated     |
-| Bundle budgets                 | `budgets` in `angular.json`, as errors | regulated     |
+| Check                          | Tool                                   | Required from | Needs network |
+|--------------------------------|----------------------------------------|---------------|---------------|
+| Types and templates            | `ng build` with strict options         | standard      | no |
+| Lint                           | angular-eslint                         | standard      | no |
+| Dependency direction           | ESLint import boundaries               | standard      | no |
+| No raw colours or spacing      | Stylelint rule on style values         | standard      | no |
+| Unit and component tests       | the CLI's default test runner          | standard      | no |
+| End to end                     | Playwright                             | standard      | no |
+| Accessibility                  | axe inside the Playwright tests        | standard      | no |
+| Dependency audit               | `npm audit`, lock file committed       | standard      | yes |
+| Documented public members      | ESLint JSDoc rules on exported symbols | regulated     | no |
+| Bundle budgets                 | `budgets` in `angular.json`, as errors | regulated     | no |
 
 ## At skeleton
 

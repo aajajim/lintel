@@ -34,7 +34,7 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-FRAMEWORK_VERSION = "0.7.1"
+FRAMEWORK_VERSION = "0.8.0"
 ROOT = Path(__file__).resolve().parent.parent
 CORE = ROOT / "core"
 BUILTIN_PROFILES = ROOT / "profiles"
@@ -176,6 +176,17 @@ def discover(extra_dirs: list[Path]) -> dict[str, Profile]:
                 )
             found[profile.id] = profile
     return found
+
+
+def checks_table_lacks_network_column(text: str) -> bool:
+    """True if a profile document has a Checks table without a `Needs network` column."""
+    inside = False
+    for line in text.splitlines():
+        if line.startswith("## "):
+            inside = line.strip() == "## Checks"
+        elif inside and line.startswith("|"):
+            return "Needs network" not in line
+    return False
 
 
 def validate_selection(ids: list[str], available: dict[str, Profile]) -> list[Profile]:
@@ -521,6 +532,11 @@ def run(args: argparse.Namespace) -> int:
           f"{len(deleted)} removed")
     for old, new in replaced:
         print(f"  replaced {old} by {new}")
+    for profile in chosen:
+        text = (profile.path / "PROFILE.md").read_text(encoding="utf-8")
+        if profile.kind == "stack" and checks_table_lacks_network_column(text):
+            print(f"  note     {profile.id}: its Checks table has no `Needs network` column; "
+                  "all its checks are treated as needing none and run in `check`")
     for rel in created:
         print(f"  created  {rel.as_posix()}")
     for rel in deleted:

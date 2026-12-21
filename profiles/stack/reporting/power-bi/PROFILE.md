@@ -30,14 +30,14 @@ reporting/
 
 ## Checks
 
-| Check                                 | Tool                                   | Required from |
-|---------------------------------------|----------------------------------------|---------------|
-| Reporting views build and return the expected shape | database tests           | standard      |
-| Contract unchanged unless declared    | test comparing views to a stored schema | standard     |
-| Figures reconcile with the application | reconciliation tests on sample data   | standard      |
-| Model best-practice rules             | best-practice analyser on the project files in CI | regulated |
-| Row-level security                    | tests per role on the reporting layer  | regulated     |
-| Every measure documented              | check on the model definition          | regulated     |
+| Check                                 | Tool                                   | Required from | Needs network |
+|---------------------------------------|----------------------------------------|---------------|---------------|
+| Reporting views build and return the expected shape | database tests           | standard      | no |
+| Contract unchanged unless declared    | test comparing views to a stored schema | standard     | no |
+| Figures reconcile with the application | reconciliation tests on sample data   | standard      | no |
+| Model best-practice rules             | best-practice analyser on the project files in CI | regulated | no |
+| Row-level security                    | tests per role on the reporting layer  | regulated     | no |
+| Every measure documented              | check on the model definition          | regulated     | no |
 
 ## At spec
 

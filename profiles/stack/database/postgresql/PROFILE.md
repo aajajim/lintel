@@ -13,14 +13,14 @@
 
 ## Checks
 
-| Check                           | Tool                                     | Required from |
-|---------------------------------|------------------------------------------|---------------|
-| Migrations apply from empty     | CI job on a fresh database               | standard      |
-| Migrations reverse              | CI job: up, down, up                     | standard      |
-| Models match migrations         | drift check in CI                        | standard      |
-| Integration tests on the real engine | tests against a PostgreSQL container | standard      |
-| Migration rehearsal on realistic data | staging step before release       | regulated     |
-| Query time budget               | timed tests on the critical queries      | regulated     |
+| Check                           | Tool                                     | Required from | Needs network |
+|---------------------------------|------------------------------------------|---------------|---------------|
+| Migrations apply from empty     | CI job on a fresh database               | standard      | no |
+| Migrations reverse              | CI job: up, down, up                     | standard      | no |
+| Models match migrations         | drift check in CI                        | standard      | no |
+| Integration tests on the real engine | tests against a PostgreSQL container | standard      | no |
+| Migration rehearsal on realistic data | staging step before release       | regulated     | yes |
+| Query time budget               | timed tests on the critical queries      | regulated     | no |
 
 ## At skeleton
 

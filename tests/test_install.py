@@ -240,6 +240,24 @@ class InstallerTests(unittest.TestCase):
             code, out = run(self.project)
             self.assertEqual(code, 0, out)
 
+    def test_stack_profile_without_network_column_gets_a_note(self) -> None:
+        code, out = run(self.project, "--profiles", "backend/python-fastapi,database/sqlite")
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("Needs network", out)
+        with tempfile.TemporaryDirectory() as ext:
+            folder = Path(ext) / "frontend" / "vue"
+            folder.mkdir(parents=True)
+            (folder / "profile.json").write_text(json.dumps({
+                "name": "vue", "kind": "stack", "slot": "frontend", "version": "1.0.0",
+                "summary": "Vue", "use_when": "Testing external profiles.",
+            }))
+            (folder / "PROFILE.md").write_text(
+                "# Front end: Vue\n\n## Checks\n\n| Check | Tool | Required from |\n|---|---|---|\n"
+                "| Types | vue-tsc | standard |\n\n## At skeleton\n\nOne page.\n")
+            code, out = run(self.project, "--add", "frontend/vue", "--profile-dir", ext)
+            self.assertEqual(code, 0, out)
+            self.assertIn("note     frontend/vue: its Checks table has no `Needs network` column", out)
+
     def test_requires_and_conflicts(self) -> None:
         with tempfile.TemporaryDirectory() as ext:
             for name, extra in (("needs", {"requires": ["rigor/regulated"]}),
@@ -480,6 +498,52 @@ class ShippedFilesTests(unittest.TestCase):
                     {"domain", "spec", "integrate", "skeleton", "plan", "build", "review", "ship", "amend", "release"},
                     f"{profile.id}: no workflow applies 'At {stage}'",
                 )
+
+    def test_every_stack_check_says_whether_it_needs_the_network(self) -> None:
+        tables = 0
+        for doc in ROOT.glob("profiles/stack/*/*/PROFILE.md"):
+            text = doc.read_text()
+            self.assertFalse(install.checks_table_lacks_network_column(text), doc)
+            section = text.split("## Checks\n", 1)[1].split("\n## ", 1)[0]
+            rows = [line for line in section.splitlines() if line.startswith("|")]
+            self.assertTrue(rows[0].rstrip().endswith("| Needs network |"), doc)
+            tables += 1
+            for row in rows[2:]:
+                self.assertIn(row.rstrip("| ").rsplit("|", 1)[1].strip(), ("yes", "no"), f"{doc}: {row}")
+        self.assertEqual(tables, 9)
+        for audit in ("backend/python-fastapi", "frontend/react-ts", "frontend/angular"):
+            text = (ROOT / "profiles/stack" / audit / "PROFILE.md").read_text()
+            row = [line for line in text.splitlines() if line.startswith("| Dependency audit")][0]
+            self.assertTrue(row.rstrip().endswith("| yes |"), audit)
+
+    def test_check_levels_are_named_where_the_check_is_wired_and_used(self) -> None:
+        lifecycle = (ROOT / "core/lifecycle.md").read_text()
+        self.assertIn("## The check command", lifecycle)
+        for rel in ("core/workflows/skeleton/SKILL.md", "core/workflows/adopt/SKILL.md",
+                    "core/workflows/ship/SKILL.md", "profiles/rigor/standard/PROFILE.md",
+                    "profiles/rigor/regulated/PROFILE.md", "core/lifecycle.md"):
+            self.assertIn("`check --full`", (ROOT / rel).read_text(), rel)
+        self.assertIn("needs no network", (ROOT / "core/workflows/build/SKILL.md").read_text())
+
+    def test_run_refuses_a_delegated_coordinator(self) -> None:
+        text = (ROOT / "core/workflows/run/SKILL.md").read_text()
+        self.assertIn("## Who coordinates", text)
+        self.assertIn("## When agents cannot be started", text)
+        self.assertNotIn("## Without agent support", text)
+        self.assertIn("a permission, not an obligation", text)
+        who = text.split("## Who coordinates", 1)[1].split("## ", 1)[0]
+        self.assertIn("build\nnothing", who)
+
+    def test_adapter_rule_covers_other_adapters(self) -> None:
+        for rel in ("profiles/stack/backend/python-fastapi/PROFILE.md", "profiles/stack/storage/s3/PROFILE.md",
+                    "core/workflows/integrate/SKILL.md", "core/workflows/review/SKILL.md"):
+            self.assertRegex((ROOT / rel).read_text(), r"(?s)(other|another)\s+adapter", rel)
+        self.assertIn("## At integrate", (ROOT / "profiles/stack/backend/python-fastapi/PROFILE.md").read_text())
+
+    def test_sqlite_skeleton_can_prove_a_foreign_key(self) -> None:
+        text = (ROOT / "profiles/stack/database/sqlite/PROFILE.md").read_text()
+        skeleton = text.split("## At skeleton", 1)[1]
+        self.assertIn("two tables linked by a foreign key", skeleton)
 
     def test_every_pattern_scopes_itself_to_named_entities(self) -> None:
         for doc in ROOT.glob("profiles/pattern/*/PROFILE.md"):

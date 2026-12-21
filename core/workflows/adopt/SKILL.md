@@ -46,8 +46,9 @@ Describe what exists; do not describe what should exist.
    violations as a baseline and rejects new ones, so the check can be
    turned on now and the backlog reduced over time.
 10. Create the single check command from what passes today, including
-    `python .lintel/tools/check.py`, and wire it into a pre-commit hook and
-    CI.
+    `python .lintel/tools/check.py`, with its two levels (see `The check
+    command` in `.lintel/lifecycle.md`): `check`, which needs no network,
+    in a pre-commit hook, and `check --full` in CI.
 11. Agree with the user the order in which gaps will be closed. Each gap
     becomes a change handled by the normal `plan`, `build`, `review` loop.
 

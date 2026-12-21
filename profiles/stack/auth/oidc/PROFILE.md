@@ -17,14 +17,14 @@
 
 ## Checks
 
-| Check                                  | Tool                    | Required from |
-|----------------------------------------|-------------------------|---------------|
-| Every endpoint rejects a missing token | API test over all routes | standard     |
-| Rejects expired, wrong-audience, badly signed tokens | API tests | standard     |
-| Each role can do only what the spec allows | one test per role per protected action | standard |
-| A user cannot reach another user's record | API tests            | standard      |
-| Sign-in, sign-out and failures logged  | log test                | regulated     |
-| Session lifetime and re-authentication | tests of the spec's rule | regulated    |
+| Check                                  | Tool                    | Required from | Needs network |
+|----------------------------------------|-------------------------|---------------|---------------|
+| Every endpoint rejects a missing token | API test over all routes | standard     | no |
+| Rejects expired, wrong-audience, badly signed tokens | API tests | standard     | no |
+| Each role can do only what the spec allows | one test per role per protected action | standard | no |
+| A user cannot reach another user's record | API tests            | standard      | no |
+| Sign-in, sign-out and failures logged  | log test                | regulated     | no |
+| Session lifetime and re-authentication | tests of the spec's rule | regulated    | no |
 
 ## At skeleton
 

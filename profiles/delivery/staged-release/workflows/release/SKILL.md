@@ -13,8 +13,8 @@ Change no application code in this workflow.
 ## Steps
 
 1. List what is ready: plans completed, reviewed and merged since the last
-   release, with their changes and acceptance criteria. Check CI is green
-   on the main branch.
+   release, with their changes and acceptance criteria. Check CI, which
+   runs `check --full`, is green on the main branch.
 2. Agree the scope and the version number with the user. Anything not
    finished stays out or stays behind its switch.
 3. Cut the branch `release/<version>` and create

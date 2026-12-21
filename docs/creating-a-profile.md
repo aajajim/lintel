@@ -53,7 +53,7 @@ Start with a level-one title. Then use the sections that apply:
 |---|---|
 | `## Conventions` | The rules to follow when writing code. Short, concrete, checkable. |
 | `## Structure` | The folder layout and the allowed direction of dependencies. |
-| `## Checks` | A table of checks: what is checked, the tool, and for stack profiles the rigor level from which it is required (`standard` or `regulated`). |
+| `## Checks` | A table of checks: what is checked, the tool, and for stack profiles two more columns: `Required from`, the rigor level from which it is required (`standard` or `regulated`), and `Needs network`, `yes` or `no`. |
 | `## Do not use when` | For patterns: when the cost is not worth it. |
 | `## At <stage>` | What to do in addition during that workflow. |
 | `## When adopted` | What to do when the profile is added to a project that is already running: baselines, migrations of existing data, what cannot be recovered. Applied by the `reprofile` workflow. |
@@ -72,6 +72,15 @@ Write for an agent that reads the file cold:
 - Avoid pinning version-specific details that will age. Say "the current
   stable release" and name the decision to record.
 - Keep it under two screens. Agents read every installed profile.
+- In a stack profile's `Checks` table, mark `Needs network: yes` only for a
+  check that must reach a service outside the machine it runs on, such as
+  a vulnerability database or a shared test instance. A local container or
+  a local file is `no`. Checks marked `yes` run in `check --full` only, so
+  that `check` passes offline. The installer prints a note for a stack
+  profile whose table has no such column, and treats its checks as `no`.
+- A rule a profile says is enforced automatically is proved at the
+  skeleton stage by breaking it once. Say in `At skeleton` which
+  violation to try when the obvious one would not exercise the rule.
 - A data pattern must have a `Do not use when` section, and an `At spec`
   section that scopes it to the entities named in the spec's `Data
   patterns` table (in `docs/spec.md`, or in `docs/spec/README.md` for a
