@@ -34,7 +34,7 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-FRAMEWORK_VERSION = "0.8.0"
+FRAMEWORK_VERSION = "0.9.0"
 ROOT = Path(__file__).resolve().parent.parent
 CORE = ROOT / "core"
 BUILTIN_PROFILES = ROOT / "profiles"
@@ -94,6 +94,11 @@ framework owns is missing or was changed by hand; it needs nothing but
 Python, so put it in the project's check command and in CI. From a Lintel
 checkout, `python <lintel>/scripts/install.py . --check` also reports files
 that are out of date against that version.
+
+`python .lintel/tools/status.py` writes `status.html`, a page showing where
+the project stands: stages, criteria built and proved, each plan's tasks,
+and what is waiting for a person. It reads `docs/` and the git history and
+records nothing. Keep `status.html` out of git.
 """
 
 

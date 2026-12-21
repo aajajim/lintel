@@ -4,8 +4,9 @@ Run after any change to the lifecycle, the workflows, the agents, the
 profile kinds or the delivery paths:
     python scripts/make_overview.py
 
-Four figures, one idea each: lifecycle.svg, daily-loop.svg,
-staged-release.svg, profiles.svg. Never edit the SVG files by hand.
+Five figures, one idea each: lifecycle.svg, daily-loop.svg,
+staged-release.svg, profiles.svg, status.svg. Never edit the SVG files by
+hand.
 """
 import pathlib
 
@@ -164,7 +165,51 @@ def profiles():
     f.write()
 
 
-FIGURES = (lifecycle, daily_loop, staged_release, profiles)
+def status():
+    f = Figure("status.svg", 300, "Status page",
+               "On the left, the files the lifecycle already writes: brief and domain, spec, decisions and contracts, plans, changes and releases, git history. They go into status.py, which records nothing. On the right, the page it writes: waiting for you, the eight stages, criteria built and proved, plans with the task being built, releases, changes and commits.")
+    sources = [
+        ("brief, domain", "Status lines, invariants"),
+        ("spec", "criteria, Proved by, slices"),
+        ("decisions, contracts", "what is recorded"),
+        ("plans", "tasks, Progress notes"),
+        ("changes, releases", "status, test results, sign-off"),
+        ("git history", "commits citing tasks and criteria"),
+    ]
+    sx, sw, sh, sg, sy = 32, 330, 36, 6, 40
+    f.text(sx, 26, "written by the lifecycle, in the repository", 12.5, 600, MUTED, "start")
+    for i, (name, what) in enumerate(sources):
+        y = sy + i * (sh + sg)
+        f.box(sx, y, sw, sh, "#F6F8FA", "#8C959F", rx=8)
+        f.text(sx + 12, y + 23, name, 13.5, 600, anchor="start")
+        f.text(sx + sw - 12, y + 23, what, 12, 400, MUTED, "end")
+    mid = sy + (len(sources) * (sh + sg) - sg) / 2
+    tx, tw, th = 440, 200, 84
+    f.arrow(sx + sw + 8, mid, tx - 8, mid)
+    f.box(tx, mid - th / 2, tw, th, "#E6EEFB", "#3B6FD4")
+    f.text(tx + tw / 2, mid - 8, "status.py", 15, 600)
+    f.text(tx + tw / 2, mid + 13, "reads every time,", 12.5, 400, MUTED)
+    f.text(tx + tw / 2, mid + 30, "records nothing", 12.5, 400, MUTED)
+    px, pw = 718, 450
+    f.arrow(tx + tw + 8, mid, px - 8, mid)
+    f.text(px, 26, "status.html, one page", 12.5, 600, MUTED, "start")
+    f.box(px, sy, pw, len(sources) * (sh + sg) - sg, "#FFFFFF", "#8C959F")
+    rows = [
+        ("Waiting for you", "drafts to approve, blocked plans, open questions", True),
+        ("Lifecycle", "each stage: done, in progress, not started", False),
+        ("Criteria", "in a plan, built, proved; per slice and area", False),
+        ("Plans", "tasks done, the task being built, last note", False),
+        ("Releases", "scenarios passed and failed, sign-off", False),
+        ("Changes, commits", "what is proposed, what just happened", False),
+    ]
+    for i, (name, what, human) in enumerate(rows):
+        y = sy + 28 + i * (sh + sg)
+        f.text(px + 16, y, name, 13.5, 600, AMBER if human else INK, "start")
+        f.text(px + 152, y, what, 12, 400, MUTED, "start")
+    f.write()
+
+
+FIGURES = (lifecycle, daily_loop, staged_release, profiles, status)
 
 
 def main():

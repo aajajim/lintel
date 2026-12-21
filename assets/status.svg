@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" width="1200" height="300" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-labelledby="t d">
+<title id="t">Status page</title>
+<desc id="d">On the left, the files the lifecycle already writes: brief and domain, spec, decisions and contracts, plans, changes and releases, git history. They go into status.py, which records nothing. On the right, the page it writes: waiting for you, the eight stages, criteria built and proved, plans with the task being built, releases, changes and commits.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#57606A"/></marker></defs>
+<rect x="0" y="0" width="1200" height="300" rx="14" fill="#FFFFFF"/>
+<text x="32" y="26" font-size="12.5" font-weight="600" fill="#57606A" text-anchor="start">written by the lifecycle, in the repository</text>
+<rect x="32" y="40" width="330" height="36" rx="8" fill="#F6F8FA" stroke="#8C959F" stroke-width="1.5"/>
+<text x="44" y="63" font-size="13.5" font-weight="600" fill="#1F2328" text-anchor="start">brief, domain</text>
+<text x="350" y="63" font-size="12" font-weight="400" fill="#57606A" text-anchor="end">Status lines, invariants</text>
+<rect x="32" y="82" width="330" height="36" rx="8" fill="#F6F8FA" stroke="#8C959F" stroke-width="1.5"/>
+<text x="44" y="105" font-size="13.5" font-weight="600" fill="#1F2328" text-anchor="start">spec</text>
+<text x="350" y="105" font-size="12" font-weight="400" fill="#57606A" text-anchor="end">criteria, Proved by, slices</text>
+<rect x="32" y="124" width="330" height="36" rx="8" fill="#F6F8FA" stroke="#8C959F" stroke-width="1.5"/>
+<text x="44" y="147" font-size="13.5" font-weight="600" fill="#1F2328" text-anchor="start">decisions, contracts</text>
+<text x="350" y="147" font-size="12" font-weight="400" fill="#57606A" text-anchor="end">what is recorded</text>
+<rect x="32" y="166" width="330" height="36" rx="8" fill="#F6F8FA" stroke="#8C959F" stroke-width="1.5"/>
+<text x="44" y="189" font-size="13.5" font-weight="600" fill="#1F2328" text-anchor="start">plans</text>
+<text x="350" y="189" font-size="12" font-weight="400" fill="#57606A" text-anchor="end">tasks, Progress notes</text>
+<rect x="32" y="208" width="330" height="36" rx="8" fill="#F6F8FA" stroke="#8C959F" stroke-width="1.5"/>
+<text x="44" y="231" font-size="13.5" font-weight="600" fill="#1F2328" text-anchor="start">changes, releases</text>
+<text x="350" y="231" font-size="12" font-weight="400" fill="#57606A" text-anchor="end">status, test results, sign-off</text>
+<rect x="32" y="250" width="330" height="36" rx="8" fill="#F6F8FA" stroke="#8C959F" stroke-width="1.5"/>
+<text x="44" y="273" font-size="13.5" font-weight="600" fill="#1F2328" text-anchor="start">git history</text>
+<text x="350" y="273" font-size="12" font-weight="400" fill="#57606A" text-anchor="end">commits citing tasks and criteria</text>
+<line x1="370" y1="163.0" x2="432" y2="163.0" stroke="#57606A" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="440" y="121.0" width="200" height="84" rx="10" fill="#E6EEFB" stroke="#3B6FD4" stroke-width="1.5"/>
+<text x="540.0" y="155.0" font-size="15" font-weight="600" fill="#1F2328" text-anchor="middle">status.py</text>
+<text x="540.0" y="176.0" font-size="12.5" font-weight="400" fill="#57606A" text-anchor="middle">reads every time,</text>
+<text x="540.0" y="193.0" font-size="12.5" font-weight="400" fill="#57606A" text-anchor="middle">records nothing</text>
+<line x1="648" y1="163.0" x2="710" y2="163.0" stroke="#57606A" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="718" y="26" font-size="12.5" font-weight="600" fill="#57606A" text-anchor="start">status.html, one page</text>
+<rect x="718" y="40" width="450" height="246" rx="10" fill="#FFFFFF" stroke="#8C959F" stroke-width="1.5"/>
+<text x="734" y="68" font-size="13.5" font-weight="600" fill="#9A6700" text-anchor="start">Waiting for you</text>
+<text x="870" y="68" font-size="12" font-weight="400" fill="#57606A" text-anchor="start">drafts to approve, blocked plans, open questions</text>
+<text x="734" y="110" font-size="13.5" font-weight="600" fill="#1F2328" text-anchor="start">Lifecycle</text>
+<text x="870" y="110" font-size="12" font-weight="400" fill="#57606A" text-anchor="start">each stage: done, in progress, not started</text>
+<text x="734" y="152" font-size="13.5" font-weight="600" fill="#1F2328" text-anchor="start">Criteria</text>
+<text x="870" y="152" font-size="12" font-weight="400" fill="#57606A" text-anchor="start">in a plan, built, proved; per slice and area</text>
+<text x="734" y="194" font-size="13.5" font-weight="600" fill="#1F2328" text-anchor="start">Plans</text>
+<text x="870" y="194" font-size="12" font-weight="400" fill="#57606A" text-anchor="start">tasks done, the task being built, last note</text>
+<text x="734" y="236" font-size="13.5" font-weight="600" fill="#1F2328" text-anchor="start">Releases</text>
+<text x="870" y="236" font-size="12" font-weight="400" fill="#57606A" text-anchor="start">scenarios passed and failed, sign-off</text>
+<text x="734" y="278" font-size="13.5" font-weight="600" fill="#1F2328" text-anchor="start">Changes, commits</text>
+<text x="870" y="278" font-size="12" font-weight="400" fill="#57606A" text-anchor="start">what is proposed, what just happened</text>
+</svg>

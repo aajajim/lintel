@@ -108,7 +108,7 @@ Write for an agent that reads the file cold:
 - Files under `tools/` are installed in the project's `.lintel/tools/`
   and stay the framework's: they are replaced on every update and removed
   when the profile is removed. Refer to them by that path in the profile's
-  text. They must be text files. `check.py` is taken by the core.
+  text. They must be text files. `check.py` and `status.py` are taken by the core.
 
 ## What must not go in a profile
 

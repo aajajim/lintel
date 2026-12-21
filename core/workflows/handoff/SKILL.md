@@ -17,7 +17,9 @@ lives only in this conversation.
    - what was tried and ruled out, and why, so it is not tried again;
    - the current failure, with the exact command and the relevant output;
    - constraints and preferences the user stated during the session;
-   - the next concrete step.
+   - the next concrete step;
+   - the output of `python .lintel/tools/status.py --text`, as the
+     picture of the project at the time of the handoff.
 2. Move any decision taken during the session into `docs/decisions/` using
    the `decide` workflow.
 3. Deal with uncommitted work. Commit what passes the check. Put work in

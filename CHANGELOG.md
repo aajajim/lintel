@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.9.0 (2026-12-21)
+
+- `.lintel/tools/status.py`, installed in every project: shows where the
+  project stands, read from `docs/`, `AGENTS.md` and the git history each
+  time it runs. It writes `status.html`, one self-contained page: what is
+  waiting for a person, the eight stages, acceptance criteria planned,
+  built and proved (in total, per slice, per area), each plan with its
+  tasks and the one being built, releases, changes and recent commits.
+  `--text` prints a short summary, `--json` the data, `--watch` rewrites
+  the page every minute. Standard library only; it records nothing.
+- `run` adds a line to the plan's Progress notes when it hands a task to a
+  builder (`task 3 started`), and when a task is blocked or has failed
+  twice, so that work in progress is visible. `run` and `handoff` end
+  their report with the `--text` summary.
+- `skeleton` and `adopt` add `status.html` to `.gitignore`.
+- The lifecycle gains a section `Where the project stands`; the project
+  `AGENTS.md` template and the plan template name the status command and
+  the Progress line.
+- A fifth figure, `status.svg`. Design record 0010.
+
+To update a project: run the installer once, then add `status.html` to
+`.gitignore`.
+
 ## 0.8.0 (2026-12-21)
 
 Four corrections from the first project built end to end with Lintel.

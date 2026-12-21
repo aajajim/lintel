@@ -49,6 +49,8 @@ Describe what exists; do not describe what should exist.
     `python .lintel/tools/check.py`, with its two levels (see `The check
     command` in `.lintel/lifecycle.md`): `check`, which needs no network,
     in a pre-commit hook, and `check --full` in CI.
+    Add `status.html`, the page written by
+    `python .lintel/tools/status.py`, to `.gitignore`.
 11. Agree with the user the order in which gaps will be closed. Each gap
     becomes a change handled by the normal `plan`, `build`, `review` loop.
 

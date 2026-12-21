@@ -15,9 +15,9 @@ optional data patterns) comes from profiles you choose at installation.
 
 ![The eight stages of the lifecycle, from Frame to Evolve, each with the artifact it produces, and the loop back to Spec for each new change](assets/lifecycle.svg)
 
-Status: version 0.8.0, an early release tested on small projects only.
+Status: version 0.9.0, an early release tested on small projects only.
 
-## How it works, in four pictures
+## How it works, in five pictures
 
 1. **A lifecycle of eight stages** (above). Each stage leaves one artifact
    in the repository and has one exit check. See [Use](#use).
@@ -27,6 +27,8 @@ Status: version 0.8.0, an early release tested on small projects only.
    way of delivering. See [Profiles](#profiles).
 4. **A staged release path** for projects with a production to protect. See
    [Staged releases](#staged-releases-dev-uat-prod).
+5. **A status page** built from the project's own files, to follow a build
+   while it runs. See [Seeing where the project stands](#seeing-where-the-project-stands).
 
 ## Principles
 
@@ -88,7 +90,8 @@ my-project/
     manifest.json    installed profiles, version, every owned file with its sha256
     lifecycle.md  catalogue.md  profiles/  templates/
     LICENSE          Lintel's MIT licence, which travels with the vendored files
-    tools/           check.py, and the scripts profiles provide
+    tools/           check.py, status.py, and the scripts profiles provide
+  status.html        written by status.py; keep it out of git
   .claude/  .agents/  .kilo/    workflows and agents, where each tool reads them
 ```
 
@@ -331,6 +334,47 @@ Existing project:
 An extension to a shipped system starts as `docs/changes/NNN-name.md`, then
 follows the daily loop.
 
+## Seeing where the project stands
+
+![The status page is built from the files the lifecycle already writes: brief, domain, spec, decisions, plans, changes, releases and the git history go into status.py, which writes one page showing what is waiting for you, the stages, the criteria, the plans and recent commits](assets/status.svg)
+
+While agents build, you do not have to read plans and git logs to know
+where things are. Every project carries a second script next to `check.py`:
+
+```
+python .lintel/tools/status.py            writes status.html; open it in a browser
+python .lintel/tools/status.py --watch    rewrites it every minute; the page reloads by itself
+python .lintel/tools/status.py --text     a few lines, for a terminal or an agent's report
+python .lintel/tools/status.py --json     the same data, for another tool
+```
+
+The page shows, top to bottom:
+
+| Section | What it tells you | Read from |
+|---|---|---|
+| Waiting for you | drafts to approve, plans blocked or finished and not merged, releases not signed off, open questions | `Status:` lines, `Open questions` tables, plans |
+| Lifecycle | each of the eight stages: done, in progress or not started | brief, domain, spec, decisions, `AGENTS.md`, plans |
+| Acceptance criteria | how many are in a plan, built, and proved by a test, in total, per slice and per area | the spec, plan tasks, commit messages, `Proved by:` lines |
+| Plans | tasks done out of total, the task being built and since when, the last note and commit | `docs/plans/` and git |
+| Releases | status, scenarios passed and failed, signed off or not (staged delivery) | `docs/releases/` |
+| Changes, recent commits | what is proposed, what just happened, on which branch | `docs/changes/` and git |
+
+Nothing is recorded by the script: every figure is read again from `docs/`,
+`AGENTS.md` and the git history each time it runs, so the page cannot drift
+from the work and needs no upkeep. Like `check.py` it needs Python 3.10 or
+later and nothing else, and the page is one self-contained file with no
+server and no account. `/skeleton` adds `status.html` to `.gitignore`.
+
+The one thing a workflow writes for it: `/run` adds a line to the plan's
+Progress notes when it hands a task to a builder (`task 3 started`), so a
+task is visible while it is being built and not only once it is done.
+`/run` and `/handoff` end their report with the `--text` summary.
+
+What it does not show: work that is not in this working tree (a branch
+checked out elsewhere, another machine), and CI results. Domain, Design and
+Skeleton have no approval line in their files, so they count as done once
+a later stage has started.
+
 ## Staged releases: DEV, UAT, PROD
 
 ![Three environments. A release is built once in DEV and deployed to UAT with a test book; users test and answer; after a named sign-off the same package is promoted to PROD. A hotfix goes from the production tag through UAT and back to main](assets/staged-release.svg)
@@ -384,7 +428,7 @@ core/
   agents/                 builder, reviewer, security-reviewer, ux-verifier
   templates/              files created once in a project; on-demand/ ones
                           go to .lintel/templates/ for a workflow to copy
-  tools/                  check.py, installed in every project
+  tools/                  check.py and status.py, installed in every project
 profiles/
   stack/<slot>/<name>/    profile.json, PROFILE.md
   rigor/<name>/           a profile may add workflows/, agents/,
@@ -413,7 +457,8 @@ python -m unittest discover -s tests -v
 The tests install the framework into temporary folders in several
 combinations, check every shipped profile, workflow and agent for a valid
 format, run each project's own `check.py` against hand edits, deletions
-and old manifests, exercise the acceptance test book and results scripts,
+and old manifests, run `status.py` on a sample project and compare its
+counts, exercise the acceptance test book and results scripts,
 and fail if a diagram is out of date, a workflow names `docs/spec.md`
 without the spec folder alternative, or a stack profile's `Checks` table
 lacks its `Needs network` column.
@@ -428,6 +473,9 @@ lacks its `Needs network` column.
   do not ship ready-made configuration files; the skeleton stage creates
   those and proves each rule by breaking it once.
 - One back-end profile and two tool adapters so far.
+- The status page reads documents written in the forms the templates give.
+  A plan whose tasks are not numbered checkboxes, or a document without a
+  `Status:` line, is shown with less detail, not with an error.
 - `/run` needs a tool whose main session can start agents. A coordinator
   that is itself a delegated agent is not supported; `/run` stops there.
 - The acceptance test book keeps answers in the tester's browser until

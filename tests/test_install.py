@@ -448,15 +448,206 @@ class ProjectCheckTests(unittest.TestCase):
         self.assertIn("Lintel is not installed", result.stderr)
 
     def test_check_uses_the_standard_library_only(self) -> None:
-        tree = ast.parse((ROOT / "core/tools/check.py").read_text())
-        for node in ast.walk(tree):
-            names = []
-            if isinstance(node, ast.Import):
-                names = [a.name for a in node.names]
-            elif isinstance(node, ast.ImportFrom):
-                names = [node.module or ""]
-            for name in names:
-                self.assertIn(name.split(".")[0], sys.stdlib_module_names | {"__future__"}, name)
+        for tool in ("check.py", "status.py"):
+            tree = ast.parse((ROOT / "core/tools" / tool).read_text())
+            for node in ast.walk(tree):
+                names = []
+                if isinstance(node, ast.Import):
+                    names = [a.name for a in node.names]
+                elif isinstance(node, ast.ImportFrom):
+                    names = [node.module or ""]
+                for name in names:
+                    self.assertIn(name.split(".")[0], sys.stdlib_module_names | {"__future__"}, f"{tool}: {name}")
+
+
+SAMPLE = {
+    "docs/brief.md": "# Brief: Sample <b>shop</b>\n\nStatus: approved on 2026-01-05\n\n## Open questions\n\n"
+                     "| Question | Assumption until answered |\n|---|---|\n| Which currency? | Euro |\n",
+    "docs/domain/invariants.md": "# Invariants\n\n| # | Invariant | Enforced by |\n|---|---|---|\n"
+                                 "| 1 | A paid order is never deleted | test_orders |\n| 2 | Prices are positive | not yet enforced |\n",
+    "docs/spec.md": None,
+    "docs/spec/README.md": "# Spec: Sample shop\n\nStatus: draft\n\n## Slices\n\n| # | What the user can do | Criteria |\n"
+                           "|---|---|---|\n| 1 | Place an order | AC-ORD-1 to AC-ORD-3 |\n| 2 | Pay | AC-PAY-1, AC-PAY-2 |\n",
+    "docs/spec/ord.md": "# Spec area: Orders\n\nPrefix: `ORD`\nStatus: draft\n\n## Acceptance criteria\n\n"
+                        "- AC-ORD-1: WHEN a basket is confirmed THE SYSTEM SHALL create an order\n  Proved by: tests/test_ord.py::test_ac_ord_1\n"
+                        "- AC-ORD-2: WHEN stock is missing THE SYSTEM SHALL refuse\n  Proved by: none\n"
+                        "- AC-ORD-3: WHEN an order is created THE SYSTEM SHALL number it\n",
+    "docs/spec/pay.md": "# Spec area: Payments\n\nPrefix: `PAY`\nStatus: draft\n\n## Acceptance criteria\n\n"
+                        "- AC-PAY-1: WHEN a card is accepted THE SYSTEM SHALL mark the order paid\n  Proved by: tests/test_pay.py::test_ac_pay_1\n"
+                        "- AC-PAY-2: WHEN a card is refused THE SYSTEM SHALL say why\n",
+    "docs/decisions/0001-database.md": "# 0001: Database\n\nDate: 2026-01-06\nStatus: accepted\n",
+    "docs/plans/0001-orders.md": "# Plan 0001: Orders\n\nStatus: done on 2026-01-10\n\n## Tasks\n\n"
+                                 "- [x] 1. Create an order (AC-ORD-1). Done when: `pytest`\n"
+                                 "- [x] 2. [parallel] Refuse without stock (AC-ORD-2). Done when: `pytest`\n\n## Progress\n\n- A note.\n",
+    "docs/plans/0002-payments.md": "# Plan 0002: Payments <script>alert(1)</script>\n\nStatus: approved on 2026-01-11\n\n## Tasks\n\n"
+                                   "- [x] 1. Accept a card (AC-PAY-1). Done when: `pytest`\n"
+                                   "- [ ] 2. Refuse a card (AC-PAY-2). Done when: `pytest`\n"
+                                   "- [ ] 3. Receipts. Done when: `pytest`\n\n## Progress\n\n"
+                                   "- 2026-01-12 09:00 task 2 started\n- The card simulator needs a second account.\n",
+    "docs/plans/0003-numbering.md": "# Plan 0003: Numbering\n\nStatus: draft\n\n## Tasks\n\n- [ ] 1. Number orders (AC-ORD-3). Done when: `pytest`\n",
+    "docs/changes/0001-gift-cards.md": "# Change 0001: Gift cards\n\nStatus: draft\nKind: extension\n",
+    "docs/releases/1.0.0/release.md": "# Release 1.0.0\n\nStatus: in acceptance\n\n### Sign-off\n\n- **Accepted by:** <name>, <role>, <date>\n",
+    "docs/releases/1.0.0/uat-summary.md": "# Acceptance\n\n3 pass, 1 fail, 0 blocked, 1 not run, of 5 scenarios\n",
+}
+
+
+class StatusTests(unittest.TestCase):
+    """`.lintel/tools/status.py`: every figure is read from the project's own files."""
+
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.project = Path(self._tmp.name)
+        self.addCleanup(self._tmp.cleanup)
+        code, out = run(self.project, "--profiles", "database/sqlite,delivery/staged-release")
+        self.assertEqual(code, 0, out)
+        self.status = load("lintel_status", ROOT / "core/tools/status.py")
+
+    def sample(self) -> None:
+        for rel, text in SAMPLE.items():
+            path = self.project / rel
+            if text is None:
+                path.unlink()
+                continue
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding="utf-8")
+
+    def tool(self, *args: str) -> tuple[int, str]:
+        result = subprocess.run(
+            [sys.executable, "-I", ".lintel/tools/status.py", *args],
+            cwd=self.project, capture_output=True, text=True,
+        )
+        return result.returncode, result.stdout + result.stderr
+
+    def test_it_is_installed_and_owned_like_the_check(self) -> None:
+        manifest = json.loads((self.project / ".lintel/manifest.json").read_text())
+        self.assertIn(".lintel/tools/status.py", manifest["managed"])
+        self.assertIn(".lintel/tools/status.py", manifest["sha256"])
+
+    def test_a_project_just_installed_has_nothing_to_show_and_nothing_waiting(self) -> None:
+        data = self.status.collect(self.project)
+        self.assertEqual({s["state"] for s in data["stages"]}, {"empty"})
+        self.assertEqual(data["criteria"]["total"], 0)
+        self.assertEqual(data["plans"], [])
+        self.assertEqual(data["waiting"], [])
+        self.assertEqual(data["lintel"], install.FRAMEWORK_VERSION)
+        self.assertIn("Waiting for you: nothing", self.status.as_text(data))
+
+    def test_counts_come_from_the_documents(self) -> None:
+        self.sample()
+        data = self.status.collect(self.project)
+        crit = data["criteria"]
+        self.assertEqual((crit["total"], crit["planned"], crit["built"], crit["proved"]), (5, 5, 3, 2))
+        self.assertEqual([(a["prefix"], a["total"], a["built"], a["proved"]) for a in crit["areas"]],
+                         [("ORD", 3, 2, 1), ("PAY", 2, 1, 1)])
+        self.assertEqual([(s["n"], s["total"], s["built"]) for s in crit["slices"]], [(1, 3, 2), (2, 2, 1)])
+        plans = {p["id"]: p for p in data["plans"]}
+        self.assertEqual(sorted(plans), ["0001", "0002", "0003"], "the template plan is not a plan")
+        self.assertEqual((plans["0001"]["done"], plans["0001"]["total"]), (2, 2))
+        self.assertEqual((plans["0002"]["done"], plans["0002"]["total"]), (1, 3))
+        self.assertEqual(plans["0002"]["current"]["n"], 2)
+        self.assertEqual(plans["0002"]["note"], "The card simulator needs a second account.")
+        self.assertIsNone(plans["0003"]["current"])
+        self.assertEqual(plans["0003"]["next"]["n"], 1)
+        states = {s["name"]: s["state"] for s in data["stages"]}
+        self.assertEqual(states["Frame"], "done")
+        self.assertEqual(states["Domain"], "done", "no approval line: done once a later stage has started")
+        self.assertEqual(states["Spec"], "started")
+        self.assertEqual(states["Skeleton"], "empty", "AGENTS.md still says TODO")
+        self.assertEqual(states["Build"], "started")
+        release = data["releases"][0]
+        self.assertEqual((release["version"], release["signed_off"], release["scenarios"]["fail"]), ("1.0.0", False, 1))
+
+    def test_what_waits_for_a_person_is_listed(self) -> None:
+        self.sample()
+        waiting = "\n".join(self.status.collect(self.project)["waiting"])
+        self.assertIn("Spec is not approved yet", waiting)
+        self.assertIn("Plan 0003 (Numbering): waiting for your approval", waiting)
+        self.assertIn("Change 0001 (Gift cards): draft", waiting)
+        self.assertIn("Release 1.0.0: in acceptance, not signed off", waiting)
+        self.assertIn("1 open question(s)", waiting)
+        self.assertNotIn("Plan 0001", waiting)
+        plan = self.project / "docs/plans/0002-payments.md"
+        plan.write_text(plan.read_text() + "- 2026-01-12 10:30 task 2 blocked\n")
+        data = self.status.collect(self.project)
+        self.assertIn("task 2 blocked", "\n".join(data["waiting"]))
+        self.assertIsNone([p for p in data["plans"] if p["id"] == "0002"][0]["current"])
+
+    def test_finished_plan_not_marked_done_waits_for_review_or_merge(self) -> None:
+        self.sample()
+        plan = self.project / "docs/plans/0002-payments.md"
+        plan.write_text(plan.read_text().replace("- [ ]", "- [x]"))
+        waiting = "\n".join(self.status.collect(self.project)["waiting"])
+        self.assertIn("Plan 0002", waiting)
+        self.assertIn("review, merge or ship is pending", waiting)
+
+    def test_commits_count_as_built_and_ranges_are_read(self) -> None:
+        self.assertEqual(self.status.cited("AC-ORD-1 to AC-ORD-3, AC-7 and AC-PAY-2"),
+                         {"AC-ORD-1", "AC-ORD-2", "AC-ORD-3", "AC-7", "AC-PAY-2"})
+        self.sample()
+        def git(*args: str) -> None:
+            subprocess.run(["git", "-C", str(self.project), "-c", "user.name=T", "-c", "user.email=t@example.com",
+                            "-c", "commit.gpgsign=false", *args], check=True, capture_output=True)
+        try:
+            git("init", "-q", "-b", "build")
+        except (OSError, subprocess.CalledProcessError):
+            self.skipTest("git is not available")
+        (self.project / ".gitignore").write_text("status.html\n")
+        git("add", "-A")
+        git("commit", "-q", "-m", "plan 0003 task 1: number orders (AC-ORD-3)")
+        data = self.status.collect(self.project)
+        self.assertEqual(data["criteria"]["built"], 4)
+        self.assertEqual(data["git"]["branch"], "build")
+        self.assertEqual(data["git"]["recent"][0]["ref"], "build")
+        self.assertIn("plan 0003 task 1", [p for p in data["plans"] if p["id"] == "0003"][0]["last_commit"]["subject"])
+
+    def test_page_is_one_self_contained_file_and_escapes_what_it_shows(self) -> None:
+        self.sample()
+        page = self.status.as_html(self.status.collect(self.project))
+        for needle in ("http://", "https://", "<script", " src=", "@import", "<link"):
+            self.assertNotIn(needle, page)
+        self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", page)
+        self.assertIn("Sample &lt;b&gt;shop&lt;/b&gt;", page)
+        for heading in ("Waiting for you", "Lifecycle", "Acceptance criteria", "Plans", "Releases", "Changes"):
+            self.assertIn(f"<h2>{heading}</h2>", page)
+        self.assertNotIn('http-equiv="refresh"', page)
+        self.assertIn('http-equiv="refresh" content="60"', self.status.as_html(self.status.collect(self.project), 60))
+
+    def test_run_in_a_project_it_writes_one_file_and_changes_nothing_else(self) -> None:
+        self.sample()
+        before = {p: p.read_bytes() for p in self.project.rglob("*") if p.is_file()}
+        code, out = self.tool("--text")
+        self.assertEqual(code, 0, out)
+        self.assertIn("Plan 0002", out)
+        self.assertIn("building task 2", out)
+        self.assertIn("Criteria: 3 of 5 built, 2 proved by a test", out)
+        code, out = self.tool("--json")
+        self.assertEqual(json.loads(out)["criteria"]["total"], 5)
+        self.assertEqual(before, {p: p.read_bytes() for p in self.project.rglob("*") if p.is_file()})
+        code, out = self.tool()
+        self.assertEqual(code, 0, out)
+        after = {p: p.read_bytes() for p in self.project.rglob("*") if p.is_file()}
+        self.assertEqual(set(after) - set(before), {self.project / "status.html"})
+        self.assertEqual(before, {p: b for p, b in after.items() if p in before})
+
+    def test_folder_without_documents_is_reported(self) -> None:
+        with tempfile.TemporaryDirectory() as empty:
+            code, out = self.tool(empty, "--text")
+        self.assertEqual(code, 2)
+        self.assertIn("no docs/ folder", out)
+
+    def test_workflows_feed_and_use_the_status(self) -> None:
+        text = (ROOT / "core/workflows/run/SKILL.md").read_text()
+        example = re.search(r"`(- \d{4}-\d{2}-\d{2} \d{2}:\d{2} task \d+ started)`", text)
+        self.assertIsNotNone(example, "run shows the exact form of the line")
+        plan = "# Plan 0001: x\n\nStatus: approved on 2026-01-01\n\n## Tasks\n\n- [ ] 3. y\n\n## Progress\n\n" + example.group(1) + "\n"
+        (self.project / "docs/plans/0001-x.md").write_text(plan)
+        self.assertEqual(self.status.collect(self.project)["plans"][0]["current"]["n"], 3,
+                         "the line run is told to write is the line status.py reads")
+        for rel in ("core/workflows/run/SKILL.md", "core/workflows/handoff/SKILL.md", "core/lifecycle.md",
+                    "core/templates/AGENTS.md"):
+            self.assertIn(".lintel/tools/status.py", (ROOT / rel).read_text(), rel)
+        for rel in ("core/workflows/skeleton/SKILL.md", "core/workflows/adopt/SKILL.md"):
+            self.assertIn("`.gitignore`", (ROOT / rel).read_text(), rel)
 
 
 class ShippedFilesTests(unittest.TestCase):

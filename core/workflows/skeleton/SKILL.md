@@ -43,6 +43,8 @@ Build no feature from the spec in this workflow.
    record the gap as an open item in a decision record.
 10. Fill in the commands in `AGENTS.md`, both levels of the check command
     included. Keep it short.
+11. Add `status.html` to `.gitignore`: it is the page written by
+    `python .lintel/tools/status.py`, regenerated at will, never committed.
 
 ## Exit check
 

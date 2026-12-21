@@ -54,6 +54,18 @@ the project's choice, written in `AGENTS.md`; this document calls the levels
 `check` prints one line for each check it left to `check --full`. A check is
 never skipped silently.
 
+## Where the project stands
+
+`python .lintel/tools/status.py` reads the artifacts above, the plans, the
+changes, the releases and the git history, and shows the stage reached,
+the criteria built and proved, each plan's tasks, and what is waiting for
+a person: as a page (`status.html`), or as a few lines with `--text`. It
+records nothing; to change what it shows, change the documents.
+
+For it to stay true, keep to the forms the templates give: the `Status:`
+line of a document, `- [ ]` and `- [x]` tasks numbered in a plan, criterion
+identifiers in task lines and commit messages.
+
 ## Profiles
 
 The stages and workflows are the same for every project. What differs is in

@@ -32,4 +32,5 @@ Schema changes, new dependencies, changes to shared components.
 
 ## Progress
 
-Dated notes: surprises, decisions, approaches ruled out.
+Dated notes: surprises, decisions, approaches ruled out. The `run` workflow
+adds a line here when it hands a task to a builder (`task 3 started`).

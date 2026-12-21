@@ -16,6 +16,8 @@ wrong twice or cannot learn from the code.
 - Check, no network needed (before each commit): `TODO`
 - Check, full (what CI runs): `TODO`
 - Run the tests: `TODO`
+- See where the project stands: `python .lintel/tools/status.py --text`
+  (without `--text` it writes `status.html`)
 - Run the app locally: `TODO`
 
 ## Where things are
