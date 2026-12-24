@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 250" width="1200" height="250" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-labelledby="t d">
+<title id="t">What is enforced, and by what</title>
+<desc id="d">Four layers a change passes, from the nearest to the agent outward: the coding tool's own settings, the check command before each commit, the full check in CI, then review and a person. Under each, what it stops. A rule with no exception is executed by one of the first three; the last judges what no tool can.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#57606A"/></marker></defs>
+<rect x="0" y="0" width="1200" height="250" rx="14" fill="#FFFFFF"/>
+<rect x="34" y="22" width="184" height="58" rx="10" fill="#E6EEFB" stroke="#3B6FD4" stroke-width="1.5"/>
+<text x="126.0" y="47" font-size="15" font-weight="600" fill="#1F2328" text-anchor="middle">tool settings</text>
+<text x="126.0" y="67" font-size="12.5" font-weight="400" fill="#57606A" text-anchor="middle">inside the agent's loop</text>
+<text x="126.0" y="104" font-size="12.5" font-weight="400" fill="#1F2328" text-anchor="middle">edits to .lintel/</text>
+<text x="126.0" y="123" font-size="12.5" font-weight="400" fill="#1F2328" text-anchor="middle">reading secret files</text>
+<text x="126.0" y="142" font-size="12.5" font-weight="400" fill="#1F2328" text-anchor="middle">CI config without a yes</text>
+<text x="126.0" y="161" font-size="12.5" font-weight="400" fill="#1F2328" text-anchor="middle">finishing on a failing check*</text>
+<line x1="222" y1="51.0" x2="268" y2="51.0" stroke="#57606A" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="272" y="22" width="184" height="58" rx="10" fill="#E6EEFB" stroke="#3B6FD4" stroke-width="1.5"/>
+<text x="364.0" y="47" font-size="15" font-weight="600" fill="#1F2328" text-anchor="middle">check</text>
+<text x="364.0" y="67" font-size="12.5" font-weight="400" fill="#57606A" text-anchor="middle">before each commit</text>
+<text x="364.0" y="104" font-size="12.5" font-weight="400" fill="#1F2328" text-anchor="middle">profile checks</text>
+<text x="364.0" y="123" font-size="12.5" font-weight="400" fill="#1F2328" text-anchor="middle">framework files edited</text>
+<text x="364.0" y="142" font-size="12.5" font-weight="400" fill="#1F2328" text-anchor="middle">docs that drifted</text>
+<text x="364.0" y="161" font-size="12.5" font-weight="400" fill="#1F2328" text-anchor="middle">tests weakened, undeclared</text>
+<line x1="460" y1="51.0" x2="506" y2="51.0" stroke="#57606A" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="510" y="22" width="184" height="58" rx="10" fill="#E6EEFB" stroke="#3B6FD4" stroke-width="1.5"/>
+<text x="602.0" y="47" font-size="15" font-weight="600" fill="#1F2328" text-anchor="middle">check --full</text>
+<text x="602.0" y="67" font-size="12.5" font-weight="400" fill="#57606A" text-anchor="middle">in CI, before a merge</text>
+<text x="602.0" y="104" font-size="12.5" font-weight="400" fill="#1F2328" text-anchor="middle">all of check</text>
+<text x="602.0" y="123" font-size="12.5" font-weight="400" fill="#1F2328" text-anchor="middle">dependency audits</text>
+<text x="602.0" y="142" font-size="12.5" font-weight="400" fill="#1F2328" text-anchor="middle">other network checks</text>
+<text x="602.0" y="161" font-size="12.5" font-weight="400" fill="#1F2328" text-anchor="middle">nothing merges without it</text>
+<line x1="698" y1="51.0" x2="744" y2="51.0" stroke="#57606A" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="748" y="22" width="184" height="58" rx="10" fill="#E6EEFB" stroke="#3B6FD4" stroke-width="1.5"/>
+<text x="840.0" y="47" font-size="15" font-weight="600" fill="#1F2328" text-anchor="middle">review</text>
+<text x="840.0" y="67" font-size="12.5" font-weight="400" fill="#57606A" text-anchor="middle">fresh context, a record</text>
+<text x="840.0" y="104" font-size="12.5" font-weight="400" fill="#1F2328" text-anchor="middle">criteria traced to tests</text>
+<text x="840.0" y="123" font-size="12.5" font-weight="400" fill="#1F2328" text-anchor="middle">mutants that survive</text>
+<text x="840.0" y="142" font-size="12.5" font-weight="400" fill="#1F2328" text-anchor="middle">security, interface</text>
+<text x="840.0" y="161" font-size="12.5" font-weight="400" fill="#1F2328" text-anchor="middle">size of the change</text>
+<line x1="936" y1="51.0" x2="982" y2="51.0" stroke="#57606A" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="986" y="22" width="184" height="58" rx="10" fill="#FFF8E5" stroke="#9A6700" stroke-width="1.5"/>
+<text x="1078.0" y="47" font-size="15" font-weight="600" fill="#1F2328" text-anchor="middle">you</text>
+<text x="1078.0" y="67" font-size="12.5" font-weight="400" fill="#57606A" text-anchor="middle">plan, merge, production</text>
+<text x="1078.0" y="104" font-size="12.5" font-weight="400" fill="#9A6700" text-anchor="middle">read the interfaces</text>
+<text x="1078.0" y="123" font-size="12.5" font-weight="400" fill="#9A6700" text-anchor="middle">read the record</text>
+<text x="1078.0" y="142" font-size="12.5" font-weight="400" fill="#9A6700" text-anchor="middle">read marked paths</text>
+<text x="1078.0" y="161" font-size="12.5" font-weight="400" fill="#9A6700" text-anchor="middle">decide</text>
+<text x="34" y="236" font-size="12" font-weight="400" fill="#57606A" text-anchor="start">* where the coding tool can run a command when an agent stops</text>
+</svg>

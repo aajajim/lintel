@@ -39,7 +39,8 @@ main session.
 5. If the builder returned BLOCKED because it needs a decision or an
    approval, add the line `- <date> <time> task <n> blocked` under
    Progress, stop and ask the user. Agents cannot ask; you can.
-6. If verification fails, hand the same task to a new builder once. It will
+6. If verification fails, add the line `- <date> <time> task <n> retried`
+   under Progress and hand the same task to a new builder once. It will
    read the Progress notes left by the first. If it fails again, add the
    line `- <date> <time> task <n> failed` under Progress, stop and report
    to the user what was tried.
@@ -53,12 +54,17 @@ main session.
      permissions, input, files, dependencies, secrets or configuration;
    - `ux-verifier`, if the change touches a screen;
    - any further review a profile's `At review` section requires.
-8. Turn each blocking finding into a new task at the end of the plan, run
+8. Save each reviewer's record unchanged in `docs/reviews/`, as the
+   `review` workflow names it, and commit it.
+9. Turn each blocking finding into a new task at the end of the plan, run
    those tasks as above, and review again. After two rounds with blocking
    findings remaining, stop and report.
-9. Report to the user: tasks done with their commits, findings by rank, and
-   the verdict, then the output of
-   `python .lintel/tools/status.py --text`. Do not merge and do not ship.
+10. Do the `retro` workflow for this plan: it is short, and you hold the
+    facts it needs.
+11. Report to the user: tasks done with their commits, the path of the
+    review record, findings by rank, the verdict and the lessons recorded,
+    then the output of `python .lintel/tools/status.py --text`. Do not
+    merge and do not ship.
 
 ## Building tasks in parallel
 

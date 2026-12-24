@@ -39,10 +39,12 @@ flowchart TB
 
 One row per folder a newcomer needs to know, the path in backticks. Checked
 automatically: every path exists, and a folder beside a listed one is
-listed too.
+listed too. `Human reads` is `yes` for a path whose every change a person
+reads line by line: typically authentication, money, public interfaces and
+migrations.
 
-| Path | What lives there | Open first |
-|------|------------------|------------|
+| Path | What lives there | Open first | Human reads |
+|------|------------------|------------|-------------|
 
 ## Data
 

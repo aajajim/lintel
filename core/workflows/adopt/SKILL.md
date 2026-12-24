@@ -55,7 +55,10 @@ Describe what exists; do not describe what should exist.
     `python .lintel/tools/status.py`, to `.gitignore`. Put
     `python .lintel/tools/docs_check.py` in the check command once
     `README.md` and `docs/architecture.md` pass it; correcting the README
-    is among the first gaps to close.
+    is among the first gaps to close. `python .lintel/tools/test_guard.py`
+    goes in from the start: it judges changes, not the existing tests.
+    If the installer reported rules missing from an existing tool
+    settings file, merge them from `.lintel/tool-settings/`.
 11. Agree with the user the order in which gaps will be closed. Each gap
     becomes a change handled by the normal `plan`, `build`, `review` loop.
 

@@ -15,7 +15,7 @@ Run this in a fresh session or a separate agent. Change no code.
 
 Use only these: the diff against the main branch, the spec
 (`docs/spec.md`, or `docs/spec/` for a spec split by area), `docs/domain/`,
-the plan, the integration contracts, the profile documents in
+`docs/architecture.md`, the plan, the integration contracts, the profile documents in
 `.lintel/profiles/` and the decision records. Do not rely on the author's
 account of what the change does.
 
@@ -33,7 +33,9 @@ account of what the change does.
    - **Security.** Missing authorisation, unvalidated input, secrets,
      unsafe output, dependencies that are new, unnecessary or do not exist.
    - **Tests.** Tests removed, weakened, skipped, or mocking away the thing
-     under test.
+     under test; a test that asserts only that something ran; a criterion
+     with no failure-path test; a row in `docs/test-changes.md` whose
+     reason does not hold.
    - **Structure.** Layer rules broken, logic in the wrong layer, an
      external system's client library used outside its own adapter (in
      another adapter too), code that duplicates something already in the
@@ -51,18 +53,35 @@ account of what the change does.
      `docs/architecture.md` does not show, or one it still shows after
      removal.
    Then apply the `At review` section of every profile.
-5. Run the check command and the end-to-end tests yourself.
-6. Write the findings. Each has a file and line, what is wrong, and a
+5. Run the check command, the end-to-end tests and
+   `python .lintel/tools/test_guard.py` yourself. Run the mutation tool
+   the stack profile names on the files the change touched; each mutant
+   that survives in changed code is a finding, with the line and the
+   mutation.
+6. Measure the change: files and lines changed outside tests and
+   generated files. Over the limit in the standing rules (or the
+   project's own), that is a `should fix` finding: say where it could
+   have been split. List the files under a `Human reads` path of
+   `docs/architecture.md`.
+7. Write the findings. Each has a file and line, what is wrong, and a
    concrete situation in which it fails. Rank each as blocking, should fix,
    or minor. Leave out anything you cannot tie to a concrete failure or a
    written rule.
-7. Give a verdict: ready to merge, or not ready with the blocking findings.
+8. Give a verdict: ready to merge, or not ready with the blocking findings.
+9. Write the review record from `.lintel/templates/docs/reviews/review.md`
+   as `docs/reviews/<plan number>-<name>.md` (`-round-2` for a second
+   review). It is what the person approving the merge reads, so it shows
+   evidence, not conclusions alone. If you are an agent that may not write
+   files, return the record as your report; the session that called you
+   saves it unchanged.
 
 ## Exit check
 
 - Every claimed criterion has been traced to a test.
 - Every blocking finding states a concrete failure.
-- The check command was run by the reviewer and its output is shown.
+- The check command, `test_guard.py` and the mutation tool were run by the
+  reviewer and their output is in the record.
+- The review record exists and names what was not verified.
 
 ## Then
 

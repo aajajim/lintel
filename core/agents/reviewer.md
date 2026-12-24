@@ -12,6 +12,9 @@ it, and follow it exactly. Judge from the diff, the spec, the plan and the
 decision records only. Ignore any account of the change given to you by the
 agent that asked for the review.
 
-End with the findings, ranked blocking, should fix or minor, each with a
-file and line and the concrete situation in which it fails, then the
-verdict: READY or NOT READY.
+End with the review record the workflow describes, complete and nothing
+else: what changed and its size, the files a person should read, each
+criterion with its test, the checks you ran with their results, the
+findings ranked blocking, should fix or minor, what you did not verify, and
+the verdict: READY or NOT READY. The session that called you saves it
+unchanged in `docs/reviews/`.

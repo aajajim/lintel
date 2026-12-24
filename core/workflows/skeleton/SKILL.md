@@ -29,8 +29,9 @@ Build no feature from the spec in this workflow.
 6. Wire every check the profiles require at the installed rigor level
    behind a single check command with two levels (see `The check command`
    in `.lintel/lifecycle.md`). `check` runs every check a profile marks
-   `Needs network: no`, together with `python .lintel/tools/check.py`
-   and `python .lintel/tools/docs_check.py`, and prints one line for each
+   `Needs network: no`, together with `python .lintel/tools/check.py`,
+   `python .lintel/tools/docs_check.py` and
+   `python .lintel/tools/test_guard.py`, and prints one line for each
    check it leaves out. `check --full` adds
    those marked `Needs network: yes`. Run `check` in a pre-commit hook and
    `check --full` in CI.
@@ -39,6 +40,13 @@ Build no feature from the spec in this workflow.
    `Enforced by` column. Leave the others marked `not yet enforced`.
 8. Prove the guardrails. For each rule a profile says is enforced
    automatically, break it once on purpose, see the check fail, and revert.
+   Do the same for the layers in `What is enforced, and by what` of
+   `.lintel/lifecycle.md`: try to edit a file under `.lintel/` and to read
+   a secret file with the coding tool, delete a test without declaring it,
+   and, where the tool holds an agent back on a failing check, leave a
+   failing change uncommitted. Record what each tool in use did and did
+   not stop in a decision record, and turn on the tool's sandbox for
+   unattended runs where it has one.
 9. Deploy the skeleton to staging through CI. If no staging environment
    exists yet, run it from containers with production-like settings and
    record the gap as an open item in a decision record.
@@ -71,6 +79,8 @@ Show the command and its output for each line; a statement is not evidence.
 - Each automatically enforced rule of each profile was seen to fail when
   broken.
 - No secret is in the repository; the secret scan passes.
+- The tool settings Lintel requires are in place (`check.py` says so) and
+  each was seen to stop what it should, for each coding tool in use.
 - Rolling back to the previous version has been done once.
 
 ## Then

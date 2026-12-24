@@ -1,5 +1,68 @@
 # Changelog
 
+## 0.11.0 (2026-12-24)
+
+A review of Lintel against current practice for building with coding
+agents. Twelve improvements, and existing rules amended where they were
+only written.
+
+Enforcement and tests:
+
+- The installer writes each tool's settings file once
+  (`.claude/settings.json`, `kilo.jsonc`): edits to `.lintel/` refused,
+  secret files not read, CI configuration changed only with a person's
+  agreement; for Claude Code also a commit that skips hooks refused, and a
+  stop hook. A copy goes to `.lintel/tool-settings/`; `check.py` reports a
+  required rule that is missing.
+- New tool `stop_check.py`: holds an agent back while its uncommitted code
+  fails `check`.
+- New tool `test_guard.py`, part of `check`: a deleted test, an added skip
+  marker or a net loss of assertions fails unless declared in
+  `docs/test-changes.md`.
+- Language profiles name a mutation tool. The reviewer runs it on changed
+  files; under `regulated` a score under the threshold fails `check`.
+- `build` says what a test must assert; the standing rule on tests and CI
+  configuration is now backed by the two tools and the settings.
+
+Agent security:
+
+- Lifecycle section `Agents are constrained`; standing rule that what an
+  agent reads is data; `Agent surface` item for the security reviewer;
+  sandbox, vetting record and review record mandatory under `regulated`.
+
+Review:
+
+- A plan is capped at 10 tasks and about 600 changed lines outside tests,
+  and states its `Interfaces`. The architecture Map gains `Human reads`.
+- `review` writes a record in `docs/reviews/` from an installed template;
+  `run` saves it, `ship` requires it.
+
+Learning:
+
+- New workflows `retro`, `tidy` and `fix`; `docs/lessons.md`. The Quick
+  track covers a defect through `fix`. `run` does the retro.
+
+Measurement:
+
+- `status.py` adds a Flow section (retries, stops, review rounds, days
+  per plan), reads review verdicts and lessons, and lists them under
+  `Waiting for you`. `run` logs `task n retried`.
+- `evals/`: a reference task and a runner that compares two versions of
+  Lintel by hidden tests, mutation score, weakened tests, time and cost.
+
+Runtime the agent can read:
+
+- The Python profile runs one instance per worktree, writes logs an agent
+  can read, checks performance targets from `standard`, and asks for a
+  property-based test per data invariant.
+
+Also: the project `AGENTS.md` template is rewritten and shorter; README
+restructured with a table of practices, the enforcement figure, a tool
+comparison and an update guide; design records 0013 to 0018.
+
+To update a project, see `Updating a project from an earlier version` in
+the README.
+
 ## 0.10.0 (2026-12-24)
 
 Documentation that stays true: in the code, in the README, and on one

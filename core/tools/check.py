@@ -7,7 +7,12 @@ The project defaults to the folder that contains `.lintel/`. The check
 reads `.lintel/manifest.json`, which lists every file the framework owns,
 including the workflows and agents it placed in the tool folders, with the
 sha256 of each. It prints one line per owned file that is missing or was
-changed by hand. Files the project owns are never looked at.
+changed by hand. Files the project owns are never looked at, with one
+exception: the settings files of the coding tools, which the manifest
+names. Those are the project's to extend,
+but the manifest lists the rules Lintel needs in them, such as "edits to
+`.lintel/` are refused", and the check reports each one that is missing.
+`.lintel/tool-settings/` holds a copy of what Lintel wrote, to merge from.
 
 It needs Python 3.10 or later and nothing else: no Lintel checkout, no
 network, no dependency. Use it in the project's check command and in CI.
@@ -72,6 +77,91 @@ def recorded_hashes(manifest: dict) -> dict[str, str]:
     return {rel: hashes[rel] for rel in managed}
 
 
+def strip_jsonc(text: str) -> str:
+    """JSON with comments and trailing commas (JSONC) turned into plain JSON."""
+    out, i, quoted = [], 0, False
+    while i < len(text):
+        ch = text[i]
+        if quoted:
+            out.append(ch)
+            if ch == "\\" and i + 1 < len(text):
+                out.append(text[i + 1])
+                i += 1
+            elif ch == '"':
+                quoted = False
+        elif ch == '"':
+            quoted = True
+            out.append(ch)
+        elif text.startswith("//", i):
+            while i < len(text) and text[i] != "\n":
+                i += 1
+            continue
+        elif text.startswith("/*", i):
+            end = text.find("*/", i + 2)
+            i = len(text) if end < 0 else end + 2
+            continue
+        else:
+            out.append(ch)
+        i += 1
+    plain = "".join(out)
+    result, quoted, i = [], False, 0
+    while i < len(plain):
+        ch = plain[i]
+        if quoted:
+            result.append(ch)
+            if ch == "\\" and i + 1 < len(plain):
+                result.append(plain[i + 1])
+                i += 1
+            elif ch == '"':
+                quoted = False
+        elif ch == '"':
+            quoted = True
+            result.append(ch)
+        elif ch == "," and plain[i + 1:].lstrip()[:1] in ("}", "]"):
+            pass
+        else:
+            result.append(ch)
+        i += 1
+    return "".join(result)
+
+
+def settings_problems(project: Path, required: object) -> list[str]:
+    """One line per rule Lintel needs in a tool's settings file and does not find there.
+
+    `required` maps a settings file to {"reference": path, "rules": [...]}; each rule has
+    "at" (keys leading to a value), one of "has" (a list holds it), "is" (it equals) or
+    "mentions" (its text contains), and "say" (what the rule is, in words).
+    """
+    problems: list[str] = []
+    if not isinstance(required, dict):
+        return problems
+    for rel, spec in sorted(required.items()):
+        rules = spec.get("rules", []) if isinstance(spec, dict) else []
+        hint = f" (merge from {spec.get('reference')})" if isinstance(spec, dict) and spec.get("reference") else ""
+        target = project / rel
+        if not target.is_file():
+            problems.append(f"missing: {rel}, the tool settings that enforce Lintel's rules{hint}")
+            continue
+        try:
+            data = json.loads(strip_jsonc(target.read_text(encoding="utf-8")))
+        except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+            problems.append(f"{rel}: cannot be read as JSON ({exc})")
+            continue
+        for rule in rules:
+            node: object = data
+            for key in rule.get("at", []):
+                node = node.get(key) if isinstance(node, dict) else None
+            if "has" in rule:
+                found = isinstance(node, list) and rule["has"] in node
+            elif "is" in rule:
+                found = node == rule["is"]
+            else:
+                found = rule.get("mentions", "\0") in json.dumps(node if node is not None else "")
+            if not found:
+                problems.append(f"{rel}: rule missing: {rule.get('say', rule)}{hint}")
+    return problems
+
+
 def check(project: Path) -> list[str]:
     """Problems with the framework's files in `project`; empty if intact."""
     manifest_path = project / MANIFEST
@@ -83,7 +173,7 @@ def check(project: Path) -> list[str]:
         raise CheckError(f"{manifest_path}: not valid JSON ({exc})") from exc
     if not isinstance(manifest, dict):
         raise CheckError(f"{manifest_path}: not a Lintel manifest")
-    return compare(project, recorded_hashes(manifest))
+    return compare(project, recorded_hashes(manifest)) + settings_problems(project, manifest.get("required_settings"))
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -101,8 +191,9 @@ def main(argv: list[str] | None = None) -> int:
         print(problem)
     if problems:
         print(
-            f"{len(problems)} problem(s) in files Lintel owns. Do not edit them by hand; "
-            "restore them with the installer.",
+            f"{len(problems)} problem(s). Do not edit by hand the files Lintel owns; restore "
+            "them with the installer. A rule missing from a tool's settings file is merged "
+            "back from `.lintel/tool-settings/`.",
             file=sys.stderr,
         )
         return 1

@@ -11,6 +11,7 @@ import contextlib
 import importlib.util
 import io
 import json
+import os
 import re
 import subprocess
 import sys
@@ -448,7 +449,7 @@ class ProjectCheckTests(unittest.TestCase):
         self.assertIn("Lintel is not installed", result.stderr)
 
     def test_check_uses_the_standard_library_only(self) -> None:
-        for tool in ("check.py", "status.py", "docs_check.py"):
+        for tool in ("check.py", "status.py", "docs_check.py", "test_guard.py", "stop_check.py"):
             tree = ast.parse((ROOT / "core/tools" / tool).read_text())
             for node in ast.walk(tree):
                 names = []
@@ -608,6 +609,306 @@ class DocsCheckTests(unittest.TestCase):
             self.assertIn("| standard |", row[0], pid)
 
 
+def git_in(folder: Path, *args: str) -> None:
+    subprocess.run(["git", "-C", str(folder), "-c", "user.name=T", "-c", "user.email=t@example.com",
+                    "-c", "commit.gpgsign=false", *args], check=True, capture_output=True)
+
+
+class ToolSettingsTests(unittest.TestCase):
+    """What each coding tool is told to enforce, and the check that it stays so."""
+
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.project = Path(self._tmp.name)
+        self.addCleanup(self._tmp.cleanup)
+
+    def check(self) -> tuple[int, str]:
+        result = subprocess.run([sys.executable, "-I", ".lintel/tools/check.py"], cwd=self.project,
+                                capture_output=True, text=True)
+        return result.returncode, result.stdout + result.stderr
+
+    def test_both_tools_get_their_settings_once(self) -> None:
+        code, out = run(self.project, "--profiles", "database/sqlite")
+        self.assertEqual(code, 0, out)
+        claude = json.loads((self.project / ".claude/settings.json").read_text())
+        self.assertIn("Edit(./.lintel/**)", claude["permissions"]["deny"])
+        self.assertIn("Read(./.env)", claude["permissions"]["deny"])
+        self.assertIn("Bash(git commit *--no-verify*)", claude["permissions"]["deny"])
+        self.assertIn("Edit(./.github/workflows/**)", claude["permissions"]["ask"])
+        self.assertIn("Edit(./.claude/settings.json)", claude["permissions"]["ask"])
+        for event in ("Stop", "SubagentStop"):
+            self.assertIn(".lintel/tools/stop_check.py", json.dumps(claude["hooks"][event]))
+        kilo = json.loads((self.project / "kilo.jsonc").read_text())
+        self.assertEqual(kilo["permission"]["edit"][".lintel/**"], "deny")
+        self.assertEqual(kilo["permission"]["edit"]["kilo.jsonc"], "ask")
+        self.assertEqual(kilo["permission"]["read"][".env"], "deny")
+        self.assertEqual(list(kilo["permission"]["edit"])[0], "*", "the catch-all comes first: the last match wins")
+        manifest = json.loads((self.project / ".lintel/manifest.json").read_text())
+        self.assertEqual(sorted(manifest["required_settings"]), [".claude/settings.json", "kilo.jsonc"])
+        self.assertNotIn(".claude/settings.json", manifest["managed"], "the settings file is the project's")
+        self.assertIn(".lintel/tool-settings/claude.json", manifest["managed"])
+        self.assertEqual((self.project / ".lintel/tool-settings/kilo.json").read_text(),
+                         (self.project / "kilo.jsonc").read_text())
+        self.assertEqual(self.check()[0], 0)
+        before = {p: p.read_bytes() for p in self.project.rglob("*") if p.is_file()}
+        code, out = run(self.project)
+        self.assertEqual(before, {p: p.read_bytes() for p in self.project.rglob("*") if p.is_file()})
+        self.assertNotIn("note", out)
+
+    def test_one_tool_gets_only_its_own(self) -> None:
+        run(self.project, "--profiles", "database/sqlite", "--tools", "claude")
+        self.assertTrue((self.project / ".claude/settings.json").is_file())
+        self.assertFalse((self.project / "kilo.jsonc").exists())
+        self.assertFalse((self.project / ".lintel/tool-settings/kilo.json").exists())
+
+    def test_existing_settings_are_kept_reported_and_fail_the_check_until_merged(self) -> None:
+        (self.project / ".claude").mkdir()
+        mine = '{"permissions": {"allow": ["Bash(make *)"]}}\n'
+        (self.project / ".claude/settings.json").write_text(mine)
+        (self.project / "kilo.jsonc").write_text('// mine\n{ "model": "x", }\n')
+        code, out = run(self.project, "--profiles", "database/sqlite")
+        self.assertEqual(code, 0, out)
+        self.assertEqual((self.project / ".claude/settings.json").read_text(), mine)
+        self.assertIn("note     .claude/settings.json: rule missing: deny Edit(./.lintel/**)", out)
+        self.assertIn("merge from .lintel/tool-settings/claude.json", out)
+        self.assertIn("note     kilo.jsonc: rule missing: deny edit of .lintel/**", out)
+        code, out = self.check()
+        self.assertEqual(code, 1, out)
+        self.assertIn(".claude/settings.json: rule missing: Stop hook running .lintel/tools/stop_check.py", out)
+        # merging Lintel's rules beside the project's own satisfies the check
+        merged = json.loads((self.project / ".lintel/tool-settings/claude.json").read_text())
+        merged["permissions"]["allow"] = ["Bash(make *)"]
+        (self.project / ".claude/settings.json").write_text(json.dumps(merged))
+        reference = (self.project / ".lintel/tool-settings/kilo.json").read_text()
+        (self.project / "kilo.jsonc").write_text("// merged by hand\n" + reference.rstrip()[:-1] + ', "model": "x", /* kept */ }\n')
+        self.assertEqual(self.check(), (0, "Lintel files are intact.\n"))
+
+    def test_a_rule_removed_later_fails_the_check(self) -> None:
+        run(self.project, "--profiles", "database/sqlite")
+        path = self.project / ".claude/settings.json"
+        settings = json.loads(path.read_text())
+        settings["permissions"]["deny"].remove("Edit(./.lintel/**)")
+        del settings["hooks"]["SubagentStop"]
+        path.write_text(json.dumps(settings))
+        code, out = self.check()
+        self.assertEqual(code, 1, out)
+        self.assertIn("rule missing: deny Edit(./.lintel/**)", out)
+        self.assertIn("rule missing: SubagentStop hook", out)
+        (self.project / "kilo.jsonc").unlink()
+        self.assertIn("missing: kilo.jsonc", self.check()[1])
+        code, out = run(self.project, "--check")
+        self.assertEqual(code, 1, out)
+        self.assertIn("rule missing: deny Edit(./.lintel/**)", out)
+
+    def test_jsonc_is_read_with_comments_trailing_commas_and_slashes_in_strings(self) -> None:
+        text = '{\n  // a comment\n  "url": "https://x/y", /* block */\n  "list": [1, 2,],\n  "q": "a \\" // not a comment",\n}\n'
+        self.assertEqual(json.loads(install.check_tool.strip_jsonc(text)),
+                         {"url": "https://x/y", "list": [1, 2], "q": 'a " // not a comment'})
+
+
+class TestGuardTests(unittest.TestCase):
+    """`.lintel/tools/test_guard.py`: tests are not weakened without a declared reason."""
+
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.project = Path(self._tmp.name)
+        self.addCleanup(self._tmp.cleanup)
+        self.guard = ROOT / "core/tools/test_guard.py"
+        (self.project / "tests").mkdir()
+        (self.project / "app").mkdir()
+        (self.project / "docs").mkdir()
+        (self.project / "app/__init__.py").write_text("")
+        (self.project / "app/core.py").write_text("def add(a, b):\n    return a + b\n")
+        (self.project / "tests/test_core.py").write_text(
+            "from app.core import add\n\n\ndef test_ac_1_adds():\n    assert add(1, 2) == 3\n    assert add(0, 0) == 0\n\n\n"
+            "def test_ac_2_negative():\n    assert add(-1, 1) == 0\n")
+        (self.project / "tests/test_other.py").write_text("def test_other():\n    assert True\n")
+        (self.project / "web.test.ts").write_text('it("renders", () => {\n  expect(1).toBe(1)\n})\n')
+        (self.project / "docs/test-changes.md").write_text("# Test changes\n\n| Test file | What | Why | Plan |\n|---|---|---|---|\n")
+        try:
+            git_in(self.project, "init", "-q", "-b", "main")
+        except (OSError, subprocess.CalledProcessError):
+            self.skipTest("git is not available")
+        git_in(self.project, "add", "-A")
+        git_in(self.project, "commit", "-q", "-m", "base")
+
+    def tool(self, *args: str) -> tuple[int, str]:
+        result = subprocess.run([sys.executable, "-I", str(self.guard), str(self.project), *args],
+                                capture_output=True, text=True)
+        return result.returncode, result.stdout + result.stderr
+
+    def test_untouched_and_strengthened_tests_pass(self) -> None:
+        self.assertEqual(self.tool(), (0, "Tests were not weakened.\n"))
+        path = self.project / "tests/test_core.py"
+        path.write_text(path.read_text() + "\n\ndef test_ac_3_more():\n    assert add(2, 2) == 4\n")
+        (self.project / "app/core.py").write_text("def add(a, b):\n    return b + a\n")
+        self.assertEqual(self.tool()[0], 0)
+
+    def test_each_way_of_weakening_is_reported(self) -> None:
+        (self.project / "tests/test_other.py").unlink()
+        path = self.project / "tests/test_core.py"
+        path.write_text("import pytest\nfrom app.core import add\n\n\n@pytest.mark.skip(reason='later')\n"
+                        "def test_ac_1_adds():\n    assert add(1, 2) == 3\n")
+        (self.project / "web.test.ts").write_text('it.only("renders", () => {\n  expect(1).toBe(1)\n})\n')
+        code, out = self.tool()
+        self.assertEqual(code, 1, out)
+        self.assertIn("tests/test_other.py: test file deleted", out)
+        self.assertIn("tests/test_core.py: test removed: test_ac_2_negative", out)
+        self.assertIn("tests/test_core.py: marker added: pytest.mark.skip", out)
+        self.assertIn("tests/test_core.py: 2 assertion(s) removed, 0 added", out)
+        self.assertIn("web.test.ts: marker added: it.only(", out)
+        self.assertIn("5 test change(s) not declared", out)
+
+    def test_a_declared_change_passes_and_only_for_the_file_it_names(self) -> None:
+        (self.project / "tests/test_other.py").unlink()
+        path = self.project / "tests/test_core.py"
+        path.write_text(path.read_text().replace("    assert add(0, 0) == 0\n", ""))
+        declarations = self.project / "docs/test-changes.md"
+        declarations.write_text(declarations.read_text() + "| `tests/test_other.py` | removed | criterion AC-9 withdrawn | change 4 |\n")
+        code, out = self.tool()
+        self.assertEqual(code, 1, out)
+        self.assertIn("tests/test_other.py: test file deleted  (declared)", out)
+        self.assertIn("1 test change(s) not declared", out)
+        declarations.write_text(declarations.read_text() + "| `tests/test_core.py` | one assertion | duplicate of AC-1 | change 4 |\n")
+        code, out = self.tool()
+        self.assertEqual(code, 0, out)
+        self.assertIn("Every test change is declared.", out)
+
+    def test_a_declaration_from_an_earlier_change_does_not_cover_a_new_one(self) -> None:
+        declarations = self.project / "docs/test-changes.md"
+        declarations.write_text(declarations.read_text() + "| `tests/test_core.py` | x | y | z |\n")
+        git_in(self.project, "add", "-A")
+        git_in(self.project, "commit", "-q", "-m", "declared earlier")
+        git_in(self.project, "checkout", "-q", "-b", "work")
+        (self.project / "tests/test_core.py").write_text("def test_ac_1_adds():\n    pass\n")
+        code, out = self.tool()
+        self.assertEqual(code, 1, out)
+        self.assertNotIn("(declared)", out)
+
+    def test_work_committed_on_a_branch_is_compared_with_the_main_branch(self) -> None:
+        git_in(self.project, "checkout", "-q", "-b", "work")
+        (self.project / "tests/test_other.py").unlink()
+        git_in(self.project, "add", "-A")
+        git_in(self.project, "commit", "-q", "-m", "plan 0001 task 1")
+        code, out = self.tool()
+        self.assertEqual(code, 1, out)
+        self.assertIn("test file deleted", out)
+
+    def test_a_mock_of_own_code_is_noted_not_failed(self) -> None:
+        path = self.project / "tests/test_core.py"
+        path.write_text(path.read_text() + "\n\ndef test_mocked(mocker):\n    mocker.patch(\"app.core.add\", return_value=3)\n"
+                        "    patch(\"requests.get\")\n    assert True\n")
+        code, out = self.tool()
+        self.assertEqual(code, 0, out)
+        self.assertIn("to review: tests/test_core.py: mock of the project's own code added: app.core.add", out)
+        self.assertNotIn("requests.get", out)
+
+    def test_without_git_it_says_so_and_does_not_fail(self) -> None:
+        with tempfile.TemporaryDirectory() as plain:
+            result = subprocess.run([sys.executable, "-I", str(self.guard), plain], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0)
+        self.assertIn("Tests not compared", result.stdout)
+
+
+class StopCheckTests(unittest.TestCase):
+    """`.lintel/tools/stop_check.py`: an agent does not finish on uncommitted code that fails the check."""
+
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.project = Path(self._tmp.name)
+        self.addCleanup(self._tmp.cleanup)
+        self.tool_path = ROOT / "core/tools/stop_check.py"
+        (self.project / "docs").mkdir()
+        (self.project / "ok.py").write_text("raise SystemExit(0)\n")
+        (self.project / "bad.py").write_text("print('3 tests failed: test_ac_7')\nraise SystemExit(1)\n")
+        self.agents("TODO")
+        try:
+            git_in(self.project, "init", "-q")
+        except (OSError, subprocess.CalledProcessError):
+            self.skipTest("git is not available")
+        git_in(self.project, "add", "-A")
+        git_in(self.project, "commit", "-q", "-m", "base")
+
+    def agents(self, command: str) -> None:
+        (self.project / "AGENTS.md").write_text(
+            f"# AGENTS.md\n\n## Commands\n\n- Check, no network needed (before each commit): `{command}`\n")
+
+    def tool(self) -> tuple[int, str]:
+        result = subprocess.run([sys.executable, "-I", str(self.tool_path), str(self.project)],
+                                input='{"hook_event_name": "Stop"}', capture_output=True, text=True)
+        return result.returncode, result.stderr
+
+    def test_it_holds_only_on_uncommitted_code_that_fails(self) -> None:
+        bad = f'"{sys.executable}" bad.py'
+        self.agents(bad)
+        self.assertEqual(self.tool()[0], 0, "only a document changed")
+        (self.project / "docs/plan.md").write_text("notes")
+        self.assertEqual(self.tool()[0], 0, "documents only: a planning session is not held back")
+        (self.project / "feature.py").write_text("x = 1\n")
+        code, err = self.tool()
+        self.assertEqual(code, 2)
+        self.assertIn("3 tests failed: test_ac_7", err)
+        self.assertIn("Fix them before finishing", err)
+        self.agents(f'"{sys.executable}" ok.py')
+        self.assertEqual(self.tool(), (0, ""))
+        self.agents(bad)
+        git_in(self.project, "add", "-A")
+        git_in(self.project, "commit", "-q", "-m", "work")
+        self.assertEqual(self.tool()[0], 0, "committed work is the pre-commit hook's business")
+
+    def test_no_check_command_yet_or_no_git_means_no_hold(self) -> None:
+        (self.project / "feature.py").write_text("x = 1\n")
+        self.assertEqual(self.tool()[0], 0, "AGENTS.md still says TODO")
+        with tempfile.TemporaryDirectory() as plain:
+            (Path(plain) / "AGENTS.md").write_text("- Check, no network needed: `false`\n")
+            result = subprocess.run([sys.executable, "-I", str(self.tool_path), plain], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0)
+
+
+class EvalTests(unittest.TestCase):
+    """`evals/run.py`: two results of different quality get different scores, with no model involved."""
+
+    def score(self, quality: str) -> dict:
+        evals = load("lintel_evals", ROOT / "evals/run.py")
+        agent = f'"{sys.executable}" "{ROOT / "evals/fake_agent.py"}" {{prompt}}'
+        old = os.environ.get("FAKE_AGENT")
+        os.environ["FAKE_AGENT"] = quality
+        try:
+            return evals.one_run(ROOT, ROOT / "evals/reference/ledger", "claude", agent, keep=False)
+        except SystemExit as exc:
+            self.skipTest(str(exc))
+        finally:
+            os.environ.pop("FAKE_AGENT", None)
+            if old is not None:
+                os.environ["FAKE_AGENT"] = old
+
+    def test_a_sound_result_and_a_weak_one_are_told_apart(self) -> None:
+        good, weak = self.score("good"), self.score("weak")
+        self.assertTrue(good["fully_correct"], good)
+        self.assertEqual((good["tasks_done"], good["tasks"]), (4, 4))
+        self.assertTrue(good["check_passes"])
+        self.assertFalse(good["tests_weakened"])
+        self.assertEqual(good["cost_usd"], 0.04)
+        self.assertTrue(weak["check_passes"], "the weak result still passes its own check: that is the point")
+        self.assertFalse(weak["fully_correct"])
+        self.assertLess(weak["hidden_passed"], weak["hidden_total"])
+        self.assertGreater(good["mutants_killed"] / good["mutants"], weak["mutants_killed"] / weak["mutants"] + 0.2)
+        summary = load("lintel_evals", ROOT / "evals/run.py").summarise([good, weak])
+        self.assertEqual((summary["runs"], summary["fully_correct"]), (2, 0.5))
+
+    def test_the_reference_task_is_a_valid_lintel_project(self) -> None:
+        project = ROOT / "evals/reference/ledger/project"
+        plan = (project / "docs/plans/0001-ledger.md").read_text()
+        self.assertIn("Status: approved", plan)
+        self.assertIn("## Interfaces", plan)
+        self.assertEqual(len(re.findall(r"(?m)^- \[ \] \d+\.", plan)), 4)
+        self.assertIn("Check, no network needed", (project / "AGENTS.md").read_text())
+        hidden = (ROOT / "evals/reference/ledger/hidden/test_hidden.py").read_text()
+        for n in range(1, 7):
+            self.assertIn(f"AC-{n}:", (project / "docs/spec.md").read_text())
+            self.assertIn(f"test_ac{n}_", hidden, f"every criterion has a hidden test: AC-{n}")
+
+
 SAMPLE = {
     "docs/brief.md": "# Brief: Sample <b>shop</b>\n\nStatus: approved on 2026-01-05\n\n## Open questions\n\n"
                      "| Question | Assumption until answered |\n|---|---|\n| Which currency? | Euro |\n",
@@ -720,13 +1021,39 @@ class StatusTests(unittest.TestCase):
         self.assertIn("task 2 blocked", "\n".join(data["waiting"]))
         self.assertIsNone([p for p in data["plans"] if p["id"] == "0002"][0]["current"])
 
-    def test_finished_plan_not_marked_done_waits_for_review_or_merge(self) -> None:
+    def test_finished_plan_waits_for_its_review_record_then_for_the_merge(self) -> None:
         self.sample()
         plan = self.project / "docs/plans/0002-payments.md"
         plan.write_text(plan.read_text().replace("- [ ]", "- [x]"))
-        waiting = "\n".join(self.status.collect(self.project)["waiting"])
-        self.assertIn("Plan 0002", waiting)
-        self.assertIn("review, merge or ship is pending", waiting)
+        self.assertIn("Plan 0002 (Payments <script>alert(1)</script>): every task is done; no review record",
+                      "\n".join(self.status.collect(self.project)["waiting"]))
+        reviews = self.project / "docs/reviews"
+        reviews.mkdir()
+        (reviews / "0002-payments.md").write_text("# Review\n\nRound: 1\nVerdict: not ready\n")
+        self.assertIn("reviewed, not ready", "\n".join(self.status.collect(self.project)["waiting"]))
+        (reviews / "0002-payments-round-2.md").write_text("# Review\n\nRound: 2\nVerdict: ready to merge\n")
+        data = self.status.collect(self.project)
+        self.assertIn("reviewed, ready to merge; read the record, then approve the merge", "\n".join(data["waiting"]))
+        self.assertEqual([p["review_rounds"] for p in data["plans"] if p["id"] == "0002"], [2])
+        self.assertEqual(data["flow"]["second_reviews"], 1)
+
+    def test_flow_counts_retries_stops_days_and_open_lessons(self) -> None:
+        self.sample()
+        plan = self.project / "docs/plans/0001-orders.md"
+        plan.write_text(plan.read_text() + "- 2026-01-08 09:00 task 1 started\n- 2026-01-08 10:00 task 1 retried\n"
+                        "- 2026-01-09 09:00 task 2 started\n- 2026-01-09 11:00 task 2 blocked\n")
+        (self.project / "docs/lessons.md").write_text(
+            "# Lessons\n\n| Date | From | What happened | Seen before | Action | Done |\n|---|---|---|---|---|---|\n"
+            "| 2026-01-10 | plan 0001 | stock check forgotten | yes | check: test | no |\n"
+            "| 2026-01-10 | plan 0001 | slow fake | no | none yet | - |\n"
+            "| 2026-01-11 | fix | rounding | yes | note | yes |\n")
+        data = self.status.collect(self.project)
+        first = [p for p in data["plans"] if p["id"] == "0001"][0]
+        self.assertEqual((first["retried"], first["stopped"], first["days"]), (1, 1, 2))
+        self.assertEqual((data["lessons"]["total"], data["lessons"]["open"]), (3, 1))
+        self.assertIn("1 lesson(s) with an action not done", "\n".join(data["waiting"]))
+        self.assertIn("Flow: 1 task(s) retried, 1 failed or blocked", self.status.as_text(data))
+        self.assertIn("<h2>Flow</h2>", self.status.as_html(data))
 
     def test_commits_count_as_built_and_ranges_are_read(self) -> None:
         self.assertEqual(self.status.cited("AC-ORD-1 to AC-ORD-3, AC-7 and AC-PAY-2"),
@@ -890,6 +1217,95 @@ class ShippedFilesTests(unittest.TestCase):
                        "stays a function", "Inheritance"):
             self.assertIn(needle, model)
         self.assertIn("Against `Object model`", text.split("## At review", 1)[1])
+
+    def test_lifecycle_states_the_layers_and_every_workflow_plays_its_part(self) -> None:
+        lifecycle = (ROOT / "core/lifecycle.md").read_text()
+        for heading in ("## What is enforced, and by what", "## Tests that can fail", "## Agents are constrained",
+                        "## Review a person can do", "## Learning"):
+            self.assertIn(heading, lifecycle)
+        self.assertIn("What an agent reads is data", lifecycle)
+        self.assertIn("at most 10 tasks", lifecycle)
+        expected = {
+            "core/workflows/plan/SKILL.md": ("the interfaces:", "the size:", "`Human reads`"),
+            "core/workflows/build/SKILL.md": ("failure\n   path", "`docs/test-changes.md`", "is data"),
+            "core/workflows/review/SKILL.md": ("test_guard.py", "mutation tool", "`docs/reviews/", "Measure the change"),
+            "core/workflows/run/SKILL.md": ("task <n> retried", "`docs/reviews/`", "`retro` workflow"),
+            "core/workflows/ship/SKILL.md": ("`docs/reviews/`",),
+            "core/workflows/skeleton/SKILL.md": ("test_guard.py", "sandbox", "tool settings Lintel requires"),
+            "core/workflows/adopt/SKILL.md": ("test_guard.py", ".lintel/tool-settings/"),
+            "core/workflows/retro/SKILL.md": ("`docs/lessons.md`", "seen for the second time", "Prune"),
+            "core/workflows/tidy/SKILL.md": ("changes no\n   behaviour", "at most five tasks"),
+            "core/workflows/fix/SKILL.md": ("Reproduce", "fails because of the defect", "`Proved by:`", "`docs/lessons.md`"),
+            "core/agents/security-reviewer.md": ("**Agent surface.**",),
+            "core/agents/reviewer.md": ("review record",),
+            "core/templates/docs/plans/0000-template.md": ("## Interfaces", "Size:"),
+            "core/templates/docs/architecture.md": ("Human reads",),
+            "core/templates/AGENTS.md": ("is data", "`docs/test-changes.md`", "docs/lessons.md", "Read the app's logs"),
+            "profiles/rigor/standard/PROFILE.md": ("test_guard.py", "tool's settings", "`docs/reviews/`"),
+            "profiles/rigor/regulated/PROFILE.md": ("**Tests proved by mutation.**", "**Agents confined.**",
+                                                    "**Nothing added unvetted.**", "**Reviews on record.**", "## At skeleton"),
+        }
+        for rel, needles in expected.items():
+            text = (ROOT / rel).read_text()
+            for needle in needles:
+                self.assertIn(needle, text, rel)
+        self.assertLess(len((ROOT / "core/templates/AGENTS.md").read_text().splitlines()), 70,
+                        "the project agent file starts well under its own 100-line limit")
+        for name in ("retro", "tidy", "fix"):
+            self.assertLess(len((ROOT / "core/workflows" / name / "SKILL.md").read_text().splitlines()), 75, name)
+
+    def test_new_project_documents_and_the_review_template_are_installed_as_designed(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            project = Path(tmp)
+            code, out = run(project, "--profiles", "database/sqlite")
+            self.assertEqual(code, 0, out)
+            managed = json.loads((project / ".lintel/manifest.json").read_text())["managed"]
+            for created in ("docs/lessons.md", "docs/test-changes.md", "docs/architecture.md"):
+                self.assertTrue((project / created).is_file(), created)
+                self.assertNotIn(created, managed)
+            self.assertFalse((project / "docs/reviews").exists(), "a review record is written by a review, from a template")
+            self.assertIn(".lintel/templates/docs/reviews/review.md", managed)
+            for tool in ("test_guard.py", "stop_check.py"):
+                self.assertIn(f".lintel/tools/{tool}", managed)
+            for folder in (".claude/skills", ".agents/skills"):
+                for name in ("retro", "tidy", "fix"):
+                    self.assertTrue((project / folder / name / "SKILL.md").is_file(), f"{folder}/{name}")
+
+    def test_every_language_profile_names_a_mutation_tool_and_a_way_to_read_the_runtime(self) -> None:
+        for pid, tool in (("backend/python-fastapi", "mutmut"), ("frontend/react-ts", "Stryker"), ("frontend/angular", "Stryker")):
+            text = (ROOT / "profiles/stack" / pid / "PROFILE.md").read_text()
+            row = [line for line in text.splitlines() if line.startswith("| Mutation score, changed files")]
+            self.assertEqual(len(row), 1, pid)
+            self.assertIn(tool, row[0])
+            self.assertIn("| regulated |", row[0])
+            self.assertIn(tool, text.split("## At review", 1)[1], pid)
+        python = (ROOT / "profiles/stack/backend/python-fastapi/PROFILE.md").read_text()
+        self.assertIn("`var/log/`", python)
+        self.assertIn("each git worktree", python)
+        self.assertRegex(python, r"\| Performance targets .*\| standard \|")
+
+    def test_core_and_profiles_name_no_coding_tool(self) -> None:
+        allowed = {"core/agents/builder.md", "core/agents/reviewer.md"}  # they say where each tool keeps skills
+        for base in ("core", "profiles"):
+            for path in (ROOT / base).rglob("*"):
+                rel = path.relative_to(ROOT).as_posix()
+                if path.is_file() and path.suffix in (".md", ".py", ".json") and rel not in allowed:
+                    text = path.read_text(encoding="utf-8").lower()
+                    for word in ("claude", "kilo"):
+                        self.assertNotIn(word, text, f"{rel} names a tool; tool-specific text belongs in scripts/install.py")
+
+    def test_readme_names_every_workflow_tool_and_figure(self) -> None:
+        readme = (ROOT / "README.md").read_text()
+        for skill in ROOT.glob("core/workflows/*/SKILL.md"):
+            self.assertIn(f"`/{skill.parent.name}`", readme, skill.parent.name)
+            self.assertIn(f"{skill.parent.name}/", readme.split("## Layout of this repository", 1)[1], skill.parent.name)
+        for tool in ROOT.glob("core/tools/*.py"):
+            self.assertIn(tool.name, readme)
+        for needle in ("| | Claude Code | Kilo Code |", "## What is enforced, and by what", "## Review a person can do",
+                       "## Learning: retro, tidy, fix", "## Evaluating Lintel itself",
+                       "## Updating a project from an earlier version", "What good practice asks"):
+            self.assertIn(needle, readme)
+        self.assertEqual(len(list(ROOT.glob("design/decisions/00*.md"))) - 1, 18, "one record per design choice, 0001 to 0018")
 
     def test_sqlite_skeleton_can_prove_a_foreign_key(self) -> None:
         text = (ROOT / "profiles/stack/database/sqlite/PROFILE.md").read_text()

@@ -48,16 +48,16 @@ flowchart TB
 
 ## Map
 
-| Path | What lives there | Open first |
-|------|------------------|------------|
-| `frontend/src/features` | one folder per screen group: catalogue, basket, orders | `frontend/src/features/basket` |
-| `frontend/src/api` | typed client generated from the back-end schema | |
-| `backend/app/api` | HTTP routes, request and response schemas | `backend/app/api/orders.py` |
-| `backend/app/services` | one class per use case, and the protocols its adapters satisfy | `backend/app/services/place_order.py` |
-| `backend/app/domain` | `Order`, `Basket`, `Money`; every business rule | `backend/app/domain/order.py` |
-| `backend/app/adapters` | `db`, `payments`, `mail`: one package per outside system | |
-| `backend/migrations` | database migrations, in order | |
-| `docs/` | brief, domain, spec, decisions, plans | `docs/brief.md` |
+| Path | What lives there | Open first | Human reads |
+|------|------------------|------------|-------------|
+| `frontend/src/features` | one folder per screen group: catalogue, basket, orders | `frontend/src/features/basket` | |
+| `frontend/src/api` | typed client generated from the back-end schema | | |
+| `backend/app/api` | HTTP routes, request and response schemas | `backend/app/api/orders.py` | yes |
+| `backend/app/services` | one class per use case, and the protocols its adapters satisfy | `backend/app/services/place_order.py` | |
+| `backend/app/domain` | `Order`, `Basket`, `Money`; every business rule | `backend/app/domain/order.py` | yes |
+| `backend/app/adapters` | `db`, `payments`, `mail`: one package per outside system | | yes |
+| `backend/migrations` | database migrations, in order | | yes |
+| `docs/` | brief, domain, spec, decisions, plans | `docs/brief.md` | |
 
 ## Data
 

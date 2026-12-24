@@ -18,13 +18,16 @@ it.
 - `core/templates/`: files created once in a project; those under
   `on-demand/` go to `.lintel/templates/` for a workflow to copy.
 - `core/tools/`: scripts installed in every project under `.lintel/tools/`,
-  standard library only: `check.py`, `status.py` and `docs_check.py`.
+  standard library only: `check.py`, `status.py`, `docs_check.py`,
+  `test_guard.py` and `stop_check.py`.
 - `profiles/`: stack, rigor, delivery and pattern profiles.
 - `docs/`: guides for people who use the framework, such as
   `creating-a-profile.md`.
 - `design/decisions/`: why the framework itself is the way it is.
 - `scripts/install.py`: installs, adds, removes, updates; translates agents
-  per tool.
+  per tool and writes each tool's enforced settings.
+- `evals/`: a reference task and a runner to compare two versions of
+  Lintel by what agents produce under each.
 
 ## Rules
 
@@ -33,7 +36,8 @@ it.
   Nothing from any real project goes in this repository at all: no brief,
   spec, plan or manifest of a project that uses the framework. A project
   used to try the framework lives in its own repository. A test fails if
-  such a file appears here.
+  such a file appears here. The one exception is the invented reference
+  task under `evals/reference/`, which exists to be built by an agent.
 - In a project, everything the framework owns goes under `.lintel/` or
   in the tool folders, never in the project's `docs/`.
 - A design choice about the framework gets a record in `design/decisions/`.

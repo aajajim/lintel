@@ -82,6 +82,11 @@ Write for an agent that reads the file cold:
   how code is documented and the linter that checks it from `standard`:
   at least the purpose of every module and of every public class and
   function.
+- A stack profile for a language names its mutation tool: a `Mutation
+  score, changed files` row required from `regulated`, and a sentence in
+  `At review` telling the reviewer to run it on the changed files. It
+  also says how the application is started per worktree and where an
+  agent reads its logs.
 - A rule a profile says is enforced automatically is proved at the
   skeleton stage by breaking it once. Say in `At skeleton` which
   violation to try when the obvious one would not exercise the rule.
@@ -112,7 +117,7 @@ Write for an agent that reads the file cold:
 - Files under `tools/` are installed in the project's `.lintel/tools/`
   and stay the framework's: they are replaced on every update and removed
   when the profile is removed. Refer to them by that path in the profile's
-  text. They must be text files. `check.py`, `status.py` and `docs_check.py` are taken by the core.
+  text. They must be text files. `check.py`, `status.py`, `docs_check.py`, `test_guard.py` and `stop_check.py` are taken by the core.
 
 ## What must not go in a profile
 

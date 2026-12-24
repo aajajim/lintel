@@ -14,8 +14,9 @@ production by hand.
 
 ## Steps
 
-1. Confirm the preconditions: the plan is complete, the `review` verdict is
-   ready to merge, and a person has approved the merge. If any is missing,
+1. Confirm the preconditions: the plan is complete, its record in
+   `docs/reviews/` has the verdict ready to merge, and a person has
+   approved the merge. If any is missing,
    stop.
 2. Confirm CI, which runs `check --full`, is green on the merged main
    branch, from a clean checkout. Use that checkout to follow `README.md`

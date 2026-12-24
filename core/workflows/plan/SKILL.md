@@ -25,10 +25,19 @@ Change no code in this workflow. Read and search only.
    documents that concern the area.
 4. Write the plan from the template:
    - the approach in a few sentences, and the alternative that was rejected;
+   - the interfaces: each type, function or method signature, endpoint
+     and module boundary the work adds or changes, written out. This is
+     the design the approver reads; keep it exact and short;
    - the files to create or change;
    - tasks, each small enough to finish and verify in one sitting, each with
      the criteria it covers and the exact command or observation that proves
      it done;
+   - the size: number of tasks, and your estimate of changed lines outside
+     tests and generated files. Over the limit in the standing rules of
+     `.lintel/lifecycle.md` (or the project's own in `AGENTS.md`), split
+     the work into several plans, each ending in something that runs;
+   - the paths marked `Human reads` in `docs/architecture.md` that the
+     work will touch;
    - what is out of scope.
    A task on an entity listed in the spec's `Data patterns` table names
    the pattern and follows its profile.

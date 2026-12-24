@@ -34,7 +34,7 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-FRAMEWORK_VERSION = "0.10.0"
+FRAMEWORK_VERSION = "0.11.0"
 ROOT = Path(__file__).resolve().parent.parent
 CORE = ROOT / "core"
 BUILTIN_PROFILES = ROOT / "profiles"
@@ -54,6 +54,53 @@ AGENT_DIRS = {
     "kilo": Path(".kilo") / "agents",
 }
 ACCESS_LEVELS = ("read", "read-run", "write")
+
+# What each tool is told to enforce itself, whatever the model decides. Written once to the
+# tool's own settings file, which the project may extend; a copy the framework owns goes to
+# .lintel/tool-settings/, and .lintel/tools/check.py reports a rule that has gone missing.
+# Kept small on purpose: every enforced rule misfires sometimes and needs an owner.
+PROTECTED_EDIT = [".lintel/**"]                      # refused: the framework's files
+ASKED_EDIT = [".github/workflows/**", ".gitlab-ci.yml", "bitbucket-pipelines.yml", "Jenkinsfile"]  # CI: a person agrees
+SECRET_READ = [".env", ".env.local", "secrets/**"]   # refused: never read
+STOP_COMMAND = 'python "$CLAUDE_PROJECT_DIR/.lintel/tools/stop_check.py"'
+SETTINGS_FILES = {"claude": Path(".claude") / "settings.json", "kilo": Path("kilo.jsonc")}
+SETTINGS_REFERENCE = FRAMEWORK_DIR / "tool-settings"
+
+
+def tool_settings(tool: str) -> tuple[dict, list[dict]]:
+    """The settings Lintel writes for a tool, and the rules it then expects to find there."""
+    rules: list[dict] = []
+    if tool == "claude":
+        own = "./" + SETTINGS_FILES["claude"].as_posix()
+        deny = [f"Edit(./{p})" for p in PROTECTED_EDIT] + [f"Read(./{p})" for p in SECRET_READ]
+        deny.append("Bash(git commit *--no-verify*)")
+        ask = [f"Edit(./{p})" for p in ASKED_EDIT] + [f"Edit({own})"]
+        hook = [{"hooks": [{"type": "command", "command": STOP_COMMAND, "timeout": 900}]}]
+        settings = {"permissions": {"deny": deny, "ask": ask}, "hooks": {"Stop": hook, "SubagentStop": hook}}
+        rules += [{"at": ["permissions", "deny"], "has": r, "say": f"deny {r}"} for r in deny]
+        rules += [{"at": ["permissions", "ask"], "has": r, "say": f"ask before {r}"} for r in ask]
+        rules += [{"at": ["hooks", event], "mentions": ".lintel/tools/stop_check.py",
+                   "say": f"{event} hook running .lintel/tools/stop_check.py"} for event in ("Stop", "SubagentStop")]
+        return settings, rules
+    if tool == "kilo":
+        edit = {"*": "allow"} | {p: "deny" for p in PROTECTED_EDIT} | {p: "ask" for p in ASKED_EDIT}
+        edit[SETTINGS_FILES["kilo"].as_posix()] = "ask"
+        read = {"*": "allow"} | {p: "deny" for p in SECRET_READ}
+        settings = {"$schema": "https://app.kilo.ai/config.json", "permission": {"edit": edit, "read": read}}
+        for kind, table in (("edit", edit), ("read", read)):
+            rules += [{"at": ["permission", kind, p], "is": v, "say": f"{v} {kind} of {p}"}
+                      for p, v in table.items() if p != "*"]
+        return settings, rules
+    raise InstallError(f"no settings are defined for tool '{tool}'")
+
+
+def settings_text(tool: str) -> str:
+    return json.dumps(tool_settings(tool)[0], indent=2) + "\n"
+
+
+def required_settings(tools: list[str]) -> dict:
+    return {SETTINGS_FILES[t].as_posix(): {"reference": (SETTINGS_REFERENCE / f"{t}.json").as_posix(),
+                                           "rules": tool_settings(t)[1]} for t in tools}
 # Templates in this subfolder are installed under .lintel/templates/, not created in the project.
 ON_DEMAND = "on-demand"
 
@@ -102,7 +149,16 @@ records nothing. Keep `status.html` out of git.
 
 `python .lintel/tools/docs_check.py` checks `README.md` and
 `docs/architecture.md` against the repository: links, paths, and the
-architecture Map. Put it in the project's check command.
+architecture Map. `python .lintel/tools/test_guard.py` fails when a change
+deletes, skips or weakens tests without a row in `docs/test-changes.md`.
+Put both in the project's check command.
+
+`tool-settings/` holds a copy of what Lintel wrote into each coding tool's
+own settings file (`.claude/settings.json`, `kilo.jsonc`): the paths an
+agent may not edit or read, and, where the tool can run one, the command
+that holds an agent back while its uncommitted code fails the check
+(`tools/stop_check.py`). Those settings files are the project's to extend;
+`check.py` reports a rule of Lintel's that is no longer in them.
 """
 
 
@@ -334,6 +390,7 @@ def managed_files(
                     raise InstallError(f"{rel.as_posix()} is provided twice, the second time by {owner}")
                 files[rel] = path.read_text(encoding="utf-8")
     for tool in tools:
+        files[SETTINGS_REFERENCE / f"{tool}.json"] = settings_text(tool)
         for name, (_, folder) in skills.items():
             for path in sorted(folder.rglob("*")):
                 if path.is_file():
@@ -460,6 +517,7 @@ def run(args: argparse.Namespace) -> int:
                 problems.append(f"missing: {rel.as_posix()}")
         for rel in sorted(was_managed - set(files)):
             problems.append(f"no longer part of the framework: {rel.as_posix()}")
+        problems += check_tool.settings_problems(project, required_settings(tools))
         recorded = previous.get("sha256")
         if not isinstance(recorded, dict):
             problems.append(
@@ -524,6 +582,15 @@ def run(args: argparse.Namespace) -> int:
                     shutil.copyfile(src, dst)
                     created.append(rel)
 
+    # The tools' own settings files belong to the project: written when absent, never replaced.
+    for tool in tools:
+        target = project / SETTINGS_FILES[tool]
+        if not target.exists():
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(settings_text(tool), encoding="utf-8", newline="\n")
+            created.append(SETTINGS_FILES[tool])
+    settings_notes = check_tool.settings_problems(project, required_settings(tools))
+
     manifest = {
         "framework_version": FRAMEWORK_VERSION,
         "tools": tools,
@@ -531,6 +598,7 @@ def run(args: argparse.Namespace) -> int:
         "profile_dirs": [str(d) for d in extra],
         "managed": [p.as_posix() for p in now_managed],
         "sha256": {p.as_posix(): file_hash(files[p]) for p in now_managed},
+        "required_settings": required_settings(tools),
     }
     manifest_path.parent.mkdir(parents=True, exist_ok=True)
     manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8", newline="\n")
@@ -546,6 +614,8 @@ def run(args: argparse.Namespace) -> int:
         if profile.kind == "stack" and checks_table_lacks_network_column(text):
             print(f"  note     {profile.id}: its Checks table has no `Needs network` column; "
                   "all its checks are treated as needing none and run in `check`")
+    for note in settings_notes:
+        print(f"  note     {note}")
     for rel in created:
         print(f"  created  {rel.as_posix()}")
     for rel in deleted:

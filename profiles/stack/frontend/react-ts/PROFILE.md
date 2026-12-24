@@ -25,6 +25,13 @@ frontend/
   e2e/
 ```
 
+## Running it
+
+The development server takes its port and the back end's address from the
+environment, so each git worktree runs its own instance. After exercising
+a screen, read the browser console through the end-to-end tool: an error
+there is a finding even when the screen looks right.
+
 ## Checks
 
 | Check                         | Tool                              | Required from | Needs network |
@@ -40,6 +47,7 @@ frontend/
 | Documented exports            | ESLint JSDoc rules: every exported symbol has a description | standard | no |
 | Full JSDoc                    | ESLint JSDoc rules: parameters, return value and thrown errors on every export | regulated | no |
 | Bundle size budget            | size check in CI                  | regulated     | no |
+| Mutation score, changed files | Stryker on the files the change touches, against the threshold set at skeleton | regulated | no |
 
 ## At skeleton
 
@@ -55,4 +63,6 @@ the screen and check its states at phone, tablet and desktop widths.
 ## At review
 
 Check for components recreated instead of reused, values that bypass the
-theme, and data fetched outside the typed client.
+theme, and data fetched outside the typed client. Run Stryker on the
+changed files that hold logic (hooks, state, formatting, validation) and
+report each surviving mutant with its line.

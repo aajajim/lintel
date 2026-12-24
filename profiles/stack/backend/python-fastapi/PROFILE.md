@@ -12,8 +12,15 @@
 - Every module opens with a docstring saying what it is for, and every
   public class and function has one starting with a one-line purpose
   (Google style). A comment gives a reason, never a paraphrase of the code.
-- Settings come from the environment through one `config` module.
-- Structured JSON logs with a request identifier on every line.
+- Settings come from the environment through one `config` module, the
+  port and the data location included, so each git worktree can run its
+  own instance beside the others.
+- Structured JSON logs with a request identifier on every line, written to
+  standard output and, locally, to a file under a git-ignored `var/log/`
+  that an agent can read after exercising the application.
+- An invariant in `docs/domain/invariants.md` that is a property of the
+  data (a total equals the sum of its lines, an operation undone restores
+  the state) gets a Hypothesis test in `domain`.
 - Errors raised by the domain are mapped to HTTP responses in one place.
 
 ## Object model
@@ -76,14 +83,20 @@ backend/
 | Dependency audit         | pip-audit, lock file committed          | standard      | yes |
 | Docstrings               | Ruff docstring rules (Google convention): every module, public class and public function has one | standard | no |
 | Full docstrings          | Ruff docstring rules on private members too, with arguments, return value and errors raised | regulated | no |
+| Performance targets      | timed tests on each endpoint the spec's `Quality` section gives a target for | standard | no |
 | Test coverage floor      | coverage threshold in CI                | regulated     | no |
-| Performance budget       | timed tests on the critical endpoints   | regulated     | no |
+| Mutation score, changed files | mutmut on the files the change touches, against the threshold set at skeleton | regulated | no |
 
 ## At skeleton
 
 Create the structure above, one endpoint through every layer, the error
 mapping, structured logging, and one test per layer. Write the import-linter
 contracts for the layer rules and prove them by breaking one.
+
+Start the application on a port taken from the environment and write its
+logs to `var/log/`; put both commands in `AGENTS.md`. Install mutmut,
+choose the threshold with the user under the regulated profile, and write
+the command that runs it on a list of files.
 
 The one endpoint shows the object model: an entity as a class, a service
 class given its adapter through `wiring.py`, the adapter's protocol, and a
@@ -116,6 +129,9 @@ own adapter.
 Check for logic in routes, framework or database imports inside `domain`,
 adapters called from routes, an outside system's client library imported
 outside its own adapter (another adapter included), and untyped boundaries.
+Run mutmut on the changed files of `domain` and `services` and report each
+surviving mutant with its line. After exercising a changed endpoint, read
+`var/log/` for errors the tests did not assert on.
 Against `Object model`: domain data passed as a dictionary or tuple, a
 service that builds or imports a concrete adapter, an adapter with no
 protocol, a class that only wraps one stateless function, inheritance used

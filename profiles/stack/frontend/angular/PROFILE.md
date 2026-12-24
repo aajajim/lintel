@@ -66,6 +66,13 @@ Dependency direction: `features` may import `shared`, `core` and `api`;
 `shared` imports nothing from `features` or `core`; a feature never imports
 another feature.
 
+## Running it
+
+The development server takes its port and the back end's address from the
+environment, so each git worktree runs its own instance. After exercising
+a screen, read the browser console through the end-to-end tool: an error
+there is a finding even when the screen looks right.
+
 ## Checks
 
 | Check                          | Tool                                   | Required from | Needs network |
@@ -81,6 +88,7 @@ another feature.
 | Documented public members      | ESLint JSDoc rules: every exported symbol has a description | standard | no |
 | Full JSDoc                     | ESLint JSDoc rules: parameters, return value and thrown errors on every export | regulated | no |
 | Bundle budgets                 | `budgets` in `angular.json`, as errors | regulated     | no |
+| Mutation score, changed files | Stryker on the files the change touches, against the threshold set at skeleton | regulated | no |
 
 ## At skeleton
 
@@ -100,4 +108,6 @@ keyboard order, error announcement and that a failed submit keeps the input.
 
 Check for NgModules or structural directives in new code, state held
 outside signals without reason, cross-feature imports, `HttpClient` used in
-components, and form rules written in templates.
+components, and form rules written in templates. Run Stryker on the
+changed files that hold logic (services, signals, validators, pipes) and
+report each surviving mutant with its line.

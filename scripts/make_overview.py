@@ -4,8 +4,8 @@ Run after any change to the lifecycle, the workflows, the agents, the
 profile kinds or the delivery paths:
     python scripts/make_overview.py
 
-Five figures, one idea each: lifecycle.svg, daily-loop.svg,
-staged-release.svg, profiles.svg, status.svg. Never edit the SVG files by
+Six figures, one idea each: lifecycle.svg, daily-loop.svg,
+enforcement.svg, staged-release.svg, profiles.svg, status.svg. Never edit the SVG files by
 hand.
 """
 import pathlib
@@ -86,12 +86,13 @@ def lifecycle():
 
 def daily_loop():
     f = Figure("daily-loop.svg", 222, "Daily loop",
-               "Four steps in a row: plan, run, review, ship. A person approves the plan, approves the merge and triggers production. Below, the amend path for a change of direction: impact analysis, the person chooses an option, documents are updated, a rework plan is written, then run.")
-    bw, bh, bg, bx0, by = 220, 64, 72, 52, 24
+               "Five steps in a row: plan, run, review, retro, ship. A person approves the plan, approves the merge and triggers production. Below, the amend path for a change of direction: impact analysis, the person chooses an option, documents are updated, a rework plan is written, then run.")
+    bw, bh, bg, bx0, by = 184, 64, 54, 34, 24
     loop = [
-        ("plan", "tasks, each with a check", "you approve the plan"),
-        ("run", "fresh agent per task, then check", "stops after two failures"),
-        ("review", "correctness, security, interface", "you approve the merge"),
+        ("plan", "tasks, interfaces, size", "you approve the plan"),
+        ("run", "fresh agent per task, check", "stops after two failures"),
+        ("review", "tests, security, a record", "you approve the merge"),
+        ("retro", "repeated problem, new check", "lessons recorded"),
         ("ship", "full check, scans, pipeline", "you trigger production"),
     ]
     for i, (n, a, g) in enumerate(loop):
@@ -101,7 +102,7 @@ def daily_loop():
         f.text(x + bw / 2, by + 48, a, 12.5, 400, MUTED)
         human = g.startswith("you")
         f.text(x + bw / 2, by + bh + 22, g, 12.5, 600 if human else 400, AMBER if human else MUTED)
-        if i < 3:
+        if i < len(loop) - 1:
             f.arrow(x + bw + 4, by + bh / 2, x + bw + bg - 4, by + bh / 2)
     ay = 140
     f.box(32, ay, 1136, 56, "#FFFFFF", "#8C959F", dash=True)
@@ -209,7 +210,31 @@ def status():
     f.write()
 
 
-FIGURES = (lifecycle, daily_loop, staged_release, profiles, status)
+def enforcement():
+    f = Figure("enforcement.svg", 250, "What is enforced, and by what",
+               "Four layers a change passes, from the nearest to the agent outward: the coding tool's own settings, the check command before each commit, the full check in CI, then review and a person. Under each, what it stops. A rule with no exception is executed by one of the first three; the last judges what no tool can.")
+    layers = [
+        ("tool settings", "inside the agent's loop", ["edits to .lintel/", "reading secret files", "CI config without a yes", "finishing on a failing check*"], False),
+        ("check", "before each commit", ["profile checks", "framework files edited", "docs that drifted", "tests weakened, undeclared"], False),
+        ("check --full", "in CI, before a merge", ["all of check", "dependency audits", "other network checks", "nothing merges without it"], False),
+        ("review", "fresh context, a record", ["criteria traced to tests", "mutants that survive", "security, interface", "size of the change"], False),
+        ("you", "plan, merge, production", ["read the interfaces", "read the record", "read marked paths", "decide"], True),
+    ]
+    bw, bh, bg, bx0, by = 184, 58, 54, 34, 22
+    for i, (name, when, stops, human) in enumerate(layers):
+        x = bx0 + i * (bw + bg)
+        f.box(x, by, bw, bh, "#FFF8E5" if human else "#E6EEFB", AMBER if human else "#3B6FD4")
+        f.text(x + bw / 2, by + 25, name, 15, 600)
+        f.text(x + bw / 2, by + 45, when, 12.5, 400, MUTED)
+        for j, line in enumerate(stops):
+            f.text(x + bw / 2, by + bh + 24 + j * 19, line, 12.5, 400, INK if not human else AMBER)
+        if i < len(layers) - 1:
+            f.arrow(x + bw + 4, by + bh / 2, x + bw + bg - 4, by + bh / 2)
+    f.text(34, 236, "* where the coding tool can run a command when an agent stops", 12, 400, MUTED, "start")
+    f.write()
+
+
+FIGURES = (lifecycle, daily_loop, enforcement, staged_release, profiles, status)
 
 
 def main():

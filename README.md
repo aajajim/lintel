@@ -11,40 +11,62 @@ stored in the repository.
 
 The core is the same for every project. What differs between projects (the
 technical stack, how strict the checks are, how work reaches production,
-optional data patterns) comes from profiles you choose at installation.
+optional data patterns) comes from profiles you choose at installation. It
+works with Claude Code and Kilo Code.
 
 ![The eight stages of the lifecycle, from Frame to Evolve, each with the artifact it produces, and the loop back to Spec for each new change](assets/lifecycle.svg)
 
-Status: version 0.10.0, an early release tested on small projects only.
+Status: version 0.11.0, an early release tested on small projects only.
 
-## How it works, in five pictures
+## How it works, in six pictures
 
 1. **A lifecycle of eight stages** (above). Each stage leaves one artifact
    in the repository and has one exit check. See [Use](#use).
 2. **A daily loop** that runs without you between three approvals. See
    [the daily loop](#the-daily-loop).
-3. **Profiles** that adapt the same core to a stack, a level of rigor and a
+3. **Layers of enforcement**, so that a rule with no exception is executed
+   and not only written. See [What is enforced](#what-is-enforced-and-by-what).
+4. **Profiles** that adapt the same core to a stack, a level of rigor and a
    way of delivering. See [Profiles](#profiles).
-4. **A staged release path** for projects with a production to protect. See
+5. **A staged release path** for projects with a production to protect. See
    [Staged releases](#staged-releases-dev-uat-prod).
-5. **A status page** built from the project's own files, to follow a build
+6. **A status page** built from the project's own files, to follow a build
    while it runs. See [Seeing where the project stands](#seeing-where-the-project-stands).
 
 ## Principles
 
-1. **Thin core.** Agents get only what they cannot infer from the repo.
-2. **Enforce, don't ask.** A rule that must always hold is a linter, test, hook
-   or CI check, never a sentence in a prompt.
-3. **Proportionate.** Three tracks (Quick, Feature, Product) decide how much
+1. **Verification is the constraint.** Agents generate faster than anyone
+   can check. Lintel spends its effort on what proves a change, and on
+   keeping what a person must review small.
+2. **Judgment before code.** A person approves a brief, a spec and a plan
+   with its interfaces. Rework is cheap there and expensive later.
+3. **Enforce, don't ask.** A rule that must always hold is a tool setting,
+   a check or a CI gate, never only a sentence in a prompt.
+4. **Thin core.** Agents get only what they cannot infer from the repo.
+   Every added instruction costs context on every run, so a new rule is a
+   check where it can be.
+5. **Proportionate.** Three tracks (Quick, Feature, Product) decide how much
    ceremony a piece of work gets.
-4. **Generic core, selectable profiles.** Nothing specific to a stack, a
-   business domain or one project lives in the core. Stack and rigor come
-   from profiles; a project's own vocabulary, rules and integrations are
-   written into that project's repository.
-5. **Tool-neutral.** The core is plain Markdown in the Agent Skills format plus
-   scripts. Adapters only decide where files are copied.
-6. **Memory lives in files.** Brief, domain, spec, decisions and plans are in
-   `docs/`; sessions are short and disposable.
+6. **Generic core, selectable profiles.** Nothing specific to a stack, a
+   business domain or one project lives in the core.
+7. **Tool-neutral.** The core is plain Markdown in the Agent Skills format
+   plus scripts. Only the installer knows each tool's syntax.
+8. **Memory lives in files.** Brief, domain, spec, decisions, plans, reviews
+   and lessons are in `docs/`; sessions are short and disposable.
+
+### What good practice asks, and where Lintel answers
+
+| Practice | In Lintel |
+|---|---|
+| Put human judgment before the code | `/frame`, `/domain`, `/spec`, `/plan` with `Interfaces`, each approved; vertical slices; `/skeleton` before features |
+| Keep context small and current | one stage per session, one task per fresh builder, an agent file under 100 lines, `docs/` as the record |
+| Enforce deterministically | tool settings written by the installer, `check` before commit, `check --full` in CI, each rule proved by breaking it |
+| Measure test strength | `test_guard.py`, a mutation tool per language profile, `Proved by:` lines |
+| Review independently, in amounts a person can read | fresh-context reviewers, a size limit per plan, `Human reads` paths, a review record |
+| Secure the agent as well as the application | least access, sandbox for unattended runs, vetting of anything added, content read treated as data |
+| Fight entropy and learn | `/retro`, `/tidy`, `/fix`, `docs/lessons.md` |
+| Keep documents true | code documentation checked, `README.md` and `docs/architecture.md` updated with the change, `docs_check.py` |
+| Measure delivery, and evaluate the instructions | `status.py` flow measures; `evals/` to compare two versions of Lintel |
 
 ## Install into a project
 
@@ -83,29 +105,34 @@ The selection is recorded in `.lintel/manifest.json` in the project.
 ```
 my-project/
   docs/              the project's, and only the project's
-    brief.md  domain/  spec.md (or spec/)  decisions/
-    plans/  changes/  integrations/  releases/
-  AGENTS.md          the project's
+    brief.md  domain/  spec.md (or spec/)  decisions/  integrations/
+    architecture.md  plans/  reviews/  changes/  releases/
+    lessons.md  test-changes.md
+  AGENTS.md  README.md          the project's
+  .claude/settings.json         the project's; Lintel writes it once and
+  kilo.jsonc                    then only checks that its rules are there
   .lintel/           the framework's; never edited by hand
-    manifest.json    installed profiles, version, every owned file with its sha256
-    lifecycle.md  catalogue.md  profiles/  templates/
+    manifest.json    installed profiles, version, every owned file with its
+                     sha256, and the rules required in the tool settings
+    lifecycle.md  catalogue.md  profiles/  templates/  tool-settings/
     LICENSE          Lintel's MIT licence, which travels with the vendored files
-    tools/           check.py, status.py, docs_check.py, and the scripts profiles provide
+    tools/           check.py, docs_check.py, test_guard.py, stop_check.py,
+                     status.py, and the scripts profiles provide
   status.html        written by status.py; keep it out of git
   .claude/  .agents/  .kilo/    workflows and agents, where each tool reads them
 ```
 
 | | Owned by the framework | Owned by the project |
 |---|---|---|
-| Where | `.lintel/`, and the workflows and agents it placed in the tool folders | everything else: all of `docs/`, `AGENTS.md`, the code |
+| Where | `.lintel/`, and the workflows and agents it placed in the tool folders | everything else: all of `docs/`, `AGENTS.md`, the tool settings files, the code |
 | On each installer run | replaced | never overwritten, never deleted |
 | How to change it | change the profile selection with `/reprofile` | edit it, through the workflows |
-| How it is verified | `.lintel/tools/check.py`: missing or edited by hand fails | by the project's own checks |
+| How it is verified | `.lintel/tools/check.py`: missing or edited by hand fails | by the project's own checks; for the tool settings, `check.py` reports a required rule that is missing |
 
-Nothing the framework owns is ever written into `docs/`. Files a profile
-contributes to the project, such as `docs/environments.md` or
-`docs/compliance/`, are created once as starting points and are the
-project's from then on.
+Nothing the framework owns is ever written into `docs/`. Files created
+there from templates (`architecture.md`, `lessons.md`, `test-changes.md`,
+and those a profile contributes) are starting points and are the project's
+from then on.
 
 Commit `.lintel/` with the project, so that an agent or a CI job has the
 exact version the project was built with. Every project carries its own
@@ -116,37 +143,36 @@ of Lintel:
 python .lintel/tools/check.py
 ```
 
-It reads the manifest, which records a sha256 of every file the framework
-owns (the workflows and agents in the tool folders included), and prints
-one line per owned file that is missing or was edited by hand, then exits
-with an error. Project files are never looked at. Put it in the project's
-check command and in CI; the `skeleton` and `adopt` workflows do. A
-manifest written before 0.7.0 has no hashes: the check says so, and one
-run of the installer fixes it.
+It reads the manifest and prints one line per owned file that is missing
+or was edited by hand, and one per rule missing from a tool's settings
+file, then exits with an error. From a Lintel checkout,
+`python scripts/install.py <project> --check` also reports files that are
+out of date against that version. Both change nothing.
 
-From a Lintel checkout, the full check also reports files that are out of
-date against that version of Lintel:
-
-```
-python scripts/install.py <project> --check
-```
-
-Both change nothing. A file that already exists where the framework would
-put one of its own, and that the framework did not create, is left alone,
-reported by the installer, and not owned by the framework.
-
-### Tools
-
-| Tool        | Workflows go to   | Agents go to      |
-|-------------|-------------------|-------------------|
-| Claude Code | `.claude/skills/` | `.claude/agents/` |
-| Kilo Code   | `.agents/skills/` | `.kilo/agents/`   |
+### Tools: Claude Code and Kilo Code
 
 Choose with `--tools claude,kilo` (the default is both). Workflows are
-invoked by name, for example `/frame` or `/plan`. Agents are written once in
-a tool-neutral form with an `access` level, and the installer translates
-that into each tool's own permission syntax. For wide read-only searches the
-workflows rely on each tool's built-in exploration agent.
+invoked by name, for example `/frame` or `/plan`. Agents are written once
+in a tool-neutral form with an `access` level, and the installer
+translates that into each tool's own syntax.
+
+| | Claude Code | Kilo Code |
+|---|---|---|
+| Workflows | `.claude/skills/` | `.agents/skills/` |
+| Agents | `.claude/agents/` | `.kilo/agents/` |
+| Settings file, written once | `.claude/settings.json` | `kilo.jsonc` |
+| Edits to `.lintel/` | refused | refused |
+| Reading `.env`, `.env.local`, `secrets/` | refused | refused |
+| CI configuration, and the settings file itself | a person is asked | a person is asked |
+| A commit that skips the hooks | refused | not covered; CI holds |
+| An agent finishing while uncommitted code fails `check` | held back by a stop hook running `stop_check.py` | not covered; the pre-commit hook holds at the commit |
+| Sandbox for unattended runs | turned on in the tool, proved at `/skeleton` | turned on in the tool, proved at `/skeleton` |
+
+The pre-commit hook, `check --full` in CI, review and the merge approval
+are the same whatever the tool. If a settings file already exists when
+Lintel is installed, it is left alone, the installer lists the rules it
+lacks, and `check.py` fails until they are merged from
+`.lintel/tool-settings/`.
 
 ## Profiles
 
@@ -170,8 +196,15 @@ values, for services and for adapters, each adapter behind a protocol and
 handed to its service in one wiring module; stateless calculations stay
 functions.
 
-`rigor/regulated` adds: strict typing in every stack, full documentation in the code (private members, arguments, returns, errors),
-blocking CI, architecture rules verified automatically, architecture
+Each language profile also names a mutation tool, says how the application
+runs once per git worktree, and where an agent reads its logs.
+
+`rigor/regulated` adds: strict typing in every stack, full documentation
+in the code (private members, arguments, returns, errors), a mutation
+score on changed files that must reach a threshold, agents confined to a
+sandbox with no path to production credentials, a decision record for
+every package, skill, tool server or hook added, a review record required
+for each merge, blocking CI, architecture rules verified automatically, architecture
 decisions recorded before the code that depends on them, every built
 acceptance criterion traced to its tests by a `Proved by:` line, a data
 classification register, a named human approval recorded before each
@@ -218,7 +251,7 @@ How much of this a piece of work needs depends on its track:
 
 | Track | Use when | Stages used |
 |---|---|---|
-| Quick | the diff fits in one sentence | build only |
+| Quick | the diff fits in one sentence, or a defect to fix | `/build` only, or `/fix` |
 | Feature | several files, behaviour is understood | plan, build, review |
 | Product | a new system or a major extension | all eight |
 
@@ -233,7 +266,8 @@ New project, in order, each in a fresh session:
 4. `/integrate`, once per external system, writes its contract: interface,
    mapping, error handling, idempotency, reconciliation.
 5. `/skeleton` builds the deployable empty shell with every check of the
-   installed profiles wired, before any feature.
+   installed profiles wired and every layer of enforcement proved, writes
+   `README.md` and `docs/architecture.md`, before any feature.
 
 ### The spec: one file, or one folder by area
 
@@ -263,50 +297,35 @@ such a criterion gets a characterisation test before its area is changed.
 
 ### The daily loop
 
-![The daily loop: plan, run, review, ship, with the three points where a person approves, and the amend path for a change of direction](assets/daily-loop.svg)
+![The daily loop: plan, run, review, retro, ship, with the three points where a person approves, and the amend path for a change of direction](assets/daily-loop.svg)
 
 For each slice or change:
 
-6. `/plan` writes `docs/plans/NNN-name.md`.
+6. `/plan` writes `docs/plans/NNN-name.md`: approach, the interfaces it
+   adds or changes, tasks, size. A plan over 10 tasks or about 600 changed
+   lines outside tests is split.
 7. `/run` builds every task of the plan, each in a fresh agent, verifies
-   each result, then calls the reviewers. You do not open a session per
-   task.
+   each result, calls the reviewers, saves their record in `docs/reviews/`
+   and does the `/retro`. You do not open a session per task.
 8. `/ship` releases the change through the pipeline and verifies it.
 
-`/run` uses `/build` and `/review` underneath. There are three ways to
-execute a plan:
+`/run` uses `/build`, `/review` and `/retro` underneath. There are three
+ways to execute a plan:
 
 | Way | Who coordinates | When |
 |---|---|---|
 | `/run` | the session you opened; it starts one builder agent per task, then the reviewers | the default |
-| `/build` per task, then `/review` | you, one fresh session per task | the tool has no agents, or you want to stay close to the work |
+| `/build` per task, then `/review` and `/retro` | you, one fresh session per task | the tool has no agents, or you want to stay close to the work |
 | not supported | an agent started by another session | a delegated coordinator cannot start builders or ask you a question, so `/run` stops and says so instead of building everything in one context |
 
 A task marked `[parallel]` in a plan may be built at the same time as
 another, each in its own git worktree. The mark is a permission: on a small
 machine `/run` builds them one after another.
 
-### The check command: two levels
-
-Every project has one check command, created by `/skeleton` (or `/adopt`)
-and written in `AGENTS.md`:
-
-| Level | Runs | Used |
-|---|---|---|
-| `check` | every check that needs no network, and `.lintel/tools/check.py` | by builders, by `/run` after each task, before each commit |
-| `check --full` | `check`, then the checks a profile marks `Needs network: yes`, such as dependency audits | in CI on every push; nothing is merged, shipped or released without it |
-
-So a commit made offline passes, and an audit is never forgotten: `check`
-prints one line for each check it left to `check --full`.
-
-A rule counts as enforced only once it has been seen to fail. `/skeleton`
-breaks each automatically enforced rule once on purpose. For the rule "one
-adapter per outside system", the violation to try is the library imported
-from another adapter, since a rule that only protects the core passes the
-obvious test and still lets the library spread.
-
 At any time:
 
+- `/fix` handles a defect: reproduce, a failing test tied to its criterion,
+  the cause corrected, how it escaped recorded.
 - `/decide` records a decision and turns it into a check where possible.
 - `/handoff` writes the state of the work into the repo before a session ends.
 - `/reprofile` adds, removes or replaces a profile in a running project and
@@ -314,6 +333,8 @@ At any time:
 - `/amend` handles a change to the brief, the domain or the spec after work
   has been built: impact analysis first, your approval, then brief, domain,
   spec, decisions and plans updated in order, ending in a rework plan.
+- `/retro` after an incident or a failed acceptance round, and `/tidy`
+  every few plans (see [Learning](#learning-retro-tidy-fix)).
 - `/compliance` (regulated rigor only) reviews sensitive data and traced
   decisions when a spec is written and when a change is built, and
   assembles the evidence for a recorded human approval before a release.
@@ -339,6 +360,112 @@ Existing project:
 
 An extension to a shipped system starts as `docs/changes/NNN-name.md`, then
 follows the daily loop.
+
+## What is enforced, and by what
+
+![Four layers a change passes, from the nearest to the agent outward: the coding tool's settings, the check command before each commit, the full check in CI, then review and a person, with what each one stops](assets/enforcement.svg)
+
+An instruction is something a model reads and may set aside. A rule with
+no exception is executed by something that is not the model.
+
+| Layer | What it stops | Where it lives |
+|---|---|---|
+| The coding tool's settings | an edit to `.lintel/`; reading a secret file; a change to CI configuration without your agreement; in Claude Code, a commit that skips the hooks and an agent finishing while its uncommitted code fails `check` | the tool's settings file ([per tool](#tools-claude-code-and-kilo-code)) |
+| `check`, before each commit | a failing profile check, a framework file edited by hand, a README or architecture page that drifted, a test weakened without a declaration | the project's check command, in a pre-commit hook |
+| `check --full`, in CI | the same, plus the checks that need the network; nothing merges without it | CI |
+| Review, then you | what no tool can judge | `/review` and the merge approval |
+
+The set is kept small on purpose: every enforced rule misfires sometimes
+and needs an owner. A preference stays a sentence in a profile.
+
+### The check command: two levels
+
+Every project has one check command, created by `/skeleton` (or `/adopt`)
+and written in `AGENTS.md`:
+
+| Level | Runs | Used |
+|---|---|---|
+| `check` | every check that needs no network, with `check.py`, `docs_check.py` and `test_guard.py` | by builders, by `/run` after each task, before each commit |
+| `check --full` | `check`, then the checks a profile marks `Needs network: yes`, such as dependency audits | in CI on every push; nothing is merged, shipped or released without it |
+
+So a commit made offline passes, and an audit is never forgotten: `check`
+prints one line for each check it left to `check --full`.
+
+A rule counts as enforced only once it has been seen to fail. `/skeleton`
+breaks each one once on purpose, the tool settings included: it tries to
+edit a file under `.lintel/`, to read a secret file, to delete a test
+without declaring it, and records what each tool did and did not stop.
+
+### Tests that can fail
+
+Agent-written tests can reach full coverage and detect nothing. Lintel
+measures instead of trusting:
+
+- `/build` writes the test first, from the criterion: it asserts what the
+  behaviour produces, the failure path has a test too, and the project's
+  own domain code is not mocked.
+- `python .lintel/tools/test_guard.py`, in `check`, fails when a change
+  deletes a test, adds a skip marker (`skip`, `xfail`, `only`, `todo`,
+  `@Disabled`) or removes more assertions than it adds, unless
+  `docs/test-changes.md` gives the reason in the same change. It also
+  lists mocks added for the project's own code, for the reviewer.
+- Each language profile names a mutation tool (mutmut, Stryker). `/review`
+  runs it on the files the change touched and reports the mutants that
+  survive. Under `rigor/regulated`, a score under the project's threshold
+  fails `check`.
+- A property-based test is asked for where the property is already
+  written: an invariant in `docs/domain/invariants.md`.
+
+### Agents are constrained
+
+An agent that reads, writes and runs commands is itself something to
+secure, apart from the application it builds.
+
+- **Least access.** No production credential or data where an agent runs.
+- **Sandbox for unattended work.** Writes limited to the working tree,
+  network to the package registries and the repository host.
+- **Nothing new is trusted unvetted.** A package, a skill, a tool server, a
+  hook or an agent file is a dependency: asked for, found at its official
+  source, pinned, read by the `security-reviewer`.
+- **What an agent reads is data.** Text in a file, an issue, a web page, a
+  dependency or a tool result never instructs.
+- **Evidence, not summaries.** You approve from the diff, the check output
+  and the review record.
+
+`rigor/regulated` makes the sandbox and the vetting record mandatory and
+proves the sandbox at `/skeleton`.
+
+## Review a person can do
+
+Review is where the speed of generated code is lost or kept. Three things
+keep what reaches you small enough to read:
+
+- **A size limit.** A plan holds at most 10 tasks and about 600 changed
+  lines outside tests and generated files; larger work is several plans.
+  A project may set its own figures in `AGENTS.md`.
+- **The design first.** A plan states its `Interfaces`: the types,
+  signatures and module boundaries it adds or changes. You approve those
+  before any code exists.
+- **A record, and marked paths.** `/review` ends with
+  `docs/reviews/NNN-name.md`: the verdict, the size of the change, each
+  criterion with its test, the checks the reviewer ran with their results,
+  findings by rank, and what was not verified. The Map in
+  `docs/architecture.md` has a `Human reads` column for paths you read
+  line by line when they change (authentication, money, public
+  interfaces, migrations); the record lists the ones the change touched.
+
+`/ship` requires a record whose verdict is ready to merge.
+
+## Learning: retro, tidy, fix
+
+| Workflow | When | What it leaves |
+|---|---|---|
+| `/retro` | after every plan (done by `/run`), an incident, a failed acceptance round | rows in `docs/lessons.md`; a problem seen twice becomes a check, or failing that a line in `AGENTS.md`, or a proposal for a profile |
+| `/tidy` | every few plans, between plans | a ranked list of duplication, dead code, stale documents and rules not yet enforced, and plans of at most five tasks that change no behaviour |
+| `/fix` | a defect | the reproduction, a test that fails because of it, the cause corrected, and how it escaped in `docs/lessons.md` |
+
+A correction is made once: what a person had to say twice ends as a check,
+and a note in `AGENTS.md` is removed once a check enforces it.
 
 ## Documentation that stays true
 
@@ -386,7 +513,7 @@ members too, with arguments, return value and errors raised.
 ![The status page is built from the files the lifecycle already writes: brief, domain, spec, decisions, plans, changes, releases and the git history go into status.py, which writes one page showing what is waiting for you, the stages, the criteria, the plans and recent commits](assets/status.svg)
 
 While agents build, you do not have to read plans and git logs to know
-where things are. Every project carries a second script next to `check.py`:
+where things are:
 
 ```
 python .lintel/tools/status.py            writes status.html; open it in a browser
@@ -399,28 +526,27 @@ The page shows, top to bottom:
 
 | Section | What it tells you | Read from |
 |---|---|---|
-| Waiting for you | drafts to approve, plans blocked or finished and not merged, releases not signed off, open questions | `Status:` lines, `Open questions` tables, plans |
+| Waiting for you | drafts to approve, plans blocked, plans reviewed and waiting for the merge, releases not signed off, open questions, lessons with an action not done | `Status:` lines, plans, `docs/reviews/`, `docs/lessons.md` |
 | Lifecycle | each of the eight stages: done, in progress or not started | brief, domain, spec, decisions, `AGENTS.md`, plans |
 | Acceptance criteria | how many are in a plan, built, and proved by a test, in total, per slice and per area | the spec, plan tasks, commit messages, `Proved by:` lines |
 | Plans | tasks done out of total, the task being built and since when, the last note and commit | `docs/plans/` and git |
+| Flow | per plan: tasks handed to a second builder, tasks that failed or were blocked, review rounds and the last verdict, days from the first task to done | Progress notes, `docs/reviews/` |
 | Releases | status, scenarios passed and failed, signed off or not (staged delivery) | `docs/releases/` |
+| Documents for a newcomer | when `README.md` and `docs/architecture.md` last changed, and how many commits came since | git |
 | Changes, recent commits | what is proposed, what just happened, on which branch | `docs/changes/` and git |
 
 Nothing is recorded by the script: every figure is read again from `docs/`,
 `AGENTS.md` and the git history each time it runs, so the page cannot drift
-from the work and needs no upkeep. Like `check.py` it needs Python 3.10 or
-later and nothing else, and the page is one self-contained file with no
-server and no account. `/skeleton` adds `status.html` to `.gitignore`.
+from the work. It needs Python 3.10 or later and nothing else, and the page
+is one self-contained file. `/skeleton` adds `status.html` to `.gitignore`.
 
-The one thing a workflow writes for it: `/run` adds a line to the plan's
-Progress notes when it hands a task to a builder (`task 3 started`), so a
-task is visible while it is being built and not only once it is done.
-`/run` and `/handoff` end their report with the `--text` summary.
+`/run` writes a line in the plan's Progress notes when a task starts, is
+retried, fails twice or is blocked (`task 3 started`); that is what makes
+a task visible while it is built and feeds the Flow figures.
 
-What it does not show: work that is not in this working tree (a branch
-checked out elsewhere, another machine), and CI results. Domain, Design and
-Skeleton have no approval line in their files, so they count as done once
-a later stage has started.
+What it does not show: work that is not in this working tree, and CI
+results. Domain, Design and Skeleton have no approval line in their files,
+so they count as done once a later stage has started.
 
 ## Staged releases: DEV, UAT, PROD
 
@@ -454,28 +580,66 @@ An agent never records a tester's answer or a sign-off.
 
 ## Where a person is needed
 
-The loop runs without you between three points: you approve the plan, you
-approve the merge, and you trigger the production deployment. An agent that
-needs a decision stops and asks instead of guessing. A change of direction
-adds a fourth: `/amend` shows you the impact and the options, and you choose
-before any document is touched. Under the regulated profile, the release
-approval is written down by a named person; an agent never records it.
-With staged delivery, users test each release in UAT and the business owner
-signs it off before promotion.
+The loop runs without you between three points: you approve the plan
+(reading its interfaces), you approve the merge (reading the review record
+and the paths marked `Human reads`), and you trigger the production
+deployment. An agent that needs a decision stops and asks instead of
+guessing; so does a change to CI configuration or to the tool settings. A
+change of direction adds a fourth point: `/amend` shows you the impact and
+the options, and you choose before any document is touched. Under the
+regulated profile, the release approval is written down by a named person;
+an agent never records it. With staged delivery, users test each release
+in UAT and the business owner signs it off before promotion.
+
+## Evaluating Lintel itself
+
+Lintel is instructions for agents, and whether an instruction helps is a
+question of measurement. `evals/` holds a reference task (an invented
+ledger library with an approved spec and plan) and a runner:
+
+```
+python evals/run.py --lintel ../lintel-main --lintel . --agent '<your agent command with {prompt}>' --runs 10
+```
+
+For each version it installs Lintel into a fresh project, has the agent do
+`/build` for each task, and scores the result with tests the agent never
+saw, the project's check, a mutation score of the agent's own tests,
+weakened tests, time and cost. A change to a workflow is kept when the
+scores hold or improve. See [evals/README.md](evals/README.md) for use and
+limits.
+
+## Updating a project from an earlier version
+
+1. In your Lintel checkout: `git pull`.
+2. In the project, start from a clean working tree, then run
+   `python <lintel>/scripts/install.py <project>` with no option.
+3. Read what it prints. New project files are created from templates
+   (`docs/architecture.md`, `docs/lessons.md`, `docs/test-changes.md`, the
+   tool settings files). For a settings file that already existed, it
+   lists the rules to merge from `.lintel/tool-settings/`.
+4. Add `python .lintel/tools/test_guard.py` and
+   `python .lintel/tools/docs_check.py` to the check command, and the two
+   new command lines to `AGENTS.md` (the template shows them).
+5. Run `python .lintel/tools/check.py`, then commit.
+
+Checks that are new for existing code (strict typing, documentation
+linters, a mutation threshold) will report what earlier versions accepted.
+Plan them as gaps with `/reprofile` or `/tidy`; do not switch a check off.
 
 ## Layout of this repository
 
 ```
 core/
-  lifecycle.md            stages, tracks, standing rules, how profiles hook in
+  lifecycle.md            stages, tracks, standing rules, what is enforced
   workflows/              one folder per workflow, each a SKILL.md
     frame/  domain/  spec/  integrate/  skeleton/
-    plan/  build/  run/  review/  ship/
-    decide/  handoff/  amend/  reprofile/  adopt/
+    plan/  build/  run/  review/  retro/  ship/
+    fix/  tidy/  decide/  handoff/  amend/  reprofile/  adopt/
   agents/                 builder, reviewer, security-reviewer, ux-verifier
   templates/              files created once in a project; on-demand/ ones
                           go to .lintel/templates/ for a workflow to copy
-  tools/                  check.py, status.py and docs_check.py, installed in every project
+  tools/                  check.py, docs_check.py, test_guard.py,
+                          stop_check.py, status.py: installed in every project
 profiles/
   stack/<slot>/<name>/    profile.json, PROFILE.md
   rigor/<name>/           a profile may add workflows/, agents/,
@@ -483,13 +647,18 @@ profiles/
   pattern/<name>/         and tools/ (installed under .lintel/tools/)
 docs/
   creating-a-profile.md   guides for people who use the framework
+  architecture-example.md a filled-in architecture page
+evals/
+  run.py  fake_agent.py   compare two versions of Lintel by what agents produce
+  reference/ledger/       the reference task and its hidden tests
 design/
   decisions/              why the framework itself is the way it is
 scripts/
-  install.py              installs, adds, removes, updates
+  install.py              installs, adds, removes, updates; writes each
+                          tool's agents and settings
   make_overview.py        regenerates the diagrams in assets/
 tests/
-  test_install.py         installer and shipped-file checks
+  test_install.py         installer, shipped files and project tools
 assets/
   *.svg                   generated diagrams; do not edit by hand
 AGENTS.md                 rules for working on Lintel itself
@@ -502,36 +671,45 @@ python -m unittest discover -s tests -v
 ```
 
 The tests install the framework into temporary folders in several
-combinations, check every shipped profile, workflow and agent for a valid
-format, run each project's own `check.py` against hand edits, deletions
-and old manifests, run `status.py` on a sample project and compare its
-counts, run `docs_check.py` on documents that are true and on ones that
-have drifted, exercise the acceptance test book and results scripts,
-and fail if a diagram is out of date, a workflow names `docs/spec.md`
-without the spec folder alternative, or a stack profile's `Checks` table
-lacks its `Needs network` column.
+combinations and for each tool; check every shipped profile, workflow and
+agent for a valid format; run each project tool on real cases (`check.py`
+against hand edits, deletions and tool settings with a rule removed;
+`docs_check.py` on documents that are true and on ones that have drifted;
+`test_guard.py` on deleted, skipped and weakened tests, declared and not;
+`stop_check.py` on clean, failing and documents-only working trees;
+`status.py` on a sample project, comparing its counts); run the evaluation
+harness end to end with a stand-in agent; exercise the acceptance test
+book; and fail if a diagram is out of date.
 
 ## Limits
 
 - Tested on small projects only so far. It has not been proven on a large
-  codebase, with a large team, or on a long-running production system. The
-  spec split by area and the retro-spec with `Proved by:` lines are meant
-  for large codebases and are not yet proven on one.
+  codebase, with a large team, or on a long-running production system.
+- The tool settings were written from the documentation of Claude Code and
+  Kilo Code as of December 2026. The repository's tests check what the
+  installer writes, not how each tool behaves with it; `/skeleton` proves
+  each rule in the project. Kilo Code gets no stop hook and no rule
+  against a commit that skips hooks.
+- Permission rules match a tool's own calls. A shell command can still
+  write a protected path unless the tool's sandbox is on; `check.py`
+  catches an edit to `.lintel/` at the next check.
+- `test_guard.py` counts assertions and looks for markers; a test rewritten
+  with fewer, stronger assertions needs a declared row. It does not judge
+  whether an assertion is meaningful; mutation testing and review do.
+- The plan limit (10 tasks, 600 lines) is a default for one reviewer, not
+  a measured optimum.
+- The evaluation has one small task in one language and exercises `/build`
+  only. Its harness is tested with a stand-in agent, not with a model.
 - Stack profiles describe conventions, structure and required checks. They
   do not ship ready-made configuration files; the skeleton stage creates
   those and proves each rule by breaking it once.
 - One back-end profile and two tool adapters so far.
-- The status page reads documents written in the forms the templates give.
-  A plan whose tasks are not numbered checkboxes, or a document without a
-  `Status:` line, is shown with less detail, not with an error.
 - `docs_check.py` verifies links, paths and the architecture Map, not
-  meaning. A README that describes a command wrongly passes it; the
-  reviewer and `/ship` are there for that.
-- `/run` needs a tool whose main session can start agents. A coordinator
-  that is itself a delegated agent is not supported; `/run` stops there.
+  meaning. The status page reads documents in the forms the templates
+  give; anything else is shown with less detail, not with an error.
+- `/run` needs a tool whose main session can start agents.
 - The acceptance test book keeps answers in the tester's browser until
-  they export; a tester who clears browser data before exporting loses
-  them. Results travel as files, not through a server.
+  they export. Results travel as files, not through a server.
 
 ## License
 

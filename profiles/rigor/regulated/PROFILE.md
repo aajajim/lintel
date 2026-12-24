@@ -24,6 +24,22 @@ stack profile marks `regulated` is mandatory, and the rules below hold.
   record in `docs/decisions/` before the code that depends on it merges.
 - **Criteria traced to tests.** Every acceptance criterion that has been
   built carries a `Proved by:` line naming the tests that prove it.
+- **Tests proved by mutation.** The mutation score on the files a change
+  touches must reach the threshold chosen at the skeleton and recorded in
+  a decision; below it, `check` fails. Every row in
+  `docs/test-changes.md` is read by the reviewer.
+- **Agents confined.** Unattended agent runs use the coding tool's
+  sandbox, with writes limited to the working tree and the network to the
+  package registries and the repository host. No production credential or
+  production data is reachable from where an agent runs. A tool without a
+  sandbox is run in a container or a virtual machine that gives the same
+  limits.
+- **Nothing added unvetted.** Each new package, skill, tool server, hook or
+  agent file has a decision record naming its source and version, and is
+  read by the `security-reviewer`, before it is used.
+- **Reviews on record.** A merge is approved only with a review record in
+  `docs/reviews/` whose verdict is ready to merge, and the person
+  approving reads every file under a `Human reads` path.
 - **Sensitive data known.** Every entity and field is classified in
   `docs/compliance/data-classification.md`.
 - **Human approval before production.** A named person approves each
@@ -56,6 +72,9 @@ stack profile marks `regulated` is mandatory, and the rules below hold.
 | Dependencies                   | audit in CI; lock files; new ones approved   |
 | Architecture rules             | boundary checks of each stack profile        |
 | Performance budgets            | timed tests and size budgets                 |
+| Mutation score, changed files  | each stack profile's mutation tool           |
+| Test changes declared          | `.lintel/tools/test_guard.py`              |
+| Tool settings in place         | `.lintel/tools/check.py`                   |
 | Commit trailers                | `.lintel/tools/check_commit_trailers.py`   |
 | Release approval present       | pipeline step reading the approvals file     |
 
@@ -85,7 +104,17 @@ No sensitive data in logs, fixtures, tests or error messages.
 
 Always call `security-reviewer`. Run the `compliance` workflow in its build
 mode. A missing decision record or classification is a blocking finding,
-and so is a criterion of the change without a `Proved by:` line.
+and so are a criterion of the change without a `Proved by:` line, a
+mutation score under the threshold, a row in `docs/test-changes.md` whose
+reason does not hold, and a package, skill, tool server or hook added
+without its decision record.
+
+## At skeleton
+
+Turn on the sandbox of each coding tool in use and show that it refuses a
+write outside the working tree and a request to a host that is not
+allowed. Record, in a decision, the mutation threshold, the allowed hosts,
+and how agents are kept away from production credentials.
 
 ## At ship
 
@@ -111,3 +140,5 @@ For a project that started under the standard profile:
 - Write decision records for the architecture choices already made, marked
   as recorded after the fact.
 - Protect the main branch.
+- Turn on the sandbox for unattended agent runs, and measure the mutation
+  score of the existing code before choosing the threshold.

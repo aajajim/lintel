@@ -8,7 +8,7 @@ Usage, from anywhere:
 
 The project defaults to the folder that contains `.lintel/`. Nothing is
 recorded here: every figure is read from `docs/` (brief, domain, spec,
-decisions, plans, changes, releases), from `AGENTS.md`, `README.md` and the
+decisions, plans, reviews, lessons, changes, releases), from `AGENTS.md`, `README.md` and the
 git history, each time the script runs. It writes one file, `status.html`, which
 is self-contained and should be ignored by git, and never changes any other.
 
@@ -220,6 +220,15 @@ def read_plans(docs: Path, commits: list[dict], now: datetime) -> list[dict]:
                 current = entry
             elif event[0] in ("blocked", "failed"):
                 blocked = {**entry, "event": event[0]}
+        events = re.findall(r"(?mi)^\W*(\d{4}-\d{2}-\d{2})(?:[ T]\d{2}:\d{2})?\W+task \d+ (started|retried|failed|blocked)\b", progress)
+        started = sorted(day for day, event in events if event.lower() == "started")
+        finished = re.search(r"done on (\d{4}-\d{2}-\d{2})", status_of(text))
+        days = None
+        if started and finished:
+            try:
+                days = (datetime.fromisoformat(finished.group(1)) - datetime.fromisoformat(started[0])).days
+            except ValueError:
+                days = None
         notes = [re.sub(r"^[-*]\s*", "", line.strip()) for line in progress.splitlines()
                  if line.strip() and not line.startswith("Dated notes:")]
         status = status_of(text)
@@ -231,11 +240,40 @@ def read_plans(docs: Path, commits: list[dict], now: datetime) -> list[dict]:
             "current": current, "blocked": blocked,
             "next": {"n": todo[0]["n"], "text": todo[0]["text"]} if todo else None,
             "note": notes[-1][:240] if notes else "",
+            "retried": sum(1 for _, e in events if e.lower() == "retried"),
+            "stopped": sum(1 for _, e in events if e.lower() in ("failed", "blocked")),
+            "days": days,
             "last_commit": {k: mine[0][k] for k in ("hash", "ago", "subject")} if mine else None,
             "built_ids": sorted({i for t in tasks if t["done"] for i in t["ids"]}),
             "planned_ids": sorted({i for t in tasks for i in t["ids"]}),
         })
     return plans
+
+
+def read_reviews(docs: Path) -> dict[str, dict]:
+    """Per plan number: how many review records it has, and the verdict of the latest."""
+    reviews: dict[str, dict] = {}
+    for path in sorted((docs / "reviews").glob("*.md")):
+        number = re.match(r"\d+", path.stem)
+        if not number or int(number.group()) == 0:
+            continue
+        verdict = re.search(r"(?mi)^Verdict:[ \t]*(.+?)[ \t]*$", read(path))
+        round_ = re.search(r"-round-(\d+)$", path.stem)
+        order = int(round_.group(1)) if round_ else 1
+        entry = reviews.setdefault(str(int(number.group())), {"rounds": 0, "verdict": "", "latest": 0})
+        entry["rounds"] += 1
+        if order >= entry["latest"]:
+            entry["latest"] = order
+            entry["verdict"] = verdict.group(1) if verdict and "|" not in verdict.group(1) else ""
+    return reviews
+
+
+def read_lessons(docs: Path) -> dict:
+    """How many lessons are recorded, and how many have an action that is not done."""
+    rows = table_rows(read(docs / "lessons.md"))
+    open_actions = [r for r in rows if len(r) >= 6 and r[4].lower() not in ("", "-", "none yet")
+                    and not r[5].lower().startswith("yes")]
+    return {"total": len(rows), "open": len(open_actions), "open_items": [r[2][:120] for r in open_actions[:5]]}
 
 
 def read_numbered(folder: Path, kind: str) -> list[dict]:
@@ -333,6 +371,11 @@ def collect(project: Path, now: datetime | None = None) -> dict:
     plans = read_plans(docs, commits, now)
     changes = read_numbered(docs / "changes", "changes")
     releases = read_releases(docs)
+    reviews = read_reviews(docs)
+    lessons = read_lessons(docs)
+    for plan in plans:
+        review = reviews.get(str(int(plan["id"])), {"rounds": 0, "verdict": ""})
+        plan["review_rounds"], plan["verdict"] = review["rounds"], review["verdict"]
 
     in_commits = cited("\n".join(c["subject"] + "\n" + c["body"] for c in commits))
     built = {i for p in plans for i in p["built_ids"]} | in_commits
@@ -365,7 +408,12 @@ def collect(project: Path, now: datetime | None = None) -> dict:
         elif status.startswith("needs replanning"):
             waiting.append(f"{label}: needs replanning after a change")
         elif plan["total"] and plan["done"] == plan["total"] and not status.startswith("done"):
-            waiting.append(f"{label}: every task is done; review, merge or ship is pending")
+            if not plan["review_rounds"]:
+                waiting.append(f"{label}: every task is done; no review record in docs/reviews/ yet")
+            elif plan["verdict"].lower().startswith("not ready"):
+                waiting.append(f"{label}: reviewed, not ready; blocking findings remain")
+            else:
+                waiting.append(f"{label}: reviewed, {plan['verdict'] or 'no verdict'}; read the record, then approve the merge")
     for change in changes:
         if change["status"].lower().startswith("draft"):
             waiting.append(f"Change {change['id']} ({change['name']}): draft, waiting for your decision")
@@ -378,6 +426,8 @@ def collect(project: Path, now: datetime | None = None) -> dict:
     questions += sum(open_questions(read(p)) for p in spec_files)
     if questions:
         waiting.append(f"{questions} open question(s) in the brief, the spec or the changes")
+    if lessons["open"]:
+        waiting.append(f"{lessons['open']} lesson(s) with an action not done (docs/lessons.md)")
 
     return {
         "project": title_of(brief, project.name),
@@ -394,6 +444,10 @@ def collect(project: Path, now: datetime | None = None) -> dict:
         "plans": [{k: v for k, v in p.items() if k not in ("built_ids", "planned_ids")} for p in plans],
         "changes": [{k: c[k] for k in ("id", "name", "status", "kind")} for c in changes],
         "documents": read_documents(project, now),
+        "lessons": lessons,
+        "flow": {"retried": sum(p["retried"] for p in plans), "stopped": sum(p["stopped"] for p in plans),
+                 "review_rounds": sum(p["review_rounds"] for p in plans),
+                 "second_reviews": sum(1 for p in plans if p["review_rounds"] > 1)},
         "releases": releases,
         "waiting": waiting,
     }
@@ -415,6 +469,11 @@ def as_text(data: dict) -> str:
         elif plan["next"] and not plan["status"].lower().startswith(("draft", "done")):
             line += f"; next is task {plan['next']['n']}"
         lines.append(line)
+    flow = data["flow"]
+    if data["plans"]:
+        lines.append(f"Flow: {flow['retried']} task(s) retried, {flow['stopped']} failed or blocked, "
+                     f"{flow['second_reviews']} plan(s) reviewed more than once; "
+                     f"{data['lessons']['total']} lesson(s), {data['lessons']['open']} with an action open")
     for release in data["releases"]:
         line = f"Release {release['version']}: {release['status']}"
         if release["scenarios"]:
@@ -548,6 +607,20 @@ def as_html(data: dict, refresh: int = 0) -> str:
             out.append(f'<div class="muted">Last note: {e(plan["note"])}</div>')
         out.append("</div>")
     out.append("</section>")
+
+    if data["plans"]:
+        out.append('<section><h2>Flow</h2><div class="scroll"><table><tr><th>Plan</th><th class="num">Retried</th>'
+                   '<th class="num">Stopped</th><th class="num">Reviews</th><th>Last verdict</th>'
+                   '<th class="num">Days</th></tr>')
+        for plan in data["plans"]:
+            days = "" if plan["days"] is None else plan["days"]
+            out.append(f'<tr><td>{e(plan["id"])} {e(plan["name"])}</td><td class="num">{plan["retried"]}</td>'
+                       f'<td class="num">{plan["stopped"]}</td><td class="num">{plan["review_rounds"]}</td>'
+                       f'<td>{e(plan["verdict"])}</td><td class="num">{days}</td></tr>')
+        lessons = data["lessons"]
+        out.append('</table></div><p class="muted">Retried: tasks handed to a second builder. Stopped: tasks that '
+                   'failed twice or were blocked. Days: from the first task started to the plan marked done. '
+                   f'Lessons recorded: {lessons["total"]}, with an action not done: {lessons["open"]}.</p></section>')
 
     if data["releases"]:
         out.append('<section><h2>Releases</h2><div class="scroll"><table><tr><th>Version</th><th>Status</th>'

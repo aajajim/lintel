@@ -19,6 +19,15 @@ are optional.
   fails the check when one is missing.
 - `README.md` and `docs/architecture.md` are part of the change that
   affects them; `python .lintel/tools/docs_check.py` runs in `check`.
+- Tests are not weakened silently: `python .lintel/tools/test_guard.py`
+  runs in `check`. The mutation tool of each language profile is run by
+  the reviewer on the changed files; surviving mutants are findings, not
+  yet a failing check.
+- The rules Lintel wrote into each coding tool's settings stay there;
+  `check.py` reports one that has gone. See `What is enforced, and by
+  what` and `Agents are constrained` in `.lintel/lifecycle.md`.
+- A plan stays within the review limit of the standing rules, and every
+  plan ends with a record in `docs/reviews/` and a `retro`.
 
 ## At skeleton
 
