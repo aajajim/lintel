@@ -16,7 +16,7 @@ works with Claude Code and Kilo Code.
 
 ![The eight stages of the lifecycle, from Frame to Evolve, each with the artifact it produces, and the loop back to Spec for each new change](assets/lifecycle.svg)
 
-Status: version 0.11.1, an early release tested on small projects only.
+Status: version 0.11.2, an early release tested on small projects only.
 
 ## How it works, in six pictures
 
@@ -711,7 +711,8 @@ profile's `py_docs.py` on documented and undocumented code;
 `stop_check.py` on clean, failing and documents-only working trees;
 `status.py` on a sample project, comparing its counts); run the evaluation
 harness end to end with a stand-in agent; exercise the acceptance test
-book; and fail if a diagram is out of date.
+book; fail if a diagram is out of date; and fail if one of Lintel's own
+scripts is not documented to the standard the Python profile sets.
 
 ## Limits
 

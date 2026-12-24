@@ -20,6 +20,8 @@ it.
 - `core/tools/`: scripts installed in every project under `.lintel/tools/`,
   standard library only: `check.py`, `status.py`, `docs_check.py`,
   `test_guard.py`, `stop_check.py` and `change_size.py`.
+- Lintel's own scripts are documented to the standard the Python profile
+  sets; a test runs `py_docs.py` over them.
 - `profiles/`: stack, rigor, delivery and pattern profiles.
 - `docs/`: guides for people who use the framework, such as
   `creating-a-profile.md`.

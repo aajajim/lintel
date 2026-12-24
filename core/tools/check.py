@@ -41,12 +41,27 @@ def content_hash(data: bytes) -> str:
     """sha256 of a file's content, with Windows line endings read as LF.
 
     A checkout that converts line endings must not look like a hand edit.
+
+    Args:
+        data: The file's bytes.
+
+    Returns:
+        The hash as lower-case hexadecimal.
     """
     return hashlib.sha256(data.replace(b"\r\n", b"\n")).hexdigest()
 
 
 def compare(project: Path, expected: dict[str, str], changed: str = "modified") -> list[str]:
-    """One line per file of `expected` (path -> hash) that is missing or differs."""
+    """One line per file of `expected` (path -> hash) that is missing or differs.
+
+    Args:
+        project: The project's root folder.
+        expected: Path relative to the project, to the hash its content must have.
+        changed: The word used in the message for a file that differs.
+
+    Returns:
+        One message per missing or differing file; empty when all match.
+    """
     problems: list[str] = []
     for rel in sorted(expected):
         target = project / rel
@@ -58,7 +73,17 @@ def compare(project: Path, expected: dict[str, str], changed: str = "modified") 
 
 
 def recorded_hashes(manifest: dict) -> dict[str, str]:
-    """The owned files and their hashes, as the manifest records them."""
+    """The owned files and their hashes, as the manifest records them.
+
+    Args:
+        manifest: The content of `.lintel/manifest.json`.
+
+    Returns:
+        Path relative to the project, to recorded hash, for every file Lintel owns.
+
+    Raises:
+        CheckError: The manifest records no hashes, or lists a path outside the project.
+    """
     managed = manifest.get("managed")
     hashes = manifest.get("sha256")
     if not isinstance(managed, list) or not isinstance(hashes, dict) or any(
@@ -78,7 +103,14 @@ def recorded_hashes(manifest: dict) -> dict[str, str]:
 
 
 def strip_jsonc(text: str) -> str:
-    """JSON with comments and trailing commas (JSONC) turned into plain JSON."""
+    """JSON with comments and trailing commas (JSONC) turned into plain JSON.
+
+    Args:
+        text: The JSONC source.
+
+    Returns:
+        The same document as plain JSON; text inside strings is left as it is.
+    """
     out, i, quoted = [], 0, False
     while i < len(text):
         ch = text[i]
@@ -131,6 +163,13 @@ def settings_problems(project: Path, required: object) -> list[str]:
     `required` maps a settings file to {"reference": path, "rules": [...]}; each rule has
     "at" (keys leading to a value), one of "has" (a list holds it), "is" (it equals) or
     "mentions" (its text contains), and "say" (what the rule is, in words).
+
+    Args:
+        project: The project's root folder.
+        required: The manifest's `required_settings` value; anything that is not a mapping means no rule.
+
+    Returns:
+        One message per missing rule or unreadable settings file; empty when every rule is present.
     """
     problems: list[str] = []
     if not isinstance(required, dict):
@@ -163,7 +202,17 @@ def settings_problems(project: Path, required: object) -> list[str]:
 
 
 def check(project: Path) -> list[str]:
-    """Problems with the framework's files in `project`; empty if intact."""
+    """Problems with the framework's files in `project`; empty if intact.
+
+    Args:
+        project: The project's root folder.
+
+    Returns:
+        One message per changed or missing framework file and per missing settings rule.
+
+    Raises:
+        CheckError: The project has no manifest, or the manifest is not valid.
+    """
     manifest_path = project / MANIFEST
     if not manifest_path.is_file():
         raise CheckError(f"{project} has no {MANIFEST}; Lintel is not installed there")
@@ -177,6 +226,14 @@ def check(project: Path) -> list[str]:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Run the integrity check from the command line.
+
+    Args:
+        argv: Arguments in place of the process's own, for tests.
+
+    Returns:
+        The exit code: 0 intact, 1 at least one problem, 2 the check could not run.
+    """
     args = sys.argv[1:] if argv is None else argv
     if len(args) > 1 or (args and args[0].startswith("-")):
         print("usage: python .lintel/tools/check.py [project]", file=sys.stderr)

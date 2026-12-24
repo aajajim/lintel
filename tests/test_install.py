@@ -955,6 +955,21 @@ class PythonDocsTests(unittest.TestCase):
                 self.assertIn(rule, text, pid)
 
 
+class OwnDocumentationTests(unittest.TestCase):
+    """Lintel's scripts meet the documentation standard it asks of projects."""
+
+    def test_every_script_lintel_ships_is_documented(self) -> None:
+        tool = ROOT / "profiles/stack/backend/python-fastapi/tools/py_docs.py"
+        with tempfile.TemporaryDirectory() as tmp:
+            # `test_guard.py` is named like a test file, which the checker leaves out: check a copy.
+            copy = Path(tmp) / "guard.py"
+            copy.write_text((ROOT / "core/tools/test_guard.py").read_text())
+            targets = [ROOT / "core/tools", ROOT / "scripts", ROOT / "profiles", ROOT / "evals/run.py",
+                       ROOT / "evals/fake_agent.py", copy]
+            result = subprocess.run([sys.executable, "-I", str(tool), *map(str, targets)], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stdout[-2000:])
+
+
 class ChangeSizeTests(unittest.TestCase):
     """`.lintel/tools/change_size.py`: a change is measured in lines of logic."""
 

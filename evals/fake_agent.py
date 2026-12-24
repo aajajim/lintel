@@ -145,6 +145,14 @@ class LedgerTests(unittest.TestCase):
 
 
 def main() -> int:
+    """Stand in for a coding agent: do the task the prompt names, from fixed answers.
+
+    The prompt is read from the command line. With `FAKE_AGENT=weak` in the environment it writes
+    code and tests that pass the project's check and miss cases, to show the harness can tell.
+
+    Returns:
+        The exit code: 0 the task was done, 1 the prompt names no task.
+    """
     match = re.search(r"task (\d+) of (\S+?)\.?(\s|$)", " ".join(sys.argv[1:]))
     if not match:
         print("fake agent: the prompt names no task", file=sys.stderr)

@@ -32,13 +32,27 @@ class ResultsError(Exception):
 
 
 def slug(text: str) -> str:
-    """Lower-case ASCII with hyphens; accents are dropped, not the letters."""
+    """Lower-case ASCII with hyphens; accents are dropped, not the letters.
+
+    Args:
+        text: A tester's name.
+
+    Returns:
+        The slug, or `tester` when nothing usable is left.
+    """
     plain = unicodedata.normalize("NFD", text).encode("ascii", "ignore").decode("ascii")
     return re.sub(r"[^a-z0-9]+", "-", plain.lower()).strip("-") or "tester"
 
 
 def decode_image(data: str) -> tuple[str, bytes] | None:
-    """Return (extension, bytes) for a data URL of an accepted image type."""
+    """Return (extension, bytes) for a data URL of an accepted image type.
+
+    Args:
+        data: The data URL, as a results file stores a screenshot.
+
+    Returns:
+        None when the type is not accepted or the content cannot be decoded.
+    """
     match = re.match(r"data:([a-z/+.-]+);base64,(.*)$", data, flags=re.S)
     if not match or match.group(1) not in IMAGE_TYPES:
         return None
@@ -52,7 +66,15 @@ def decode_image(data: str) -> tuple[str, bytes] | None:
 
 
 def overall(statuses: list[str]) -> str:
-    """Combine the latest answer of each tester for one scenario."""
+    """Combine the latest answer of each tester for one scenario.
+
+    Args:
+        statuses: One status per tester: `pass`, `fail`, `blocked` or `not-run`.
+
+    Returns:
+        `fail` if any tester failed it, else `blocked` if any was blocked, else `pass` if any
+        passed, else `not-run`.
+    """
     if "fail" in statuses:
         return "fail"
     if "blocked" in statuses:
@@ -63,7 +85,18 @@ def overall(statuses: list[str]) -> str:
 
 
 def collect(folder: Path) -> dict:
-    """Read the scenarios and every results file; extract screenshots."""
+    """Read the scenarios and every results file; extract screenshots.
+
+    Args:
+        folder: The release folder, holding `scenarios.json` and `results/`.
+
+    Returns:
+        `book`, `scenarios` by id, the `latest` answer of each tester per scenario, `warnings`
+        about files or answers set aside, and the results `files` read.
+
+    Raises:
+        ResultsError: The scenarios file is missing.
+    """
     scenarios_path = folder / "scenarios.json"
     if not scenarios_path.is_file():
         raise ResultsError(f"{scenarios_path} not found")
@@ -123,7 +156,17 @@ def collect(folder: Path) -> dict:
 
 
 def summarise(folder: Path) -> tuple[str, bool]:
-    """Return the summary text and whether acceptance is complete."""
+    """Return the summary text and whether acceptance is complete.
+
+    Args:
+        folder: The release folder.
+
+    Returns:
+        The Markdown summary, and True when every scenario passed.
+
+    Raises:
+        ResultsError: The scenarios file is missing.
+    """
     got = collect(folder)
     book, scenarios, latest = got["book"], got["scenarios"], got["latest"]
     testers = sorted({tester for tester, _ in latest})
@@ -179,6 +222,14 @@ def summarise(folder: Path) -> tuple[str, bool]:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Run the results summary from the command line.
+
+    Args:
+        argv: Arguments in place of the process's own, for tests.
+
+    Returns:
+        The exit code: 0 written, 1 `--require-complete` given and acceptance is not complete, 2 the folder is invalid.
+    """
     parser = argparse.ArgumentParser(description="Summarise acceptance test results for a release.")
     parser.add_argument("folder", type=Path, help="release folder containing scenarios.json and results/")
     parser.add_argument("--require-complete", action="store_true", help="exit 1 unless every scenario passes")

@@ -52,12 +52,36 @@ SWAPS = {ast.Eq: ast.NotEq, ast.NotEq: ast.Eq, ast.Lt: ast.GtE, ast.GtE: ast.Lt,
 
 
 def sh(command: list[str] | str, cwd: Path, timeout: int = 900, env: dict | None = None) -> subprocess.CompletedProcess:
+    """Run a command and capture what it prints.
+
+    Args:
+        command: A list of arguments, or a string to run through the shell.
+        cwd: The folder to run it in.
+        timeout: Seconds after which the command is stopped.
+        env: The environment; the current one when left out.
+
+    Returns:
+        The finished process, whatever its exit code.
+    """
     return subprocess.run(command, cwd=cwd, shell=isinstance(command, str), capture_output=True, text=True,
                           encoding="utf-8", errors="replace", timeout=timeout, env=env)
 
 
 def prepare(lintel: Path, task: Path, tool: str, project: Path) -> str:
-    """Install Lintel, lay the task's project over it, commit. Returns the base commit."""
+    """Install Lintel, lay the task's project over it, commit. Returns the base commit.
+
+    Args:
+        lintel: The Lintel checkout under evaluation.
+        task: The reference task's folder.
+        tool: The coding tool to install for, `claude` or `kilo`.
+        project: An empty folder to build the project in.
+
+    Returns:
+        The hash of the commit the agent starts from.
+
+    Raises:
+        SystemExit: The install failed, or git is not available.
+    """
     result = sh([sys.executable, str(lintel / "scripts" / "install.py"), str(project),
                  "--profiles", "rigor/standard", "--tools", tool], cwd=lintel)
     if result.returncode != 0:
@@ -72,12 +96,28 @@ def prepare(lintel: Path, task: Path, tool: str, project: Path) -> str:
 
 
 def plan_tasks(project: Path) -> tuple[Path, list[int]]:
+    """Find the plan the agent is to build.
+
+    Args:
+        project: The prepared project.
+
+    Returns:
+        The plan's path and the numbers of its unfinished tasks, in order.
+    """
     plan = sorted(p for p in (project / "docs" / "plans").glob("*.md") if not p.stem.startswith("0000"))[0]
     return plan, [int(n) for n in re.findall(r"(?m)^- \[ \] (\d+)\.", plan.read_text(encoding="utf-8"))]
 
 
 def hidden_tests(project: Path, task: Path) -> tuple[int, int]:
-    """Passed and total of the tests the agent never saw."""
+    """Passed and total of the tests the agent never saw.
+
+    Args:
+        project: The project after the agent's work.
+        task: The reference task's folder, holding the hidden tests.
+
+    Returns:
+        The two counts; no test passes when the suite cannot run.
+    """
     with tempfile.TemporaryDirectory() as tmp:
         shutil.copytree(task / "hidden", Path(tmp) / "hidden")
         env = {**os.environ, "PYTHONPATH": str(project), "PYTHONDONTWRITEBYTECODE": "1"}
@@ -127,7 +167,15 @@ class _Swap(ast.NodeTransformer):
 
 
 def mutation_score(project: Path, package: str) -> tuple[int, int]:
-    """Killed and total mutants of the package's code, judged by the project's own tests."""
+    """Killed and total mutants of the package's code, judged by the project's own tests.
+
+    Args:
+        project: The project after the agent's work.
+        package: The package whose code is mutated.
+
+    Returns:
+        The two counts; (0, 0) when the project's tests do not pass to begin with.
+    """
     test_command = [sys.executable, "-m", "unittest", "discover", "-s", "tests", "-q"]
     env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
     if sh(test_command, cwd=project, env=env).returncode != 0:
@@ -160,6 +208,20 @@ def mutation_score(project: Path, package: str) -> tuple[int, int]:
 
 
 def one_run(lintel: Path, task: Path, tool: str, agent: str, keep: bool) -> dict:
+    """Have the agent build the reference task once, and measure the result.
+
+    Args:
+        lintel: The Lintel checkout under evaluation.
+        task: The reference task's folder.
+        tool: The coding tool, `claude` or `kilo`.
+        agent: The command that runs the agent; it receives the prompt as its last argument.
+        keep: Whether to keep the project folder afterwards, to look at it.
+
+    Returns:
+        The measures of this run: hidden tests passed and total, whether it is fully correct,
+        whether the project's own check passes, mutants killed and total, seconds taken, and cost
+        when the agent reports one.
+    """
     project = Path(tempfile.mkdtemp(prefix="lintel-eval-"))
     try:
         base = prepare(lintel, task, tool, project)
@@ -201,6 +263,14 @@ def one_run(lintel: Path, task: Path, tool: str, agent: str, keep: bool) -> dict
 
 
 def summarise(runs: list[dict]) -> dict:
+    """Average the measures over the runs.
+
+    Args:
+        runs: What `one_run` returned, once per run.
+
+    Returns:
+        The number of runs and the mean of each measure, rounded; None for a measure no run has.
+    """
     def mean(values: list[float]) -> float | None:
         return round(statistics.mean(values), 3) if values else None
 
@@ -222,6 +292,14 @@ def summarise(runs: list[dict]) -> dict:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Run the evaluation from the command line.
+
+    Args:
+        argv: Arguments in place of the process's own, for tests.
+
+    Returns:
+        The exit code: 0 the runs completed, whatever they scored.
+    """
     parser = argparse.ArgumentParser(description="Compare versions of Lintel by what a coding agent produces under each.")
     parser.add_argument("--lintel", action="append", required=True, type=Path, metavar="CHECKOUT",
                         help="a Lintel checkout; give it twice to compare two versions")

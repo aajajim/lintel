@@ -266,7 +266,18 @@ class BookError(Exception):
 
 
 def load_scenarios(folder: Path) -> dict:
-    """Read and validate <folder>/scenarios.json."""
+    """Read and validate <folder>/scenarios.json.
+
+    Args:
+        folder: The release folder.
+
+    Returns:
+        The content of the file.
+
+    Raises:
+        BookError: The file is missing, is not valid JSON, lacks a required key, or uses a
+            scenario id twice.
+    """
     path = folder / "scenarios.json"
     if not path.is_file():
         raise BookError(f"{path} not found")
@@ -291,7 +302,20 @@ def load_scenarios(folder: Path) -> dict:
 
 
 def build(folder: Path, only: list[str], round_number: int) -> Path:
-    """Write the test book and return its path."""
+    """Write the test book and return its path.
+
+    Args:
+        folder: The release folder, holding `scenarios.json`.
+        only: Scenario ids to include; empty for all.
+        round_number: The acceptance round, shown in the book and in its file name.
+
+    Returns:
+        The path of the HTML file written.
+
+    Raises:
+        BookError: The scenarios file is invalid, its language is not supported, or an id in
+            `only` is unknown.
+    """
     book = load_scenarios(folder)
     language = book.get("language", "en")
     if language not in LABELS:
@@ -322,6 +346,14 @@ def build(folder: Path, only: list[str], round_number: int) -> Path:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Run the test book builder from the command line.
+
+    Args:
+        argv: Arguments in place of the process's own, for tests.
+
+    Returns:
+        The exit code: 0 written, 2 the scenarios file is invalid.
+    """
     parser = argparse.ArgumentParser(description="Generate the acceptance test book for a release.")
     parser.add_argument("folder", type=Path, help="release folder containing scenarios.json")
     parser.add_argument("--only", default="", help="comma-separated scenario ids, for a retest round")

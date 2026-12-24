@@ -55,6 +55,15 @@ OWN_MOCK = re.compile(r"\bpatch(?:\.object)?\(\s*[\"']([\w.]+)|\bjest\.mock\(\s*
 
 
 def git(project: Path, *args: str) -> str | None:
+    """Run a git command in the project.
+
+    Args:
+        project: The project's root folder.
+        *args: The git arguments.
+
+    Returns:
+        What git printed, or None when git is missing or the command failed.
+    """
     try:
         result = subprocess.run(["git", "-C", str(project), *args], capture_output=True, text=True,
                                 encoding="utf-8", errors="replace", timeout=60)
@@ -64,7 +73,16 @@ def git(project: Path, *args: str) -> str | None:
 
 
 def find_base(project: Path, asked: str | None) -> str | None:
-    """The commit to compare with, or None when git cannot name one."""
+    """The commit to compare with, or None when git cannot name one.
+
+    Args:
+        project: The project's root folder.
+        asked: A commit, branch or tag given by the caller, if any.
+
+    Returns:
+        The reference asked for; else the point where the branch left the main branch; else the
+        last commit.
+    """
     if asked:
         return asked if git(project, "rev-parse", "--verify", "--quiet", asked) else None
     head = (git(project, "rev-parse", "--verify", "--quiet", "HEAD") or "").strip()
@@ -78,7 +96,15 @@ def find_base(project: Path, asked: str | None) -> str | None:
 
 
 def read_diff(project: Path, base: str) -> dict[str, dict]:
-    """Per changed file: whether it was deleted, and its added and removed lines."""
+    """Per changed file: whether it was deleted, and its added and removed lines.
+
+    Args:
+        project: The project's root folder.
+        base: The commit to compare the working tree with.
+
+    Returns:
+        Path to `deleted`, `added` and `removed`, for tracked and untracked files alike.
+    """
     files: dict[str, dict] = {}
     names = git(project, "diff", "--name-status", "--no-renames", base) or ""
     for line in names.splitlines():
@@ -100,6 +126,14 @@ def read_diff(project: Path, base: str) -> dict[str, dict]:
 
 
 def names_in(lines: list[str]) -> set[str]:
+    """Find the tests that a set of lines defines.
+
+    Args:
+        lines: Source lines, as added or removed by a change.
+
+    Returns:
+        The test names found, in any of the languages the guard knows.
+    """
     found = set()
     for line in lines:
         match = TEST_NAME.search(line)
@@ -109,7 +143,14 @@ def names_in(lines: list[str]) -> set[str]:
 
 
 def own_roots(project: Path) -> set[str]:
-    """Names of the project's own top-level packages, for telling a mock of own code from one of a library."""
+    """Names of the project's own top-level packages, for telling a mock of own code from one of a library.
+
+    Args:
+        project: The project's root folder.
+
+    Returns:
+        The package names.
+    """
     roots = set()
     for depth in ("*", "*/*", "*/*/*"):
         for init in project.glob(f"{depth}/__init__.py"):
@@ -119,7 +160,16 @@ def own_roots(project: Path) -> set[str]:
 
 
 def examine(project: Path, base: str) -> tuple[list[tuple[str, str]], list[str], set[str]]:
-    """Findings as (file, what), notes, and the files declared in this change."""
+    """Findings as (file, what), notes, and the files declared in this change.
+
+    Args:
+        project: The project's root folder.
+        base: The commit to compare the working tree with.
+
+    Returns:
+        The findings that fail the guard unless declared, the notes that never fail it, and the
+        test files given a row in `docs/test-changes.md` by this same change.
+    """
     files = read_diff(project, base)
     declared = set()
     for line in files.get(DECLARATIONS, {}).get("added", []):
@@ -154,6 +204,14 @@ def examine(project: Path, base: str) -> tuple[list[tuple[str, str]], list[str],
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Run the test guard from the command line.
+
+    Args:
+        argv: Arguments in place of the process's own, for tests.
+
+    Returns:
+        The exit code: 0 nothing undeclared or git cannot tell, 1 at least one undeclared weakening.
+    """
     parser = argparse.ArgumentParser(description="Fail when a change weakens the tests without saying so.")
     parser.add_argument("project", type=Path, nargs="?", default=Path(__file__).resolve().parents[2])
     parser.add_argument("--base", help="commit, branch or tag to compare the working tree with")

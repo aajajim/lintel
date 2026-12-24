@@ -41,6 +41,14 @@ class StatusError(Exception):
 
 
 def read(path: Path) -> str:
+    """Read a text file without failing.
+
+    Args:
+        path: The file to read.
+
+    Returns:
+        Its content, or '' when it does not exist or cannot be read.
+    """
     try:
         return path.read_text(encoding="utf-8", errors="replace")
     except OSError:
@@ -48,7 +56,14 @@ def read(path: Path) -> str:
 
 
 def status_of(text: str) -> str:
-    """The value of the document's `Status:` line; '' if absent or still the template's choice list."""
+    """The value of the document's `Status:` line; '' if absent or still the template's choice list.
+
+    Args:
+        text: A document's content.
+
+    Returns:
+        The status as written, for example `approved`.
+    """
     match = re.search(r"(?m)^Status:[ \t]*(.+?)[ \t]*$", text)
     if not match or "|" in match.group(1) or "<" in match.group(1):
         return ""
@@ -56,6 +71,15 @@ def status_of(text: str) -> str:
 
 
 def title_of(text: str, fallback: str) -> str:
+    """Give a document's title without its kind prefix.
+
+    Args:
+        text: The document's content.
+        fallback: What to return when there is no title or it is still the template's placeholder.
+
+    Returns:
+        The first heading, with a leading `Plan 0003:` or similar removed.
+    """
     match = re.search(r"(?m)^#[ \t]+(.+?)[ \t]*$", text)
     if not match or re.search(r"<(name|short title|version)>|\bNNNN?\b", match.group(1)):
         return fallback  # still the template's placeholder
@@ -63,13 +87,28 @@ def title_of(text: str, fallback: str) -> str:
 
 
 def section(text: str, heading: str) -> str:
-    """The body of a level-two section, or ''."""
+    """The body of a level-two section, or ''.
+
+    Args:
+        text: Markdown source.
+        heading: The section's title, without the `## `.
+
+    Returns:
+        The text up to the next level-two heading.
+    """
     match = re.search(rf"(?ms)^##[ \t]+{re.escape(heading)}[ \t]*\n(.*?)(?=^##[ \t]|\Z)", text)
     return match.group(1) if match else ""
 
 
 def table_rows(text: str) -> list[list[str]]:
-    """Data rows of the Markdown tables in `text`: header and separator rows left out."""
+    """Data rows of the Markdown tables in `text`: header and separator rows left out.
+
+    Args:
+        text: Markdown source.
+
+    Returns:
+        One list of cell texts per data row.
+    """
     rows, header_next = [], True
     for line in text.splitlines():
         line = line.strip()
@@ -88,7 +127,14 @@ def table_rows(text: str) -> list[list[str]]:
 
 
 def cited(text: str) -> set[str]:
-    """Criterion identifiers named in `text`, ranges such as `AC-1 to AC-4` included."""
+    """Criterion identifiers named in `text`, ranges such as `AC-1 to AC-4` included.
+
+    Args:
+        text: Any text, such as a task line.
+
+    Returns:
+        The identifiers, each range expanded.
+    """
     found = set(re.findall(AC, text))
     for prefix, first, last in re.findall(
         rf"(AC-(?:[A-Z][A-Z0-9]{{1,7}}-)?)(\d+)\s*(?:to|\u2013|\u2014|\.\.+|\s-\s)\s*(?:AC-(?:[A-Z][A-Z0-9]{{1,7}}-)?)?(\d+)", text
@@ -99,6 +145,15 @@ def cited(text: str) -> set[str]:
 
 
 def git(project: Path, *args: str) -> str | None:
+    """Run a git command in the project.
+
+    Args:
+        project: The project's root folder.
+        *args: The git arguments.
+
+    Returns:
+        What git printed, or None when git is missing or the command failed.
+    """
     try:
         result = subprocess.run(
             ["git", "-C", str(project), *args], capture_output=True, text=True,
@@ -110,6 +165,15 @@ def git(project: Path, *args: str) -> str | None:
 
 
 def ago(when: str, now: datetime) -> str:
+    """Say how long ago a moment was.
+
+    Args:
+        when: The moment, in ISO 8601 form.
+        now: The present moment.
+
+    Returns:
+        A short phrase such as `12 min ago` or `3 days ago`; '' when `when` cannot be read.
+    """
     try:
         then = datetime.fromisoformat(when)
     except ValueError:
@@ -127,6 +191,16 @@ def ago(when: str, now: datetime) -> str:
 
 
 def read_git(project: Path, now: datetime) -> dict | None:
+    """Read recent history from git.
+
+    Args:
+        project: The project's root folder.
+        now: The present moment, to word each commit's age.
+
+    Returns:
+        `branch` (the current one) and `commits`, the latest 400 on all branches, newest first, each
+        with `hash`, `when`, `ago`, `ref`, `subject` and `body`. None when git cannot be read.
+    """
     log = git(project, "log", "--all", "-n", "400", "--format=%h%x1f%cI%x1f%S%x1f%s%x1f%b%x1e")
     if log is None:
         return None
@@ -142,7 +216,15 @@ def read_git(project: Path, now: datetime) -> dict | None:
 
 
 def read_documents(project: Path, now: datetime) -> list[dict]:
-    """When the README and the architecture page last changed, and how many commits came since."""
+    """When the README and the architecture page last changed, and how many commits came since.
+
+    Args:
+        project: The project's root folder.
+        now: The present moment.
+
+    Returns:
+        One entry per document that exists and git knows.
+    """
     documents = []
     for rel in ("README.md", "docs/architecture.md"):
         entry = {"file": rel, "exists": (project / rel).is_file(), "ago": "", "commits_since": None}
@@ -157,7 +239,15 @@ def read_documents(project: Path, now: datetime) -> list[dict]:
 
 
 def read_criteria(docs: Path) -> tuple[list[dict], str, list[dict]]:
-    """Every criterion of the spec, the spec's status, and its slices."""
+    """Every criterion of the spec, the spec's status, and its slices.
+
+    Args:
+        docs: The project's `docs` folder.
+
+    Returns:
+        The criteria (identifier, text, the slice each belongs to), the status of the spec index,
+        and the slices in the order of the index.
+    """
     folder, single = docs / "spec", docs / "spec.md"
     if folder.is_dir():
         files = sorted(p for p in folder.glob("*.md"))
@@ -193,6 +283,19 @@ def read_criteria(docs: Path) -> tuple[list[dict], str, list[dict]]:
 
 
 def read_plans(docs: Path, commits: list[dict], now: datetime) -> list[dict]:
+    """Read every plan and what its Progress section records.
+
+    Args:
+        docs: The project's `docs` folder.
+        commits: Commits as `read_git` returns them, to find each plan's latest.
+        now: The present moment, to count the days a plan has been open.
+
+    Returns:
+        One entry per plan in number order, the template left out: `id`, `name`, `file`, `status`,
+        tasks `done` and `total`, the task `current` and the `next` one, whether it is `blocked`,
+        the last `note`, counts `retried` and `stopped`, `days`, `last_commit`, and the criteria
+        its tasks cite (`planned_ids`) and its finished tasks cite (`built_ids`).
+    """
     plans = []
     for path in sorted((docs / "plans").glob("*.md")):
         number = re.match(r"\d+", path.stem)
@@ -251,7 +354,14 @@ def read_plans(docs: Path, commits: list[dict], now: datetime) -> list[dict]:
 
 
 def read_reviews(docs: Path) -> dict[str, dict]:
-    """Per plan number: how many review records it has, and the verdict of the latest."""
+    """Per plan number: how many review records it has, and the verdict of the latest.
+
+    Args:
+        docs: The project's `docs` folder.
+
+    Returns:
+        Plan number to `rounds` and `verdict`; the highest round is the latest.
+    """
     reviews: dict[str, dict] = {}
     for path in sorted((docs / "reviews").glob("*.md")):
         number = re.match(r"\d+", path.stem)
@@ -269,7 +379,14 @@ def read_reviews(docs: Path) -> dict[str, dict]:
 
 
 def read_lessons(docs: Path) -> dict:
-    """How many lessons are recorded, and how many have an action that is not done."""
+    """How many lessons are recorded, and how many have an action that is not done.
+
+    Args:
+        docs: The project's `docs` folder.
+
+    Returns:
+        `total`, `open`, and `open_items`, the start of each lesson still to act on.
+    """
     rows = table_rows(read(docs / "lessons.md"))
     open_actions = [r for r in rows if len(r) >= 6 and r[4].lower() not in ("", "-", "none yet")
                     and not r[5].lower().startswith("yes")]
@@ -277,6 +394,16 @@ def read_lessons(docs: Path) -> dict:
 
 
 def read_numbered(folder: Path, kind: str) -> list[dict]:
+    """Read a folder of numbered documents, such as changes or decisions.
+
+    Args:
+        folder: The folder holding files named `NNNN-name.md`.
+        kind: The folder's name under `docs`, used to build each file's path.
+
+    Returns:
+        One entry per document in number order, the template left out: `id`, `name`, `status`,
+        `kind`, the number of open `questions`, and `file`.
+    """
     items = []
     for path in sorted(folder.glob("*.md")):
         number = re.match(r"\d+", path.stem)
@@ -291,6 +418,15 @@ def read_numbered(folder: Path, kind: str) -> list[dict]:
 
 
 def read_releases(docs: Path) -> list[dict]:
+    """Read the release records of a project that delivers by staged release.
+
+    Args:
+        docs: The project's `docs` folder.
+
+    Returns:
+        One entry per release folder: `version`, `status`, `scenarios` (acceptance-test counts, or
+        None before a summary exists) and `signed_off`.
+    """
     releases = []
     for record in sorted((docs / "releases").glob("*/release.md")):
         text = read(record)
@@ -306,11 +442,34 @@ def read_releases(docs: Path) -> list[dict]:
 
 
 def open_questions(text: str) -> int:
+    """Count the open questions a document lists.
+
+    Args:
+        text: The document's content.
+
+    Returns:
+        The number of filled rows in its `Open questions` table.
+    """
     return sum(1 for cells in table_rows(section(text, "Open questions")) if cells[0])
 
 
 def read_stages(project: Path, docs: Path, spec_status: str, criteria: list[dict], plans: list[dict],
                 changes: list[dict], releases: list[dict]) -> list[dict]:
+    """Work out how far each stage of the lifecycle has got.
+
+    Args:
+        project: The project's root folder.
+        docs: Its `docs` folder.
+        spec_status: The status of the spec index.
+        criteria: Criteria as `read_criteria` returns them.
+        plans: Plans as `read_plans` returns them.
+        changes: Change documents as `read_numbered` returns them.
+        releases: Releases as `read_releases` returns them.
+
+    Returns:
+        The stages in order, each with `n`, `name`, `state` (`empty`, `started` or `done`) and a
+        one-line `detail`.
+    """
     brief = read(docs / "brief.md")
     brief_status = status_of(brief)
     invariants = table_rows(read(docs / "domain" / "invariants.md"))
@@ -356,7 +515,18 @@ def read_stages(project: Path, docs: Path, spec_status: str, criteria: list[dict
 
 
 def collect(project: Path, now: datetime | None = None) -> dict:
-    """Everything the status view shows, as plain data."""
+    """Everything the status view shows, as plain data.
+
+    Args:
+        project: The project's root folder.
+        now: The present moment; the system clock when left out.
+
+    Returns:
+        A dictionary that can be written as JSON; `as_text` and `as_html` both read it.
+
+    Raises:
+        StatusError: The project has no `docs` folder.
+    """
     now = now or datetime.now(timezone.utc).astimezone()
     docs = project / "docs"
     if not docs.is_dir():
@@ -454,7 +624,14 @@ def collect(project: Path, now: datetime | None = None) -> dict:
 
 
 def as_text(data: dict) -> str:
-    """A summary short enough for a terminal or an agent's report."""
+    """A summary short enough for a terminal or an agent's report.
+
+    Args:
+        data: What `collect` returns.
+
+    Returns:
+        A few lines of plain text.
+    """
     crit = data["criteria"]
     reached = [s for s in data["stages"] if s["state"] != "empty"]
     lines = [f"{data['project']}  ({data['generated']})"]
@@ -529,12 +706,31 @@ MARK = {"done": "\u2713 done", "started": "\u25cf in progress", "empty": "\u25cb
 
 
 def meter(done: int, total: int, label: str) -> str:
+    """Draw a progress bar.
+
+    Args:
+        done: How many are finished.
+        total: Out of how many.
+        label: What is counted, read aloud by a screen reader.
+
+    Returns:
+        The bar as an HTML fragment.
+    """
     share = round(100 * done / total) if total else 0
     return (f'<div class="meter" role="img" aria-label="{html.escape(label)}: {done} of {total}" '
             f'title="{done} of {total} ({share}%)"><i style="width:{share}%"></i></div>')
 
 
 def as_html(data: dict, refresh: int = 0) -> str:
+    """Render the status page.
+
+    Args:
+        data: What `collect` returns.
+        refresh: Seconds after which the page reloads itself; 0 for never.
+
+    Returns:
+        A complete HTML document that needs no other file and no network.
+    """
     e = html.escape
     crit = data["criteria"]
     out = ['<!doctype html><html lang="en"><head><meta charset="utf-8">',
@@ -666,6 +862,14 @@ def as_html(data: dict, refresh: int = 0) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Run the status view from the command line.
+
+    Args:
+        argv: Arguments in place of the process's own, for tests.
+
+    Returns:
+        The exit code: 0 shown or written, 2 the project cannot be read or an option is wrong.
+    """
     parser = argparse.ArgumentParser(description="Show where the project stands, from its files.")
     parser.add_argument("project", type=Path, nargs="?", default=Path(__file__).resolve().parents[2])
     parser.add_argument("--text", action="store_true", help="print a short summary instead of writing the page")

@@ -34,7 +34,14 @@ KEPT_LINES = 40
 
 
 def changed_code(project: Path) -> list[str] | None:
-    """Uncommitted paths that are not documents; None when git cannot say."""
+    """Uncommitted paths that are not documents; None when git cannot say.
+
+    Args:
+        project: The project's root folder.
+
+    Returns:
+        Paths relative to the project; empty when only documents changed.
+    """
     try:
         result = subprocess.run(["git", "-C", str(project), "status", "--porcelain", "--untracked-files=all"],
                                 capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30)
@@ -52,7 +59,14 @@ def changed_code(project: Path) -> list[str] | None:
 
 
 def check_command(project: Path) -> str | None:
-    """The offline check command as AGENTS.md states it, or None if not yet written."""
+    """The offline check command as AGENTS.md states it, or None if not yet written.
+
+    Args:
+        project: The project's root folder.
+
+    Returns:
+        The command as written between backticks.
+    """
     try:
         text = (project / "AGENTS.md").read_text(encoding="utf-8", errors="replace")
     except OSError:
@@ -64,6 +78,14 @@ def check_command(project: Path) -> str | None:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Run the end-of-turn check from the command line.
+
+    Args:
+        argv: Arguments in place of the process's own, for tests.
+
+    Returns:
+        The exit code: 0 nothing to check or the check passes, 2 the check fails or cannot run, with the reason on standard error.
+    """
     args = sys.argv[1:] if argv is None else argv
     project = (Path(args[0]) if args else Path(__file__).resolve().parents[2]).resolve()
     changed = changed_code(project)

@@ -20,7 +20,14 @@ ASSETS = pathlib.Path(__file__).resolve().parent.parent / "assets"
 
 
 class Figure:
-    """One SVG figure with a white rounded background."""
+    """One SVG figure with a white rounded background.
+
+    Args:
+        name: The file name under `assets/`.
+        height: The figure's height; the width is fixed.
+        title: The accessible title.
+        desc: The accessible description, a sentence saying what the figure shows.
+    """
 
     def __init__(self, name, height, title, desc):
         self.name = name
@@ -33,19 +40,56 @@ class Figure:
         ]
 
     def text(self, x, y, s, size=14, weight=400, fill=INK, anchor="middle"):
+        """Add a line of text.
+
+        Args:
+            x: Horizontal position of the anchor.
+            y: Position of the baseline.
+            s: The text, already escaped for XML.
+            size: Font size.
+            weight: Font weight, 400 for regular.
+            fill: Text colour.
+            anchor: `start`, `middle` or `end`.
+        """
         self.o.append(f'<text x="{x}" y="{y}" font-size="{size}" font-weight="{weight}" fill="{fill}" text-anchor="{anchor}">{s}</text>')
 
     def box(self, x, y, w, h, fill, stroke, rx=10, dash=False):
+        """Add a rounded rectangle.
+
+        Args:
+            x: Left edge.
+            y: Top edge.
+            w: Width.
+            h: Height.
+            fill: Fill colour.
+            stroke: Border colour.
+            rx: Corner radius.
+            dash: Whether the border is dashed, for something optional.
+        """
         extra = ' stroke-dasharray="5 4"' if dash else ""
         self.o.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{rx}" fill="{fill}" stroke="{stroke}" stroke-width="1.5"{extra}/>')
 
     def arrow(self, x1, y1, x2, y2):
+        """Add a straight arrow.
+
+        Args:
+            x1: Start, horizontal.
+            y1: Start, vertical.
+            x2: Tip, horizontal.
+            y2: Tip, vertical.
+        """
         self.o.append(f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" stroke="{LINE}" stroke-width="1.5" marker-end="url(#a)"/>')
 
     def raw(self, s):
+        """Add an SVG fragment as it is.
+
+        Args:
+            s: The fragment.
+        """
         self.o.append(s)
 
     def write(self):
+        """Write the figure to `assets/` and print its path."""
         ASSETS.mkdir(exist_ok=True)
         out = ASSETS / self.name
         out.write_text("\n".join(self.o + ["</svg>"]) + "\n", encoding="utf-8", newline="\n")
@@ -53,6 +97,7 @@ class Figure:
 
 
 def lifecycle():
+    """Draw and write the figure of the lifecycle stages."""
     f = Figure("lifecycle.svg", 196, "Lifecycle",
                "Eight stages in a row: Frame, Domain, Spec, Design, Skeleton, Build, Ship, Evolve. Each names the artifact it produces. A dashed arrow loops from Evolve back to Spec for each new change.")
     stages = [
@@ -85,6 +130,7 @@ def lifecycle():
 
 
 def daily_loop():
+    """Draw and write the figure of the daily loop: plan, run, review, retro, ship."""
     f = Figure("daily-loop.svg", 222, "Daily loop",
                "Five steps in a row: plan, run, review, retro, ship. A person approves the plan, approves the merge and triggers production. Below, the amend path for a change of direction: impact analysis, the person chooses an option, documents are updated, a rework plan is written, then run.")
     bw, bh, bg, bx0, by = 184, 64, 54, 34, 24
@@ -111,6 +157,7 @@ def daily_loop():
 
 
 def staged_release():
+    """Draw and write the figure of a staged release, from candidate to production."""
     f = Figure("staged-release.svg", 292, "Staged release",
                "Three environments: DEV, UAT and PROD. A release is cut from DEV, built once and deployed to UAT with a test book. Users test, answer and attach screenshots; fixes and retest rounds follow. After a named sign-off the same package is promoted to PROD. A hotfix path goes from the production tag through UAT and back to the main branch.")
     bw, bh, by = 300, 170, 28
@@ -147,6 +194,7 @@ def staged_release():
 
 
 def profiles():
+    """Draw and write the figure of the kinds of profile."""
     f = Figure("profiles.svg", 132, "Profiles",
                "Five kinds of profile chosen at installation and changed later with the reprofile workflow: stack, one per slot; rigor, one; delivery, one; data patterns, per entity; domain, optional.")
     qw, qh, qg, qy = 214, 84, 16.5, 24
@@ -167,6 +215,7 @@ def profiles():
 
 
 def status():
+    """Draw and write the figure of the status page."""
     f = Figure("status.svg", 300, "Status page",
                "On the left, the files the lifecycle already writes: brief and domain, spec, decisions and contracts, plans, changes and releases, git history. They go into status.py, which records nothing. On the right, the page it writes: waiting for you, the eight stages, criteria built and proved, plans with the task being built, releases, changes and commits.")
     sources = [
@@ -211,6 +260,7 @@ def status():
 
 
 def enforcement():
+    """Draw and write the figure of the layers that enforce the rules."""
     f = Figure("enforcement.svg", 250, "What is enforced, and by what",
                "Four layers a change passes, from the nearest to the agent outward: the coding tool's own settings, the check command before each commit, the full check in CI, then review and a person. Under each, what it stops. A rule with no exception is executed by one of the first three; the last judges what no tool can.")
     layers = [
@@ -238,6 +288,7 @@ FIGURES = (lifecycle, daily_loop, enforcement, staged_release, profiles, status)
 
 
 def main():
+    """Write every figure."""
     for figure in FIGURES:
         figure()
 

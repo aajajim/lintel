@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.11.2 (2026-12-24)
+
+Lintel's own scripts meet the documentation standard it sets.
+
+- Every function, class and command in `core/tools/`, `scripts/`, the
+  profiles' tools and `evals/` now states its purpose, parameters, return
+  value and errors raised. No behaviour changed: a documentation-only
+  change, which `change_size.py` measures at one line of logic (the
+  version number).
+- A test runs the Python profile's `py_docs.py` over those scripts, so
+  they stay documented.
+
 ## 0.11.1 (2026-12-24)
 
 Two corrections to 0.11.0.

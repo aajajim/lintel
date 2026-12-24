@@ -18,7 +18,14 @@ ONE_OF = ("plan", "change")
 
 
 def trailers(message: str) -> set[str]:
-    """Return the lower-cased keys of the trailer block ending a message."""
+    """Return the lower-cased keys of the trailer block ending a message.
+
+    Args:
+        message: The full commit message.
+
+    Returns:
+        The keys, such as `workflow`; empty when the message ends with no trailer block.
+    """
     lines = message.rstrip().splitlines()
     keys: set[str] = set()
     for line in reversed(lines):
@@ -32,7 +39,14 @@ def trailers(message: str) -> set[str]:
 
 
 def problems(message: str) -> list[str]:
-    """Return what is missing from one commit message."""
+    """Return what is missing from one commit message.
+
+    Args:
+        message: The full commit message.
+
+    Returns:
+        The required trailers the message lacks; empty when it has them all.
+    """
     found = trailers(message)
     missing = [f"{key.capitalize()}:" for key in REQUIRED if key not in found]
     if not any(key in found for key in ONE_OF):
@@ -41,6 +55,15 @@ def problems(message: str) -> list[str]:
 
 
 def main(argv: list[str]) -> int:
+    """Check every commit of a range.
+
+    Args:
+        argv: The base commit, then optionally the head commit (`HEAD` when left out).
+
+    Returns:
+        The exit code: 0 every commit carries its trailers, 1 at least one does not, 2 wrong usage
+        or git failed.
+    """
     if not 1 <= len(argv) <= 2:
         print(__doc__, file=sys.stderr)
         return 2

@@ -39,6 +39,14 @@ SKIPPED_FOLDERS = {"__pycache__", "node_modules"}
 
 
 def read(path: Path) -> str:
+    """Read a text file without failing.
+
+    Args:
+        path: The file to read.
+
+    Returns:
+        Its content, or '' when it does not exist or cannot be read.
+    """
     try:
         return path.read_text(encoding="utf-8", errors="replace")
     except OSError:
@@ -46,7 +54,14 @@ def read(path: Path) -> str:
 
 
 def without_code_blocks(text: str) -> str:
-    """The text with fenced blocks blanked out, line numbers kept."""
+    """The text with fenced blocks blanked out, line numbers kept.
+
+    Args:
+        text: Markdown source.
+
+    Returns:
+        The text with every line of a fenced block emptied, so line numbers still match.
+    """
     out, fenced = [], False
     for line in text.split("\n"):
         if line.lstrip().startswith(("```", "~~~")):
@@ -58,12 +73,28 @@ def without_code_blocks(text: str) -> str:
 
 
 def section(text: str, heading: str) -> str:
+    """Give the body of a level-two section.
+
+    Args:
+        text: Markdown source.
+        heading: The section's title, without the `## `.
+
+    Returns:
+        The text between that heading and the next level-two heading, or '' when absent.
+    """
     match = re.search(rf"(?ms)^##[ \t]+{re.escape(heading)}[ \t]*\n(.*?)(?=^##[ \t]|\Z)", text)
     return match.group(1) if match else ""
 
 
 def links(text: str) -> list[tuple[int, str]]:
-    """Relative link and image targets, with their line numbers."""
+    """Relative link and image targets, with their line numbers.
+
+    Args:
+        text: Markdown source.
+
+    Returns:
+        (line number, target) for each link or image that points inside the repository.
+    """
     found = []
     for number, line in enumerate(text.split("\n"), 1):
         for target in re.findall(r"\]\(\s*<?([^)\s>]+)>?(?:\s+\"[^\"]*\")?\s*\)", line):
@@ -76,7 +107,15 @@ def links(text: str) -> list[tuple[int, str]]:
 
 
 def quoted_paths(text: str, project: Path) -> list[tuple[int, str]]:
-    """Backticked tokens that claim to be a path inside the repository."""
+    """Backticked tokens that claim to be a path inside the repository.
+
+    Args:
+        text: Markdown source.
+        project: The project's root folder, used to tell a path from other code in backticks.
+
+    Returns:
+        (line number, path) for each such token.
+    """
     found = []
     for number, line in enumerate(text.split("\n"), 1):
         for token in re.findall(r"`([^`\s]+)`", line):
@@ -90,7 +129,14 @@ def quoted_paths(text: str, project: Path) -> list[tuple[int, str]]:
 
 
 def map_paths(architecture: str) -> list[str]:
-    """Paths listed in the first column of the architecture document's Map table."""
+    """Paths listed in the first column of the architecture document's Map table.
+
+    Args:
+        architecture: The content of the architecture document.
+
+    Returns:
+        The paths in the order of the table; empty when there is no Map table.
+    """
     paths = []
     for line in without_code_blocks(section(architecture, "Map")).split("\n"):
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
@@ -102,7 +148,14 @@ def map_paths(architecture: str) -> list[str]:
 
 
 def tracked_folders(project: Path) -> set[str] | None:
-    """Every folder that holds a file tracked by git; None when git cannot say."""
+    """Every folder that holds a file tracked by git; None when git cannot say.
+
+    Args:
+        project: The project's root folder.
+
+    Returns:
+        Folder paths relative to the project, with forward slashes.
+    """
     try:
         result = subprocess.run(["git", "-C", str(project), "ls-files", "-z"], capture_output=True, timeout=30)
     except (OSError, subprocess.SubprocessError):
@@ -118,6 +171,15 @@ def tracked_folders(project: Path) -> set[str] | None:
 
 
 def find_problems(project: Path) -> list[str]:
+    """Compare the README and the architecture document with the repository.
+
+    Args:
+        project: The project's root folder.
+
+    Returns:
+        One message per problem: a document missing or empty, a link or quoted path that leads
+        nowhere, a Map row for a folder that is gone, a source folder the Map does not list.
+    """
     problems: list[str] = []
     readme, architecture = read(project / README), read(project / ARCHITECTURE)
 
@@ -167,6 +229,14 @@ def find_problems(project: Path) -> list[str]:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Run the documents check from the command line.
+
+    Args:
+        argv: Arguments in place of the process's own, for tests.
+
+    Returns:
+        The exit code: 0 the documents match, 1 at least one problem, 2 neither document exists.
+    """
     parser = argparse.ArgumentParser(description="Check the README and the architecture document against the repository.")
     parser.add_argument("project", type=Path, nargs="?", default=Path(__file__).resolve().parents[2])
     project = parser.parse_args(argv).project.resolve()

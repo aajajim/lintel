@@ -34,7 +34,7 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-FRAMEWORK_VERSION = "0.11.1"
+FRAMEWORK_VERSION = "0.11.2"
 ROOT = Path(__file__).resolve().parent.parent
 CORE = ROOT / "core"
 BUILTIN_PROFILES = ROOT / "profiles"
@@ -68,7 +68,18 @@ SETTINGS_REFERENCE = FRAMEWORK_DIR / "tool-settings"
 
 
 def tool_settings(tool: str) -> tuple[dict, list[dict]]:
-    """The settings Lintel writes for a tool, and the rules it then expects to find there."""
+    """The settings Lintel writes for a tool, and the rules it then expects to find there.
+
+    Args:
+        tool: `claude` or `kilo`.
+
+    Returns:
+        The settings document as a dictionary, and the rules, each with `at`, one of `has`, `is`
+        or `mentions`, and `say`.
+
+    Raises:
+        InstallError: No settings are defined for the tool.
+    """
     rules: list[dict] = []
     if tool == "claude":
         own = "./" + SETTINGS_FILES["claude"].as_posix()
@@ -95,10 +106,32 @@ def tool_settings(tool: str) -> tuple[dict, list[dict]]:
 
 
 def settings_text(tool: str) -> str:
+    """Give the settings file Lintel writes for a tool.
+
+    Args:
+        tool: `claude` or `kilo`.
+
+    Returns:
+        The settings as indented JSON, ending with a newline.
+
+    Raises:
+        InstallError: No settings are defined for the tool.
+    """
     return json.dumps(tool_settings(tool)[0], indent=2) + "\n"
 
 
 def required_settings(tools: list[str]) -> dict:
+    """Describe what the project-side check must find in each tool's settings file.
+
+    Args:
+        tools: The tools the project uses.
+
+    Returns:
+        Settings file path to `reference` (the copy Lintel owns) and `rules`; stored in the manifest.
+
+    Raises:
+        InstallError: No settings are defined for one of the tools.
+    """
     return {SETTINGS_FILES[t].as_posix(): {"reference": (SETTINGS_REFERENCE / f"{t}.json").as_posix(),
                                            "rules": tool_settings(t)[1]} for t in tools}
 # Templates in this subfolder are installed under .lintel/templates/, not created in the project.
@@ -170,7 +203,20 @@ class InstallError(Exception):
 
 @dataclass
 class Profile:
-    """One profile found on disk."""
+    """One profile found on disk.
+
+    Attributes:
+        path: The profile's folder.
+        name: Its name, the last part of its id.
+        kind: `stack`, `rigor`, `delivery` or `pattern`.
+        version: The profile's own version.
+        summary: One line saying what it adds.
+        use_when: One line saying when to choose it.
+        slot: For a stack profile, the part of the system it covers, such as `backend`.
+        requires: Ids of profiles that must be selected with it.
+        conflicts: Ids of profiles it cannot be selected with.
+        source: `builtin`, or the extra folder it was found in.
+    """
 
     path: Path
     name: str
@@ -185,6 +231,7 @@ class Profile:
 
     @property
     def id(self) -> str:
+        """The id used to select the profile: `<slot>/<name>` for a stack profile, `<kind>/<name>` otherwise."""
         return f"{self.slot if self.kind == 'stack' else self.kind}/{self.name}"
 
     @property
@@ -196,7 +243,18 @@ class Profile:
 
 
 def load_profile(folder: Path, source: str) -> Profile:
-    """Read and validate one profile folder."""
+    """Read and validate one profile folder.
+
+    Args:
+        folder: The profile's folder, holding `profile.json` and `PROFILE.md`.
+        source: Where the folder was found, recorded on the profile.
+
+    Returns:
+        The profile.
+
+    Raises:
+        InstallError: A file is missing, or the manifest is invalid.
+    """
     manifest = folder / "profile.json"
     try:
         data = json.loads(manifest.read_text(encoding="utf-8"))
@@ -228,7 +286,17 @@ def load_profile(folder: Path, source: str) -> Profile:
 
 
 def discover(extra_dirs: list[Path]) -> dict[str, Profile]:
-    """Find every profile under the built-in folder and the extra ones."""
+    """Find every profile under the built-in folder and the extra ones.
+
+    Args:
+        extra_dirs: Folders given with `--profile-dir`.
+
+    Returns:
+        Profile id to profile.
+
+    Raises:
+        InstallError: A folder does not exist, a profile is invalid, or an id is defined twice.
+    """
     found: dict[str, Profile] = {}
     roots = [(BUILTIN_PROFILES, "builtin")] + [(d, str(d)) for d in extra_dirs]
     for root, source in roots:
@@ -246,7 +314,14 @@ def discover(extra_dirs: list[Path]) -> dict[str, Profile]:
 
 
 def checks_table_lacks_network_column(text: str) -> bool:
-    """True if a profile document has a Checks table without a `Needs network` column."""
+    """True if a profile document has a Checks table without a `Needs network` column.
+
+    Args:
+        text: The content of a `PROFILE.md`.
+
+    Returns:
+        False when the document has no Checks table, or the table has the column.
+    """
     inside = False
     for line in text.splitlines():
         if line.startswith("## "):
@@ -257,7 +332,19 @@ def checks_table_lacks_network_column(text: str) -> bool:
 
 
 def validate_selection(ids: list[str], available: dict[str, Profile]) -> list[Profile]:
-    """Check a selection and return its profiles in a stable order."""
+    """Check a selection and return its profiles in a stable order.
+
+    Args:
+        ids: The profile ids chosen.
+        available: Every profile found, by id.
+
+    Returns:
+        The chosen profiles ordered by kind, then slot, then name.
+
+    Raises:
+        InstallError: An id is unknown, a requirement is missing, two profiles conflict, or two
+            are chosen where only one is allowed.
+    """
     unknown = [i for i in ids if i not in available]
     if unknown:
         raise InstallError(
@@ -286,7 +373,17 @@ def validate_selection(ids: list[str], available: dict[str, Profile]) -> list[Pr
 
 
 def parse_agent(path: Path) -> tuple[dict[str, str], str]:
-    """Split a tool-neutral agent file into its frontmatter fields and its body."""
+    """Split a tool-neutral agent file into its frontmatter fields and its body.
+
+    Args:
+        path: The agent file.
+
+    Returns:
+        The fields (`name`, `description`, `access`) and the body.
+
+    Raises:
+        InstallError: The frontmatter or a field is missing, or `access` is not a known level.
+    """
     text = path.read_text(encoding="utf-8")
     if not text.startswith("---\n"):
         raise InstallError(f"{path}: missing frontmatter")
@@ -305,7 +402,16 @@ def parse_agent(path: Path) -> tuple[dict[str, str], str]:
 
 
 def render_agent(tool: str, fields: dict[str, str], body: str) -> str:
-    """Write an agent with the frontmatter the given tool expects."""
+    """Write an agent with the frontmatter the given tool expects.
+
+    Args:
+        tool: `claude` or `kilo`.
+        fields: The fields `parse_agent` returns.
+        body: The agent's instructions.
+
+    Returns:
+        The file's content for that tool.
+    """
     access = fields["access"]
     head: list[str] = []
     if tool == "claude":
@@ -326,7 +432,15 @@ def render_agent(tool: str, fields: dict[str, str], body: str) -> str:
 
 
 def catalogue(available: dict[str, Profile], selected: set[str]) -> str:
-    """Describe every available profile, marking the installed ones."""
+    """Describe every available profile, marking the installed ones.
+
+    Args:
+        available: Every profile found, by id.
+        selected: Ids of the profiles installed in the project.
+
+    Returns:
+        The text of `.lintel/profiles.md`.
+    """
     lines = [
         "# Profile catalogue",
         "",
@@ -350,7 +464,19 @@ def catalogue(available: dict[str, Profile], selected: set[str]) -> str:
 def managed_files(
     tools: list[str], chosen: list[Profile], available: dict[str, Profile]
 ) -> dict[Path, str]:
-    """Build every framework-owned file as relative path -> content."""
+    """Build every framework-owned file as relative path -> content.
+
+    Args:
+        tools: The tools the project uses.
+        chosen: The selected profiles, validated.
+        available: Every profile found, for the catalogue.
+
+    Returns:
+        Every file Lintel owns in the project, by path relative to the project.
+
+    Raises:
+        InstallError: Two sources provide the same workflow, agent, tool or file.
+    """
     files: dict[Path, str] = {}
     docs = FRAMEWORK_DIR
     files[docs / "README.md"] = OWNERSHIP_NOTE
@@ -405,12 +531,29 @@ def managed_files(
 
 
 def file_hash(content: str) -> str:
-    """The hash recorded in the manifest for a file the installer writes."""
+    """The hash recorded in the manifest for a file the installer writes.
+
+    Args:
+        content: The file's text.
+
+    Returns:
+        The hash as lower-case hexadecimal.
+    """
     return check_tool.content_hash(content.encode("utf-8"))
 
 
 def prompt_selection(available: dict[str, Profile]) -> list[str]:
-    """Ask for the selection, one group at a time."""
+    """Ask for the selection, one group at a time.
+
+    Args:
+        available: Every profile found, by id.
+
+    Returns:
+        The ids chosen.
+
+    Raises:
+        InstallError: An answer is not one of the choices offered.
+    """
     ids: list[str] = []
     slots = sorted({p.slot for p in available.values() if p.kind == "stack"})
     for group in slots + list(SINGLE):
@@ -441,10 +584,29 @@ def prompt_selection(available: dict[str, Profile]) -> list[str]:
 
 
 def split_ids(value: str | None) -> list[str]:
+    """Split a comma-separated option.
+
+    Args:
+        value: The option's value, or None when it was not given.
+
+    Returns:
+        The items, trimmed, empty ones dropped.
+    """
     return [v.strip() for v in (value or "").split(",") if v.strip()]
 
 
 def run(args: argparse.Namespace) -> int:
+    """Install, update or check Lintel in a project, as the arguments ask.
+
+    Args:
+        args: The parsed command line.
+
+    Returns:
+        0 when done, or when `--check` finds the project intact; 1 when `--check` finds problems.
+
+    Raises:
+        InstallError: The project or the selection is not valid.
+    """
     extra = [Path(d).resolve() for d in args.profile_dir]
 
     if args.list:
@@ -628,6 +790,14 @@ def run(args: argparse.Namespace) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Run the installer from the command line.
+
+    Args:
+        argv: Arguments in place of the process's own, for tests.
+
+    Returns:
+        The exit code: 0 done, 1 `--check` found problems, 2 the request cannot be carried out.
+    """
     parser = argparse.ArgumentParser(
         description="Install or update Lintel in a project.",
         epilog="Run with --list to see the available profiles.",
