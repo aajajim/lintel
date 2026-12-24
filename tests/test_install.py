@@ -448,7 +448,7 @@ class ProjectCheckTests(unittest.TestCase):
         self.assertIn("Lintel is not installed", result.stderr)
 
     def test_check_uses_the_standard_library_only(self) -> None:
-        for tool in ("check.py", "status.py"):
+        for tool in ("check.py", "status.py", "docs_check.py"):
             tree = ast.parse((ROOT / "core/tools" / tool).read_text())
             for node in ast.walk(tree):
                 names = []
@@ -458,6 +458,154 @@ class ProjectCheckTests(unittest.TestCase):
                     names = [node.module or ""]
                 for name in names:
                     self.assertIn(name.split(".")[0], sys.stdlib_module_names | {"__future__"}, f"{tool}: {name}")
+
+
+ARCHITECTURE = """# Architecture: Sample shop
+
+Last structural change: plan 0001, 2026-01-10
+
+## Context
+
+```mermaid
+flowchart LR
+    buyer([Buyer]) --> shop[Shop]
+```
+
+A request arrives as `application/json`. See [the brief](brief.md).
+
+## Map
+
+| Path | What lives there | Open first |
+|------|------------------|------------|
+| `backend/app/api` | routes | `backend/app/api/orders.py` |
+| `backend/app/domain` | rules | |
+| `docs/` | documents | |
+"""
+
+
+class DocsCheckTests(unittest.TestCase):
+    """`.lintel/tools/docs_check.py`: the README and the architecture page match the repository."""
+
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.project = Path(self._tmp.name)
+        self.addCleanup(self._tmp.cleanup)
+        code, out = run(self.project, "--profiles", "database/sqlite")
+        self.assertEqual(code, 0, out)
+
+    def tool(self, *args: str) -> tuple[int, str]:
+        result = subprocess.run(
+            [sys.executable, "-I", ".lintel/tools/docs_check.py", *args],
+            cwd=self.project, capture_output=True, text=True,
+        )
+        return result.returncode, result.stdout + result.stderr
+
+    def write(self, rel: str, text: str) -> None:
+        path = self.project / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+
+    def true_documents(self) -> None:
+        self.write("backend/app/api/orders.py", "")
+        self.write("backend/app/domain/order.py", "")
+        self.write("README.md", "# Sample shop\n\nRun `backend/app/api/orders.py`. "
+                                "See [the architecture](docs/architecture.md).\n\n```\nold/path/in/a/code/block\n```\n")
+        self.write("docs/architecture.md", ARCHITECTURE)
+
+    def git(self, *args: str) -> None:
+        try:
+            subprocess.run(["git", "-C", str(self.project), "-c", "user.name=T", "-c", "user.email=t@example.com",
+                            "-c", "commit.gpgsign=false", *args], check=True, capture_output=True)
+        except (OSError, subprocess.CalledProcessError):
+            self.skipTest("git is not available")
+
+    def test_project_just_installed_has_a_template_to_fill_in(self) -> None:
+        self.assertTrue((self.project / "docs/architecture.md").is_file(), "created once, as a project document")
+        self.assertNotIn("docs/architecture.md", json.loads((self.project / ".lintel/manifest.json").read_text())["managed"])
+        self.write("README.md", "# x\n\nSee docs/architecture.md\n")
+        code, out = self.tool()
+        self.assertEqual(code, 1, out)
+        self.assertIn("still the template", out)
+
+    def test_true_documents_pass(self) -> None:
+        self.true_documents()
+        code, out = self.tool()
+        self.assertEqual(code, 0, out)
+        self.assertIn("match the repository", out)
+
+    def test_each_kind_of_drift_is_reported(self) -> None:
+        self.true_documents()
+        (self.project / "backend/app/api/orders.py").rename(self.project / "backend/app/api/order_routes.py")
+        self.write("README.md", (self.project / "README.md").read_text().replace("(docs/architecture.md)", "(docs/arch.md)"))
+        code, out = self.tool()
+        self.assertEqual(code, 1, out)
+        self.assertIn("README.md:3: `backend/app/api/orders.py` does not exist", out)
+        self.assertIn("README.md:3: link to docs/arch.md, which does not exist", out)
+        self.assertIn("README.md: does not point to docs/architecture.md", out)
+        self.assertIn("docs/architecture.md:18: `backend/app/api/orders.py` does not exist", out)
+        self.assertNotIn("application/json", out)
+        self.assertNotIn("old/path", out, "code blocks are not judged")
+        self.assertNotIn("brief.md", out, "a link is resolved from the document's own folder")
+
+    def test_architecture_page_needs_a_diagram_and_a_map(self) -> None:
+        self.true_documents()
+        self.write("docs/architecture.md", "# Architecture: Sample shop\n\n## Map\n\n| Path | What |\n|---|---|\n")
+        code, out = self.tool()
+        self.assertEqual(code, 1, out)
+        self.assertIn("no diagram", out)
+        self.assertIn("the Map table lists no path", out)
+        self.write("docs/architecture.md", ARCHITECTURE + "| `backend/app/billing` | invoices | |\n")
+        code, out = self.tool()
+        self.assertIn("Map lists `backend/app/billing`, which does not exist", out)
+
+    def test_folder_added_beside_mapped_ones_must_join_the_map(self) -> None:
+        self.true_documents()
+        self.git("init", "-q")
+        self.git("add", "-A")
+        code, out = self.tool()
+        self.assertEqual(code, 0, "a folder containing listed folders is covered, hidden folders are not judged: " + out)
+        self.write("backend/app/services/pay.py", "")
+        self.write("backend/app/scratch/notes.py", "")
+        self.git("add", "backend/app/services")
+        code, out = self.tool()
+        self.assertEqual(code, 1, out)
+        self.assertIn("`backend/app/services/` is not in the Map, though folders beside it are", out)
+        self.assertNotIn("scratch", out, "an untracked folder is not judged")
+
+    def test_it_changes_nothing_and_reports_a_folder_without_documents(self) -> None:
+        self.true_documents()
+        before = {p: p.read_bytes() for p in self.project.rglob("*") if p.is_file()}
+        self.tool()
+        self.assertEqual(before, {p: p.read_bytes() for p in self.project.rglob("*") if p.is_file()})
+        with tempfile.TemporaryDirectory() as empty:
+            code, out = self.tool(empty)
+        self.assertEqual(code, 2)
+        self.assertIn("neither README.md nor docs/architecture.md", out)
+
+    def test_workflows_write_keep_and_check_the_documents(self) -> None:
+        for rel, needles in {
+            "core/lifecycle.md": ("## Documents that stay true", "docs_check.py"),
+            "core/workflows/skeleton/SKILL.md": ("docs_check.py", "Write `README.md`", "Fill in `docs/architecture.md`"),
+            "core/workflows/adopt/SKILL.md": ("docs/architecture.md", "docs_check.py"),
+            "core/workflows/build/SKILL.md": ("Keep the documents true", "`README.md`", "`docs/architecture.md`"),
+            "core/workflows/review/SKILL.md": ("**Documentation.**",),
+            "core/workflows/ship/SKILL.md": ("follow `README.md`",),
+            "core/templates/AGENTS.md": ("docs/architecture.md",),
+            "profiles/rigor/standard/PROFILE.md": ("Documentation in the code", "docs_check.py"),
+        }.items():
+            text = (ROOT / rel).read_text()
+            for needle in needles:
+                self.assertIn(needle, text, rel)
+        steps = re.findall(r"(?m)^(\d+)\. ", (ROOT / "core/workflows/build/SKILL.md").read_text())
+        self.assertEqual(steps, [str(n) for n in range(1, len(steps) + 1)], "build steps are numbered in order")
+
+    def test_code_documentation_is_checked_from_standard_in_every_language_profile(self) -> None:
+        for pid, word in (("backend/python-fastapi", "Docstrings"), ("frontend/react-ts", "Documented exports"),
+                          ("frontend/angular", "Documented public members")):
+            text = (ROOT / "profiles/stack" / pid / "PROFILE.md").read_text()
+            row = [line for line in text.splitlines() if line.startswith(f"| {word}")]
+            self.assertEqual(len(row), 1, pid)
+            self.assertIn("| standard |", row[0], pid)
 
 
 SAMPLE = {

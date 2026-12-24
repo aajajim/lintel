@@ -9,6 +9,9 @@
   the API boundary.
 - Business logic lives in `domain` as plain Python with no framework,
   database or network import, so it can be tested without any of them.
+- Every module opens with a docstring saying what it is for, and every
+  public class and function has one starting with a one-line purpose
+  (Google style). A comment gives a reason, never a paraphrase of the code.
 - Settings come from the environment through one `config` module.
 - Structured JSON logs with a request identifier on every line.
 - Errors raised by the domain are mapped to HTTP responses in one place.
@@ -71,7 +74,8 @@ backend/
 | Tests                    | pytest                                  | standard      | no |
 | API schema stays in sync | test comparing the generated schema     | standard      | no |
 | Dependency audit         | pip-audit, lock file committed          | standard      | yes |
-| Docstrings               | Ruff docstring rules on every package, module, class and function: purpose, arguments, return value, errors raised | regulated | no |
+| Docstrings               | Ruff docstring rules (Google convention): every module, public class and public function has one | standard | no |
+| Full docstrings          | Ruff docstring rules on private members too, with arguments, return value and errors raised | regulated | no |
 | Test coverage floor      | coverage threshold in CI                | regulated     | no |
 | Performance budget       | timed tests on the critical endpoints   | regulated     | no |
 

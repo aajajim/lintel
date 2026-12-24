@@ -29,8 +29,9 @@ Build no feature from the spec in this workflow.
 6. Wire every check the profiles require at the installed rigor level
    behind a single check command with two levels (see `The check command`
    in `.lintel/lifecycle.md`). `check` runs every check a profile marks
-   `Needs network: no`, together with `python .lintel/tools/check.py`,
-   and prints one line for each check it leaves out. `check --full` adds
+   `Needs network: no`, together with `python .lintel/tools/check.py`
+   and `python .lintel/tools/docs_check.py`, and prints one line for each
+   check it leaves out. `check --full` adds
    those marked `Needs network: yes`. Run `check` in a pre-commit hook and
    `check --full` in CI.
 7. Turn each invariant in `docs/domain/invariants.md` into a constraint or
@@ -45,12 +46,24 @@ Build no feature from the spec in this workflow.
     included. Keep it short.
 11. Add `status.html` to `.gitignore`: it is the page written by
     `python .lintel/tools/status.py`, regenerated at will, never committed.
+12. Write `README.md` for a person who has never seen the project: what it
+    is in two sentences, what must be installed, how to install, run and
+    check it, where settings come from, and a pointer to
+    `docs/architecture.md`. Then follow it yourself from a fresh clone.
+13. Fill in `docs/architecture.md` from its template, for the skeleton as
+    it stands: the context from the spec and the integration contracts,
+    the building blocks and their allowed dependencies from the profiles'
+    layer rules, the Map with one row per folder created, the entities
+    known so far, the one flow the skeleton has. Replace every example
+    diagram; leave none of the template's placeholders.
 
 ## Exit check
 
 Show the command and its output for each line; a statement is not evidence.
 
 - A fresh clone, following only the README, passes `check`.
+- `python .lintel/tools/docs_check.py` passes, and fails when a folder is
+  added beside those in the architecture Map.
 - `check` passes with the network off, and names each check it left to
   `check --full`.
 - CI, which runs `check --full`, is green on the main branch.

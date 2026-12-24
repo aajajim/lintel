@@ -60,7 +60,7 @@ def lifecycle():
         ("2 Domain", "glossary, rules", "invariants, actors"),
         ("3 Spec", "spec", "testable criteria"),
         ("4 Design", "decisions", "contracts"),
-        ("5 Skeleton", "empty app, CI", "deploy path proven"),
+        ("5 Skeleton", "empty app, CI", "README, architecture"),
         ("6 Build", "code and tests", "one task a session"),
         ("7 Ship", "release", "verified, reversible"),
         ("8 Evolve", "change proposal", "against the spec"),

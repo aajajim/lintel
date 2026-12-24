@@ -18,7 +18,9 @@ production by hand.
    ready to merge, and a person has approved the merge. If any is missing,
    stop.
 2. Confirm CI, which runs `check --full`, is green on the merged main
-   branch, from a clean checkout.
+   branch, from a clean checkout. Use that checkout to follow `README.md`
+   step by step: install, check, run. A step that fails or is missing is
+   corrected in the README before the release, as a fix through `build`.
 3. Run the scans and read their output: secrets, dependency
    vulnerabilities, static analysis. A new finding blocks the release or
    gets a written, approved exception.

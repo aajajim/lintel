@@ -9,9 +9,10 @@ stack profile marks `regulated` is mandatory, and the rules below hold.
   all code. No suppression without a comment giving the reason. Stack
   profiles that already require it from `standard` say so in their
   `Checks` table.
-- **Documentation in the code.** Every package, module, class and function
-  states its purpose, inputs, outputs and the errors it raises. A
-  documentation linter fails the build when one is missing.
+- **Documentation in the code.** Beyond the purpose the standard profile
+  asks of public code: every package, module, class and function, private
+  ones included, states its purpose, inputs, outputs and the errors it
+  raises. A documentation linter fails the build when one is missing.
 - **Blocking CI.** CI runs `check --full`, the level that includes the
   checks needing the network. A merge is impossible unless all of these pass: types,
   documentation, tests with the coverage floor, security analysis, secret

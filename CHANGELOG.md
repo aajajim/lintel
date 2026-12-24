@@ -1,5 +1,43 @@
 # Changelog
 
+## 0.10.0 (2026-12-24)
+
+Documentation that stays true: in the code, in the README, and on one
+architecture page.
+
+- Documentation in the code is required from `rigor/standard`: every
+  module, and every public class and function, states its purpose. The
+  Python profile checks it with Ruff's docstring rules; the React and
+  Angular profiles with ESLint JSDoc rules on exports. `regulated` keeps
+  the fuller form (private members, arguments, return value, errors).
+- `docs/architecture.md`, a new project document created from a template:
+  one paragraph, context, building blocks, a Map of the folders, main
+  entities, main flows, where to start reading, decisions that shape it,
+  with Mermaid diagrams. `skeleton` and `adopt` write it.
+- `skeleton` writes `README.md` to a stated content and follows it from a
+  fresh clone.
+- `build` has a new step: document the code written, and update
+  `README.md` and `docs/architecture.md` in the same commit as a change
+  that affects them. `review` has a Documentation category. `ship`
+  follows the README from a clean checkout.
+- `.lintel/tools/docs_check.py`, installed in every project and wired into
+  `check`: fails on a dead link or path in either document, a README that
+  does not point to the architecture page, an architecture page still the
+  template or without a diagram, a Map path that does not exist, and a
+  tracked folder beside those in the Map that is not listed.
+- `status.py` shows when `README.md` and `docs/architecture.md` last
+  changed and how many commits came since.
+- The lifecycle gains a section `Documents that stay true`; the project
+  `AGENTS.md` template names both documents and the rule. The lifecycle
+  figure names them at Skeleton. Design record 0012.
+
+To update a project: run the installer once. It creates
+`docs/architecture.md` as a template if the project has none. Have it
+filled in (the `adopt` workflow's step 4 describes how), correct the
+README, then add `python .lintel/tools/docs_check.py` to the check
+command. The documentation linters now required from `standard` will
+report existing code: plan it as a gap, with a ratchet if it is large.
+
 ## 0.9.1 (2026-12-24)
 
 Python back-end profile (`backend/python-fastapi`):

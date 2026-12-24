@@ -37,7 +37,8 @@ frontend/
 | End to end                    | Playwright                        | standard      | no |
 | Accessibility                 | axe inside the Playwright tests   | standard      | no |
 | Dependency audit              | `npm audit`, lock file committed  | standard      | yes |
-| Documented exports            | ESLint JSDoc rules on exports     | regulated     | no |
+| Documented exports            | ESLint JSDoc rules: every exported symbol has a description | standard | no |
+| Full JSDoc                    | ESLint JSDoc rules: parameters, return value and thrown errors on every export | regulated | no |
 | Bundle size budget            | size check in CI                  | regulated     | no |
 
 ## At skeleton

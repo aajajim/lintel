@@ -78,6 +78,10 @@ Write for an agent that reads the file cold:
   a local file is `no`. Checks marked `yes` run in `check --full` only, so
   that `check` passes offline. The installer prints a note for a stack
   profile whose table has no such column, and treats its checks as `no`.
+- A stack profile for a language names, in `Conventions` and in `Checks`,
+  how code is documented and the linter that checks it from `standard`:
+  at least the purpose of every module and of every public class and
+  function.
 - A rule a profile says is enforced automatically is proved at the
   skeleton stage by breaking it once. Say in `At skeleton` which
   violation to try when the obvious one would not exercise the rule.
@@ -108,7 +112,7 @@ Write for an agent that reads the file cold:
 - Files under `tools/` are installed in the project's `.lintel/tools/`
   and stay the framework's: they are replaced on every update and removed
   when the profile is removed. Refer to them by that path in the profile's
-  text. They must be text files. `check.py` and `status.py` are taken by the core.
+  text. They must be text files. `check.py`, `status.py` and `docs_check.py` are taken by the core.
 
 ## What must not go in a profile
 

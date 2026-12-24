@@ -15,7 +15,7 @@ optional data patterns) comes from profiles you choose at installation.
 
 ![The eight stages of the lifecycle, from Frame to Evolve, each with the artifact it produces, and the loop back to Spec for each new change](assets/lifecycle.svg)
 
-Status: version 0.9.1, an early release tested on small projects only.
+Status: version 0.10.0, an early release tested on small projects only.
 
 ## How it works, in five pictures
 
@@ -90,7 +90,7 @@ my-project/
     manifest.json    installed profiles, version, every owned file with its sha256
     lifecycle.md  catalogue.md  profiles/  templates/
     LICENSE          Lintel's MIT licence, which travels with the vendored files
-    tools/           check.py, status.py, and the scripts profiles provide
+    tools/           check.py, status.py, docs_check.py, and the scripts profiles provide
   status.html        written by status.py; keep it out of git
   .claude/  .agents/  .kilo/    workflows and agents, where each tool reads them
 ```
@@ -170,7 +170,7 @@ values, for services and for adapters, each adapter behind a protocol and
 handed to its service in one wiring module; stateless calculations stay
 functions.
 
-`rigor/regulated` adds: strict typing in every stack, mandatory documentation in the code,
+`rigor/regulated` adds: strict typing in every stack, full documentation in the code (private members, arguments, returns, errors),
 blocking CI, architecture rules verified automatically, architecture
 decisions recorded before the code that depends on them, every built
 acceptance criterion traced to its tests by a `Proved by:` line, a data
@@ -340,6 +340,47 @@ Existing project:
 An extension to a shipped system starts as `docs/changes/NNN-name.md`, then
 follows the daily loop.
 
+## Documentation that stays true
+
+Code written by agents is easy to produce and hard to enter. Lintel keeps
+three things for the person who opens the project later, and treats each
+as part of the change, not as a clean-up for afterwards.
+
+| What | For whom | Written by | Kept true by |
+|---|---|---|---|
+| Documentation in the code: the purpose of every module and of every public class and function; comments that give reasons | whoever reads or changes a file | `/build`, with the code | the stack profile's documentation linter, required from `rigor/standard`; `/review` |
+| `README.md`: from a fresh clone to a running, checked application | whoever installs or runs the project | `/skeleton` or `/adopt` | `/build` in the same commit as a change to install, configuration, run or check; `/review`; `/ship`, which follows it from a clean checkout; `docs_check.py` |
+| `docs/architecture.md`: the whole system on one page | a newcomer to the code | `/skeleton` or `/adopt`, from a template | `/build` in the same commit as a change of structure; `/review`; `docs_check.py` |
+
+The architecture page has the same sections in every project: one
+paragraph, the context (who and what the system talks to), the building
+blocks and which may depend on which, a Map of the folders, the main
+entities, the main flows, where to start reading, and the decisions that
+shape it. Diagrams are Mermaid blocks: text in the repository, reviewed in
+a diff like code, drawn by GitHub, GitLab and most editors. Where a host
+does not draw them, the Map and the text still read.
+[A filled-in example](docs/architecture-example.md) shows the page for an
+invented project.
+
+`python .lintel/tools/docs_check.py` is the machine part, wired into
+`check` by `/skeleton`. It fails when:
+
+- a relative link in either document points nowhere;
+- a path written in backticks, such as `backend/app/api`, no longer exists;
+- the README does not point to the architecture page;
+- the architecture page is still the template, has no diagram, or lists a
+  path in its Map that does not exist;
+- a folder tracked by git sits beside folders the Map lists and is not in
+  it: the structure grew and the page did not.
+
+It cannot judge whether a sentence is true. That is the reviewer's part:
+`/review` has a Documentation category for a module without a stated
+purpose, a README that misses a changed command, a diagram that misses a
+new block.
+
+Under `rigor/regulated`, documentation in the code goes further: private
+members too, with arguments, return value and errors raised.
+
 ## Seeing where the project stands
 
 ![The status page is built from the files the lifecycle already writes: brief, domain, spec, decisions, plans, changes, releases and the git history go into status.py, which writes one page showing what is waiting for you, the stages, the criteria, the plans and recent commits](assets/status.svg)
@@ -434,7 +475,7 @@ core/
   agents/                 builder, reviewer, security-reviewer, ux-verifier
   templates/              files created once in a project; on-demand/ ones
                           go to .lintel/templates/ for a workflow to copy
-  tools/                  check.py and status.py, installed in every project
+  tools/                  check.py, status.py and docs_check.py, installed in every project
 profiles/
   stack/<slot>/<name>/    profile.json, PROFILE.md
   rigor/<name>/           a profile may add workflows/, agents/,
@@ -464,7 +505,8 @@ The tests install the framework into temporary folders in several
 combinations, check every shipped profile, workflow and agent for a valid
 format, run each project's own `check.py` against hand edits, deletions
 and old manifests, run `status.py` on a sample project and compare its
-counts, exercise the acceptance test book and results scripts,
+counts, run `docs_check.py` on documents that are true and on ones that
+have drifted, exercise the acceptance test book and results scripts,
 and fail if a diagram is out of date, a workflow names `docs/spec.md`
 without the spec folder alternative, or a stack profile's `Checks` table
 lacks its `Needs network` column.
@@ -482,6 +524,9 @@ lacks its `Needs network` column.
 - The status page reads documents written in the forms the templates give.
   A plan whose tasks are not numbered checkboxes, or a document without a
   `Status:` line, is shown with less detail, not with an error.
+- `docs_check.py` verifies links, paths and the architecture Map, not
+  meaning. A README that describes a command wrongly passes it; the
+  reviewer and `/ship` are there for that.
 - `/run` needs a tool whose main session can start agents. A coordinator
   that is itself a delegated agent is not supported; `/run` stops there.
 - The acceptance test book keeps answers in the tester's browser until

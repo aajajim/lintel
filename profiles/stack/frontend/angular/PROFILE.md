@@ -78,7 +78,8 @@ another feature.
 | End to end                     | Playwright                             | standard      | no |
 | Accessibility                  | axe inside the Playwright tests        | standard      | no |
 | Dependency audit               | `npm audit`, lock file committed       | standard      | yes |
-| Documented public members      | ESLint JSDoc rules on exported symbols | regulated     | no |
+| Documented public members      | ESLint JSDoc rules: every exported symbol has a description | standard | no |
+| Full JSDoc                     | ESLint JSDoc rules: parameters, return value and thrown errors on every export | regulated | no |
 | Bundle budgets                 | `budgets` in `angular.json`, as errors | regulated     | no |
 
 ## At skeleton

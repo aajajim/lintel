@@ -34,7 +34,7 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-FRAMEWORK_VERSION = "0.9.1"
+FRAMEWORK_VERSION = "0.10.0"
 ROOT = Path(__file__).resolve().parent.parent
 CORE = ROOT / "core"
 BUILTIN_PROFILES = ROOT / "profiles"
@@ -99,6 +99,10 @@ that are out of date against that version.
 the project stands: stages, criteria built and proved, each plan's tasks,
 and what is waiting for a person. It reads `docs/` and the git history and
 records nothing. Keep `status.html` out of git.
+
+`python .lintel/tools/docs_check.py` checks `README.md` and
+`docs/architecture.md` against the repository: links, paths, and the
+architecture Map. Put it in the project's check command.
 """
 
 

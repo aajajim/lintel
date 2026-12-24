@@ -22,6 +22,9 @@ wrong twice or cannot learn from the code.
 
 ## Where things are
 
+- `README.md`: from a fresh clone to a running, checked application.
+- `docs/architecture.md`: the whole system on one page, with diagrams and
+  a map of the folders. Read it before a task that touches the structure.
 - `docs/brief.md`: why this exists and for whom.
 - `docs/domain/`: glossary, business rules (`BR-n`), invariants, actors.
 - `docs/spec.md`, or `docs/spec/` for a spec split by area with its index
@@ -45,6 +48,8 @@ wrong twice or cannot learn from the code.
 - Never commit secrets or credentials.
 - Record a decision in `docs/decisions/` when choosing between real
   alternatives.
+- Document the code you write, and update `README.md` and
+  `docs/architecture.md` in the same commit as a change that affects them.
 
 ## Project-specific notes
 

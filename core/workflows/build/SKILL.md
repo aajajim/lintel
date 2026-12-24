@@ -28,10 +28,20 @@ Do one task only. Do not start the next one.
    empty, loading and error states and the use of the design system.
 6. Run the check command (`check`, the level that needs no network).
    Fix what it reports. The network checks run in CI with `check --full`.
-7. Update the plan: mark the task done, and record under Progress anything
+7. Keep the documents true, in this same commit (see `Documents that stay
+   true` in `.lintel/lifecycle.md`):
+   - the code you wrote: each new module says what it is for, each new or
+     changed public class and function what it does, in the form the
+     profile requires; a comment where the reason is not obvious;
+   - `README.md`, if the task changes what must be installed, how the
+     project is installed, configured, run or checked;
+   - `docs/architecture.md`, if the task adds, moves or removes a folder,
+     a building block, an outside system, an entity or a main flow: the
+     diagram, the Map row and the `Last structural change` line.
+8. Update the plan: mark the task done, and record under Progress anything
    surprising and any decision taken. A decision between real alternatives
    also gets a record in `docs/decisions/`.
-8. Commit. The message names the task and the criteria, for example
+9. Commit. The message names the task and the criteria, for example
    `plan 003 task 2: upload validation (AC-7, AC-8)`.
 
 ## Rules
@@ -53,6 +63,8 @@ Show the command and its output; a statement is not evidence.
 
 - The new test failed before the change and passes after it.
 - The check command passes.
+- What the task changed in the structure or in the way the project is run
+  is in `docs/architecture.md` and `README.md`, in the same commit.
 - The plan shows the task as done, with notes.
 - The work is committed.
 

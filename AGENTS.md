@@ -18,7 +18,7 @@ it.
 - `core/templates/`: files created once in a project; those under
   `on-demand/` go to `.lintel/templates/` for a workflow to copy.
 - `core/tools/`: scripts installed in every project under `.lintel/tools/`,
-  standard library only: `check.py` and `status.py`.
+  standard library only: `check.py`, `status.py` and `docs_check.py`.
 - `profiles/`: stack, rigor, delivery and pattern profiles.
 - `docs/`: guides for people who use the framework, such as
   `creating-a-profile.md`.

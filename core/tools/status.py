@@ -8,8 +8,8 @@ Usage, from anywhere:
 
 The project defaults to the folder that contains `.lintel/`. Nothing is
 recorded here: every figure is read from `docs/` (brief, domain, spec,
-decisions, plans, changes, releases), from `AGENTS.md` and from the git
-history, each time the script runs. It writes one file, `status.html`, which
+decisions, plans, changes, releases), from `AGENTS.md`, `README.md` and the
+git history, each time the script runs. It writes one file, `status.html`, which
 is self-contained and should be ignored by git, and never changes any other.
 
 It needs Python 3.10 or later and nothing else. git is used if present.
@@ -139,6 +139,21 @@ def read_git(project: Path, now: datetime) -> dict | None:
                             "ref": ref, "subject": parts[3], "body": parts[4]})
     branch = (git(project, "rev-parse", "--abbrev-ref", "HEAD") or "").strip()
     return {"branch": branch, "commits": commits}
+
+
+def read_documents(project: Path, now: datetime) -> list[dict]:
+    """When the README and the architecture page last changed, and how many commits came since."""
+    documents = []
+    for rel in ("README.md", "docs/architecture.md"):
+        entry = {"file": rel, "exists": (project / rel).is_file(), "ago": "", "commits_since": None}
+        last = git(project, "log", "-1", "--format=%H%x1f%cI", "--", rel)
+        if entry["exists"] and last and last.strip():
+            commit, when = last.strip().split("\x1f")
+            since = git(project, "rev-list", "--count", f"{commit}..HEAD")
+            entry["ago"] = ago(when, now)
+            entry["commits_since"] = int(since) if since and since.strip().isdigit() else None
+        documents.append(entry)
+    return documents
 
 
 def read_criteria(docs: Path) -> tuple[list[dict], str, list[dict]]:
@@ -378,6 +393,7 @@ def collect(project: Path, now: datetime | None = None) -> dict:
                                 for s in slices]},
         "plans": [{k: v for k, v in p.items() if k not in ("built_ids", "planned_ids")} for p in plans],
         "changes": [{k: c[k] for k in ("id", "name", "status", "kind")} for c in changes],
+        "documents": read_documents(project, now),
         "releases": releases,
         "waiting": waiting,
     }
@@ -408,6 +424,11 @@ def as_text(data: dict) -> str:
     if data["git"] and data["git"]["recent"]:
         last = data["git"]["recent"][0]
         lines.append(f"Last commit: {last['ago']}, {last['subject'][:70]}")
+    for doc in data["documents"]:
+        if not doc["exists"]:
+            lines.append(f"{doc['file']}: missing")
+        elif doc["commits_since"]:
+            lines.append(f"{doc['file']}: last changed {doc['ago']}, {doc['commits_since']} commit(s) since")
     lines.append("Waiting for you:" if data["waiting"] else "Waiting for you: nothing")
     lines += [f"  - {item}" for item in data["waiting"]]
     return "\n".join(lines)
@@ -545,6 +566,15 @@ def as_html(data: dict, refresh: int = 0) -> str:
             out.append(f'<tr><td>{e(change["id"])}</td><td>{e(change["name"])}</td><td>{e(change["kind"])}</td>'
                        f'<td>{e(change["status"])}</td></tr>')
         out.append("</table></div></section>")
+
+    out.append('<section><h2>Documents for a newcomer</h2><div class="scroll"><table><tr><th>Document</th>'
+               '<th>Last changed</th><th class="num">Commits since</th></tr>')
+    for doc in data["documents"]:
+        since = "" if doc["commits_since"] is None else doc["commits_since"]
+        changed = e(doc["ago"]) or "not committed yet" if doc["exists"] else "missing"
+        out.append(f'<tr><td><code>{e(doc["file"])}</code></td><td>{changed}</td><td class="num">{since}</td></tr>')
+    out.append('</table></div><p class="muted">Whether they still match the code is checked by '
+               '<code>python .lintel/tools/docs_check.py</code>, part of the check command.</p></section>')
 
     if data["git"] and data["git"]["recent"]:
         out.append('<section><h2>Recent commits</h2><div class="scroll"><table><tr><th>When</th><th>Branch</th><th>Commit</th></tr>')

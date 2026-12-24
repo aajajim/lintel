@@ -19,8 +19,10 @@ Describe what exists; do not describe what should exist.
 2. Run what already exists: tests, linters, the build. Record the baseline
    exactly, including what fails. Fix nothing.
 3. Write `AGENTS.md` with the real commands and a map of where things are.
-4. Write `docs/decisions/0001-current-architecture.md` describing the
-   actual structure and the rules the code really follows. Where the code
+4. Fill in `docs/architecture.md` from its template with the structure as
+   it is: context, building blocks, the Map of folders, main entities and
+   main flows. Write `docs/decisions/0001-current-architecture.md` for
+   the rules the code really follows. Where the code
    is inconsistent, say so. Compare with the installed profiles in
    `.lintel/profiles/` and list each difference as a gap, not as
    something to fix now.
@@ -50,7 +52,10 @@ Describe what exists; do not describe what should exist.
     command` in `.lintel/lifecycle.md`): `check`, which needs no network,
     in a pre-commit hook, and `check --full` in CI.
     Add `status.html`, the page written by
-    `python .lintel/tools/status.py`, to `.gitignore`.
+    `python .lintel/tools/status.py`, to `.gitignore`. Put
+    `python .lintel/tools/docs_check.py` in the check command once
+    `README.md` and `docs/architecture.md` pass it; correcting the README
+    is among the first gaps to close.
 11. Agree with the user the order in which gaps will be closed. Each gap
     becomes a change handled by the normal `plan`, `build`, `review` loop.
 

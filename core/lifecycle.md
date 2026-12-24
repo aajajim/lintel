@@ -9,7 +9,7 @@ A stage is done when its exit check passes, not when the agent says so.
 | 2 | Domain   | `docs/domain/`                         | Terms defined once; every invariant is checkable; approved |
 | 3 | Spec     | `docs/spec.md` or `docs/spec/`         | Every criterion is testable; every screen has its states |
 | 4 | Design   | `docs/decisions/`, `docs/integrations/` | Rules exist as machine-checked config; contracts written |
-| 5 | Skeleton | Running empty app, CI pipeline         | Fresh clone passes `check`; CI green; deploy path proven |
+| 5 | Skeleton | Running empty app, CI pipeline, `README.md`, `docs/architecture.md` | Fresh clone passes `check`; CI green; deploy path proven |
 | 6 | Build    | Code and tests for one slice           | Criteria of the slice pass in CI                         |
 | 7 | Ship     | Release                                | Independent review done; scans clean; rollback known     |
 | 8 | Evolve   | `docs/changes/NNN-name.md`             | Change is expressed against the existing spec            |
@@ -53,6 +53,30 @@ the project's choice, written in `AGENTS.md`; this document calls the levels
 
 `check` prints one line for each check it left to `check --full`. A check is
 never skipped silently.
+
+## Documents that stay true
+
+Three things are written for the person who opens the project later, and
+are kept true as the code changes, not caught up afterwards.
+
+- **The code documents itself.** Every module says what it is for; every
+  public class and function says what it does; a comment explains why,
+  never what the next line does. Each stack profile names the linter that
+  checks it, from `rigor/standard`.
+- **`README.md`** takes a person from a fresh clone to a running, checked
+  application: what the project is, what to install, how to install, run
+  and check it, where settings come from, and a pointer to the
+  architecture page.
+- **`docs/architecture.md`** shows the whole system on one page for a
+  newcomer: context, building blocks, a map of the folders, the main
+  entities, the main flows, as text and Mermaid diagrams.
+
+`skeleton` (or `adopt`) writes the last two. `build` updates all three in
+the same commit as the change that affects them. `review` compares them
+with the change. `ship` follows the README from a clean checkout. And
+`python .lintel/tools/docs_check.py`, part of `check`, fails when a link or
+a path in them no longer exists, or when a folder appears beside those the
+architecture map lists without being added to it.
 
 ## Where the project stands
 

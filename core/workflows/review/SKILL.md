@@ -43,6 +43,13 @@ account of what the change does.
    - **Interface.** Missing empty, loading or error states, values that
      bypass the design system, components recreated instead of reused,
      wording that departs from the glossary.
+   - **Documentation.** A new module, public class or public function
+     with no statement of its purpose, or one that no longer matches what
+     the code does. A change to how the project is installed, configured,
+     run or checked that `README.md` does not show. A new folder, building
+     block, outside system, entity or main flow that
+     `docs/architecture.md` does not show, or one it still shows after
+     removal.
    Then apply the `At review` section of every profile.
 5. Run the check command and the end-to-end tests yourself.
 6. Write the findings. Each has a file and line, what is wrong, and a
