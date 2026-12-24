@@ -6,7 +6,9 @@ stack profile marks `regulated` is mandatory, and the rules below hold.
 ## Conventions
 
 - **Strict typing.** The strictest mode of each language's type checker, on
-  all code. No suppression without a comment giving the reason.
+  all code. No suppression without a comment giving the reason. Stack
+  profiles that already require it from `standard` say so in their
+  `Checks` table.
 - **Documentation in the code.** Every package, module, class and function
   states its purpose, inputs, outputs and the errors it raises. A
   documentation linter fails the build when one is missing.

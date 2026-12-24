@@ -34,7 +34,7 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-FRAMEWORK_VERSION = "0.9.0"
+FRAMEWORK_VERSION = "0.9.1"
 ROOT = Path(__file__).resolve().parent.parent
 CORE = ROOT / "core"
 BUILTIN_PROFILES = ROOT / "profiles"

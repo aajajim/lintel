@@ -731,6 +731,18 @@ class ShippedFilesTests(unittest.TestCase):
             self.assertRegex((ROOT / rel).read_text(), r"(?s)(other|another)\s+adapter", rel)
         self.assertIn("## At integrate", (ROOT / "profiles/stack/backend/python-fastapi/PROFILE.md").read_text())
 
+    def test_python_profile_is_strictly_typed_and_sets_an_object_model(self) -> None:
+        text = (ROOT / "profiles/stack/backend/python-fastapi/PROFILE.md").read_text()
+        rows = [line for line in text.splitlines() if "mypy" in line and line.startswith("|")]
+        self.assertEqual(len(rows), 1, "one type check, not a lenient one and a strict one")
+        self.assertIn("`--strict`", rows[0])
+        self.assertIn("| standard ", rows[0])
+        model = text.split("## Object model", 1)[1].split("\n## ", 1)[0]
+        for needle in ("frozen dataclass", "`typing.Protocol`", "through its constructor", "`wiring.py`",
+                       "stays a function", "Inheritance"):
+            self.assertIn(needle, model)
+        self.assertIn("Against `Object model`", text.split("## At review", 1)[1])
+
     def test_sqlite_skeleton_can_prove_a_foreign_key(self) -> None:
         text = (ROOT / "profiles/stack/database/sqlite/PROFILE.md").read_text()
         skeleton = text.split("## At skeleton", 1)[1]

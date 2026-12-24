@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.9.1 (2026-12-24)
+
+Python back-end profile (`backend/python-fastapi`):
+
+- Strict typing is required from `rigor/standard`: the `Types` check is
+  now mypy `--strict`, and the separate `regulated` row is gone. Every
+  parameter, return value and attribute is annotated; `Any` and
+  `# type: ignore` need a comment giving the reason.
+- New section `Object model`: classes where state, identity or a boundary
+  is involved, functions elsewhere. Domain entities and values are
+  classes; each adapter is a class behind a `typing.Protocol` declared in
+  `services`; a service is a class that receives its adapters through its
+  constructor; `wiring.py` is the one module that hands real adapters to
+  services; a stateless calculation stays a function; inheritance is not
+  a way to share code.
+- Layer rules follow: `services` names adapters by protocol, `api` may
+  import `wiring`. The skeleton's endpoint shows the model and proves
+  strict typing by a deliberate violation. `At build` and `At review`
+  name what to do and what to look for.
+- Design record 0011.
+
+A project already built with this profile: after updating, mypy in strict
+mode will report what the default mode accepted. Treat it as a gap: plan
+it with `/reprofile` or a change, do not switch the check off.
+
 ## 0.9.0 (2026-12-21)
 
 - `.lintel/tools/status.py`, installed in every project: shows where the

@@ -2,7 +2,9 @@
 
 ## Conventions
 
-- Type hints on every function signature.
+- Strict typing, whatever the rigor profile: every parameter, return value
+  and attribute is annotated, and mypy runs in strict mode. `Any` and
+  `# type: ignore` appear only with a comment giving the reason.
 - Request and response shapes are Pydantic models; nothing untyped crosses
   the API boundary.
 - Business logic lives in `domain` as plain Python with no framework,
@@ -10,6 +12,25 @@
 - Settings come from the environment through one `config` module.
 - Structured JSON logs with a request identifier on every line.
 - Errors raised by the domain are mapped to HTTP responses in one place.
+
+## Object model
+
+Classes where state, identity or a boundary is involved; functions
+elsewhere.
+
+- An entity or a value of the domain is a class: a frozen dataclass for a
+  value, a class with methods for an entity. It checks its own rules when
+  it is created and when it changes. Domain data does not travel between
+  functions as a dictionary or a bare tuple.
+- Each adapter is a class. What the rest of the application may ask of it
+  is declared as a `typing.Protocol` in `services`, next to the service
+  that uses it.
+- A service is a class. It receives its adapters through its constructor,
+  typed by their protocols, so a test passes a fake without patching.
+- Services are given their real adapters in one module, `wiring.py`.
+- A calculation with no state stays a function. Do not wrap it in a class.
+- Prefer composition. Inheritance is for a true "is a" relation, one level
+  deep, and never a way to share helper code.
 
 ## Structure
 
@@ -20,6 +41,7 @@ backend/
     services/       use cases; orchestrate domain and adapters
     domain/         business logic and entities; pure Python
     adapters/       one package per outside system: db, storage, ...
+    wiring.py       builds each service with its real adapters
     config.py
   migrations/
   tests/
@@ -28,8 +50,13 @@ backend/
 ## Layer rules
 
 - `domain` imports nothing from `api`, `services` or `adapters`.
-- `services` may import `domain` and `adapters`.
-- `api` may import `services` and its own schemas, never `adapters`.
+- `services` may import `domain`, never `adapters`: it names an adapter by
+  the protocol it declares.
+- `adapters` may import `domain`, to return its entities and values.
+- `api` may import `services`, `wiring` and its own schemas, never
+  `adapters`.
+- `wiring` is the only module that builds an adapter and hands it to a
+  service.
 - Each outside system is reached through exactly one adapter package. Its
   client library is imported in that package and nowhere else: not in
   `domain`, `services` or `api`, and not in another adapter.
@@ -39,12 +66,11 @@ backend/
 | Check                    | Tool                                    | Required from | Needs network |
 |--------------------------|-----------------------------------------|---------------|---------------|
 | Style and lint           | Ruff (lint and format)                  | standard      | no |
-| Types                    | mypy                                    | standard      | no |
+| Strict types             | mypy `--strict`, no untyped definitions | standard      | no |
 | Layer rules              | import-linter contracts                 | standard      | no |
 | Tests                    | pytest                                  | standard      | no |
 | API schema stays in sync | test comparing the generated schema     | standard      | no |
 | Dependency audit         | pip-audit, lock file committed          | standard      | yes |
-| Strict types             | mypy `--strict`, no untyped definitions | regulated     | no |
 | Docstrings               | Ruff docstring rules on every package, module, class and function: purpose, arguments, return value, errors raised | regulated | no |
 | Test coverage floor      | coverage threshold in CI                | regulated     | no |
 | Performance budget       | timed tests on the critical endpoints   | regulated     | no |
@@ -54,6 +80,11 @@ backend/
 Create the structure above, one endpoint through every layer, the error
 mapping, structured logging, and one test per layer. Write the import-linter
 contracts for the layer rules and prove them by breaking one.
+
+The one endpoint shows the object model: an entity as a class, a service
+class given its adapter through `wiring.py`, the adapter's protocol, and a
+service test that passes a fake adapter. Prove strict typing by removing
+one annotation and seeing the check fail.
 
 Write the contract for each outside system's client library with the whole
 `app` package as its source and the one adapter as the only exception, so
@@ -72,9 +103,16 @@ another adapter.
 ## At build
 
 Put new logic in `domain` first and test it there without the framework.
+Follow `Object model`: a new entity or value is a class, a new outside
+system gets a protocol and an adapter class, and a service never builds its
+own adapter.
 
 ## At review
 
 Check for logic in routes, framework or database imports inside `domain`,
 adapters called from routes, an outside system's client library imported
 outside its own adapter (another adapter included), and untyped boundaries.
+Against `Object model`: domain data passed as a dictionary or tuple, a
+service that builds or imports a concrete adapter, an adapter with no
+protocol, a class that only wraps one stateless function, inheritance used
+to share code, and `Any` or `# type: ignore` without a reason.

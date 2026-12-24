@@ -15,7 +15,7 @@ optional data patterns) comes from profiles you choose at installation.
 
 ![The eight stages of the lifecycle, from Frame to Evolve, each with the artifact it produces, and the loop back to Spec for each new change](assets/lifecycle.svg)
 
-Status: version 0.9.0, an early release tested on small projects only.
+Status: version 0.9.1, an early release tested on small projects only.
 
 ## How it works, in five pictures
 
@@ -164,7 +164,13 @@ A stack profile brings its conventions, its folder structure and its list of
 checks. Each check says from which rigor level it is required, and whether
 it needs the network (see [the check command](#the-check-command-two-levels)).
 
-`rigor/regulated` adds: strict typing, mandatory documentation in the code,
+The Python back-end profile requires strict typing (mypy `--strict`) from
+`rigor/standard`, and sets an object model: classes for domain entities and
+values, for services and for adapters, each adapter behind a protocol and
+handed to its service in one wiring module; stateless calculations stay
+functions.
+
+`rigor/regulated` adds: strict typing in every stack, mandatory documentation in the code,
 blocking CI, architecture rules verified automatically, architecture
 decisions recorded before the code that depends on them, every built
 acceptance criterion traced to its tests by a `Proved by:` line, a data
