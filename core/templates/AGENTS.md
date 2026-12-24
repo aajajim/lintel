@@ -47,8 +47,10 @@ wrong twice and no check can express; the `retro` workflow adds and prunes.
 - Never commit secrets or credentials, and never read secret files.
 - Record a decision in `docs/decisions/` when choosing between real
   alternatives.
-- Document the code you write, and update `README.md` and
-  `docs/architecture.md` in the same commit as a change that affects them.
+- Document the code you write so a caller need not open it: purpose,
+  parameters, return value, errors; attributes of a class; the reason at
+  a critical passage. Update `README.md` and `docs/architecture.md` in
+  the same commit as a change that affects them.
 
 ## Project-specific notes
 

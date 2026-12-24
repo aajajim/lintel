@@ -9,9 +9,14 @@
   the API boundary.
 - Business logic lives in `domain` as plain Python with no framework,
   database or network import, so it can be tested without any of them.
-- Every module opens with a docstring saying what it is for, and every
-  public class and function has one starting with a one-line purpose
-  (Google style). A comment gives a reason, never a paraphrase of the code.
+- Docstrings in the Google style, complete enough that a caller need not
+  open the function. A module says what it is for. A public function or
+  method has a one-line purpose, then `Args:` with every parameter,
+  `Returns:` (or `Yields:`) and `Raises:` with every exception it raises.
+  A public class says what it represents, with `Attributes:` for its
+  fields; a protocol also says what an implementer must guarantee. Add
+  an `Example:` where the call is not self-evident. A comment gives a
+  reason, never a paraphrase of the code.
 - Settings come from the environment through one `config` module, the
   port and the data location included, so each git worktree can run its
   own instance beside the others.
@@ -81,8 +86,8 @@ backend/
 | Tests                    | pytest                                  | standard      | no |
 | API schema stays in sync | test comparing the generated schema     | standard      | no |
 | Dependency audit         | pip-audit, lock file committed          | standard      | yes |
-| Docstrings               | Ruff docstring rules (Google convention): every module, public class and public function has one | standard | no |
-| Full docstrings          | Ruff docstring rules on private members too, with arguments, return value and errors raised | regulated | no |
+| Docstrings               | Ruff docstring rules (Google convention), and `python .lintel/tools/py_docs.py app`: every public function documents each parameter, its return value and each error raised; every class its attributes | standard | no |
+| Full docstrings          | the same with `--private`: private functions and classes too | regulated | no |
 | Performance targets      | timed tests on each endpoint the spec's `Quality` section gives a target for | standard | no |
 | Test coverage floor      | coverage threshold in CI                | regulated     | no |
 | Mutation score, changed files | mutmut on the files the change touches, against the threshold set at skeleton | regulated | no |
@@ -97,6 +102,9 @@ Start the application on a port taken from the environment and write its
 logs to `var/log/`; put both commands in `AGENTS.md`. Install mutmut,
 choose the threshold with the user under the regulated profile, and write
 the command that runs it on a list of files.
+
+Put `python .lintel/tools/py_docs.py app` in `check` and prove it by
+removing one parameter from an `Args:` section.
 
 The one endpoint shows the object model: an entity as a class, a service
 class given its adapter through `wiring.py`, the adapter's protocol, and a

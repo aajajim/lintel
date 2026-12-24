@@ -16,7 +16,7 @@ works with Claude Code and Kilo Code.
 
 ![The eight stages of the lifecycle, from Frame to Evolve, each with the artifact it produces, and the loop back to Spec for each new change](assets/lifecycle.svg)
 
-Status: version 0.11.0, an early release tested on small projects only.
+Status: version 0.11.1, an early release tested on small projects only.
 
 ## How it works, in six pictures
 
@@ -117,7 +117,7 @@ my-project/
     lifecycle.md  catalogue.md  profiles/  templates/  tool-settings/
     LICENSE          Lintel's MIT licence, which travels with the vendored files
     tools/           check.py, docs_check.py, test_guard.py, stop_check.py,
-                     status.py, and the scripts profiles provide
+                     change_size.py, status.py, and the scripts profiles provide
   status.html        written by status.py; keep it out of git
   .claude/  .agents/  .kilo/    workflows and agents, where each tool reads them
 ```
@@ -303,7 +303,7 @@ For each slice or change:
 
 6. `/plan` writes `docs/plans/NNN-name.md`: approach, the interfaces it
    adds or changes, tasks, size. A plan over 10 tasks or about 600 changed
-   lines outside tests is split.
+   lines of logic is split; a rename or a move gets a plan of its own.
 7. `/run` builds every task of the plan, each in a fresh agent, verifies
    each result, calls the reviewers, saves their record in `docs/reviews/`
    and does the `/retro`. You do not open a session per task.
@@ -440,9 +440,19 @@ proves the sandbox at `/skeleton`.
 Review is where the speed of generated code is lost or kept. Three things
 keep what reaches you small enough to read:
 
-- **A size limit.** A plan holds at most 10 tasks and about 600 changed
-  lines outside tests and generated files; larger work is several plans.
-  A project may set its own figures in `AGENTS.md`.
+- **A size limit, in lines of logic.** A plan holds at most 10 tasks and
+  about 600 changed lines of logic; larger work is several plans. Tests,
+  documents, generated files, blank lines, comments and docstrings are
+  not counted, so documenting code never makes a plan too large.
+  `python .lintel/tools/change_size.py` does the counting, and `/review`
+  reports it. The two figures are defaults for one reviewer, chosen by
+  judgment and not measured; a project sets its own in `AGENTS.md`.
+- **Mechanical changes apart.** A rename, a move, a reformat or one
+  transformation applied everywhere gets a plan of its own with no size
+  limit, on two conditions: no behaviour changes, shown by the existing
+  tests passing untouched, and the plan names the tool or the single rule
+  that produced it. It is never mixed with a change of behaviour, so the
+  reviewer checks one property instead of reading every line.
 - **The design first.** A plan states its `Interfaces`: the types,
   signatures and module boundaries it adds or changes. You approve those
   before any code exists.
@@ -475,7 +485,7 @@ as part of the change, not as a clean-up for afterwards.
 
 | What | For whom | Written by | Kept true by |
 |---|---|---|---|
-| Documentation in the code: the purpose of every module and of every public class and function; comments that give reasons | whoever reads or changes a file | `/build`, with the code | the stack profile's documentation linter, required from `rigor/standard`; `/review` |
+| Documentation in the code, to the standard of a well-kept library | whoever calls, reads or changes the code | `/build`, with the code | the stack profile's documentation checks, required from `rigor/standard`; `/review` |
 | `README.md`: from a fresh clone to a running, checked application | whoever installs or runs the project | `/skeleton` or `/adopt` | `/build` in the same commit as a change to install, configuration, run or check; `/review`; `/ship`, which follows it from a clean checkout; `docs_check.py` |
 | `docs/architecture.md`: the whole system on one page | a newcomer to the code | `/skeleton` or `/adopt`, from a template | `/build` in the same commit as a change of structure; `/review`; `docs_check.py` |
 
@@ -505,8 +515,28 @@ It cannot judge whether a sentence is true. That is the reviewer's part:
 purpose, a README that misses a changed command, a diagram that misses a
 new block.
 
-Under `rigor/regulated`, documentation in the code goes further: private
-members too, with arguments, return value and errors raised.
+### Code a person can use without opening it
+
+The rule for documentation in the code is the one a good standard library
+follows: someone calling a function should not have to read its body.
+
+| What | Must state | Checked by |
+|---|---|---|
+| Module | what it is for | linter |
+| Public function or method | its purpose, every parameter, what it returns, each error it raises | linter and, for Python, `py_docs.py` |
+| Public class, interface, schema | what it represents and each attribute; for an interface, what an implementer must guarantee | `py_docs.py` for attributes; the reviewer for the contract |
+| A call that is not self-evident | an example | the reviewer |
+| A critical or non-obvious passage | a comment giving the reason: a business rule, a constraint, a workaround | the reviewer |
+
+In the Python profile, Ruff's docstring rules check presence and form, and
+`.lintel/tools/py_docs.py`, shipped by the profile, checks content: a
+parameter missing from `Args:`, a returned value with no `Returns:`, a
+raised exception not named under `Raises:`, a field missing from
+`Attributes:`. In the React and Angular profiles, ESLint's JSDoc rules
+require a description, every `@param`, `@returns` and `@throws` on each
+exported symbol. All of this applies from `rigor/standard`;
+`rigor/regulated` extends it to private code. Documentation lines do not
+count towards the size of a plan.
 
 ## Seeing where the project stands
 
@@ -638,8 +668,8 @@ core/
   agents/                 builder, reviewer, security-reviewer, ux-verifier
   templates/              files created once in a project; on-demand/ ones
                           go to .lintel/templates/ for a workflow to copy
-  tools/                  check.py, docs_check.py, test_guard.py,
-                          stop_check.py, status.py: installed in every project
+  tools/                  check.py, docs_check.py, test_guard.py, stop_check.py,
+                          change_size.py, status.py: installed in every project
 profiles/
   stack/<slot>/<name>/    profile.json, PROFILE.md
   rigor/<name>/           a profile may add workflows/, agents/,
@@ -676,6 +706,8 @@ agent for a valid format; run each project tool on real cases (`check.py`
 against hand edits, deletions and tool settings with a rule removed;
 `docs_check.py` on documents that are true and on ones that have drifted;
 `test_guard.py` on deleted, skipped and weakened tests, declared and not;
+`change_size.py` on logic, comment-only and test-only changes; the Python
+profile's `py_docs.py` on documented and undocumented code;
 `stop_check.py` on clean, failing and documents-only working trees;
 `status.py` on a sample project, comparing its counts); run the evaluation
 harness end to end with a stand-in agent; exercise the acceptance test
@@ -696,8 +728,13 @@ book; and fail if a diagram is out of date.
 - `test_guard.py` counts assertions and looks for markers; a test rewritten
   with fewer, stronger assertions needs a declared row. It does not judge
   whether an assertion is meaningful; mutation testing and review do.
-- The plan limit (10 tasks, 600 lines) is a default for one reviewer, not
-  a measured optimum.
+- The plan limit (10 tasks, 600 lines of logic) is a default for one
+  reviewer, not a measured optimum. `change_size.py` recognises comments
+  by their usual markers and Python docstrings exactly; a comment inside
+  an unusual construct may be counted as logic.
+- Documentation checks verify that each parameter, return value, error
+  and attribute is described, not that the description is right or
+  useful. Examples and comments on critical passages rest on review.
 - The evaluation has one small task in one language and exercises `/build`
   only. Its harness is tested with a stand-in agent, not with a model.
 - Stack profiles describe conventions, structure and required checks. They

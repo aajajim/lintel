@@ -449,8 +449,11 @@ class ProjectCheckTests(unittest.TestCase):
         self.assertIn("Lintel is not installed", result.stderr)
 
     def test_check_uses_the_standard_library_only(self) -> None:
-        for tool in ("check.py", "status.py", "docs_check.py", "test_guard.py", "stop_check.py"):
-            tree = ast.parse((ROOT / "core/tools" / tool).read_text())
+        tools = [ROOT / "core/tools" / name for name in ("check.py", "status.py", "docs_check.py", "test_guard.py",
+                                                         "stop_check.py", "change_size.py")]
+        tools.append(ROOT / "profiles/stack/backend/python-fastapi/tools/py_docs.py")
+        for tool in tools:
+            tree = ast.parse(tool.read_text())
             for node in ast.walk(tree):
                 names = []
                 if isinstance(node, ast.Import):
@@ -458,7 +461,7 @@ class ProjectCheckTests(unittest.TestCase):
                 elif isinstance(node, ast.ImportFrom):
                     names = [node.module or ""]
                 for name in names:
-                    self.assertIn(name.split(".")[0], sys.stdlib_module_names | {"__future__"}, f"{tool}: {name}")
+                    self.assertIn(name.split(".")[0], sys.stdlib_module_names | {"__future__"}, f"{tool.name}: {name}")
 
 
 ARCHITECTURE = """# Architecture: Sample shop
@@ -808,6 +811,210 @@ class TestGuardTests(unittest.TestCase):
             result = subprocess.run([sys.executable, "-I", str(self.guard), plain], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0)
         self.assertIn("Tests not compared", result.stdout)
+
+
+DOCUMENTED = '''"""Orders: what a buyer has asked for."""
+
+from dataclasses import dataclass
+
+
+class OutOfStock(Exception):
+    """A line asks for more than the shelf holds."""
+
+
+@dataclass(frozen=True)
+class Line:
+    """One product and how many of it.
+
+    Attributes:
+        sku: The product's code.
+        quantity: How many, at least 1.
+    """
+
+    sku: str
+    quantity: int
+
+
+class Orders:
+    """Places orders against a stock.
+
+    Args:
+        stock: Units on the shelf, by product code.
+    """
+
+    def __init__(self, stock):
+        self._stock = stock
+
+    def place(self, lines, *, urgent=False):
+        """Reserve stock for an order.
+
+        Args:
+            lines: The lines to reserve, at least one.
+            urgent: Whether to jump the queue.
+
+        Returns:
+            The order's number.
+
+        Raises:
+            OutOfStock: A line asks for more than the shelf holds.
+            ValueError: No line was given.
+        """
+        if not lines:
+            raise ValueError("empty")
+        for line in lines:
+            if self._stock.get(line.sku, 0) < line.quantity:
+                raise OutOfStock(line.sku)
+        return 1
+
+    def pending(self):
+        """List what waits to be shipped.
+
+        Yields:
+            Each pending order number, oldest first.
+        """
+        yield 1
+
+    @property
+    def size(self):
+        """How many products the stock knows."""
+        return len(self._stock)
+
+    def _helper(self, a):
+        return a
+
+    def reset(self):
+        """Forget every order."""
+        self._stock.clear()
+'''
+
+
+class PythonDocsTests(unittest.TestCase):
+    """The Python profile's `py_docs.py`: a caller need not open a function to use it."""
+
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.folder = Path(self._tmp.name)
+        self.addCleanup(self._tmp.cleanup)
+        self.tool_path = ROOT / "profiles/stack/backend/python-fastapi/tools/py_docs.py"
+        (self.folder / "app").mkdir()
+        self.module = self.folder / "app/orders.py"
+        self.module.write_text(DOCUMENTED)
+
+    def tool(self, *args: str) -> tuple[int, str]:
+        result = subprocess.run([sys.executable, "-I", str(self.tool_path), "app", *args], cwd=self.folder,
+                                capture_output=True, text=True)
+        return result.returncode, result.stdout + result.stderr
+
+    def test_fully_documented_code_passes(self) -> None:
+        self.assertEqual(self.tool(), (0, "1 file(s): every name checked is documented.\n"))
+
+    def test_each_gap_is_reported_with_its_place(self) -> None:
+        text = DOCUMENTED.replace("            urgent: Whether to jump the queue.\n", "")
+        text = text.replace("        Returns:\n            The order's number.\n\n", "")
+        text = text.replace("            OutOfStock: A line asks for more than the shelf holds.\n", "")
+        text = text.replace("        quantity: How many, at least 1.\n", "")
+        text = text.replace('        """Forget every order."""\n', "")
+        text = text.replace('"""Orders: what a buyer has asked for."""\n', "")
+        text = text.replace("        stock: Units on the shelf, by product code.\n", "")
+        self.module.write_text(text)
+        code, out = self.tool()
+        self.assertEqual(code, 1, out)
+        for needle in ("module: no docstring", "class Line: attribute `quantity` not described under Attributes:",
+                       "Orders.__init__: no docstring", "Orders.place: parameter `urgent` not described under Args:",
+                       "Orders.place: returns a value but has no Returns: section",
+                       "Orders.place: raises `OutOfStock`, not named under Raises:", "Orders.reset: no docstring"):
+            self.assertIn(needle, out)
+        self.assertNotIn("ValueError", out)
+        self.assertNotIn("size", out, "a property is described as an attribute")
+        self.assertNotIn("_helper", out)
+        self.assertRegex(out, r"app/orders\.py:\d+: Orders\.place")
+        self.assertIn("7 gap(s)", out)
+
+    def test_private_code_is_checked_only_when_asked_and_tests_never(self) -> None:
+        (self.folder / "app/tests").mkdir()
+        (self.folder / "app/tests/test_orders.py").write_text("def test_x(a):\n    return a\n")
+        self.assertEqual(self.tool()[0], 0)
+        code, out = self.tool("--private")
+        self.assertEqual(code, 1, out)
+        self.assertIn("Orders._helper: no docstring", out)
+        self.assertNotIn("test_orders", out)
+
+    def test_it_is_installed_with_the_python_profile_and_named_in_its_checks(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            run(Path(tmp), "--profiles", "backend/python-fastapi")
+            self.assertTrue((Path(tmp) / ".lintel/tools/py_docs.py").is_file())
+        profile = (ROOT / "profiles/stack/backend/python-fastapi/PROFILE.md").read_text()
+        row = [line for line in profile.splitlines() if line.startswith("| Docstrings")][0]
+        self.assertIn("py_docs.py", row)
+        self.assertIn("| standard |", row)
+        for needle in ("`Args:`", "`Returns:`", "`Raises:`", "`Attributes:`", "`Example:`"):
+            self.assertIn(needle, profile)
+        for pid in ("react-ts", "angular"):
+            text = (ROOT / "profiles/stack/frontend" / pid / "PROFILE.md").read_text()
+            for rule in ("require-jsdoc", "require-param-description", "require-returns-description", "require-throws"):
+                self.assertIn(rule, text, pid)
+
+
+class ChangeSizeTests(unittest.TestCase):
+    """`.lintel/tools/change_size.py`: a change is measured in lines of logic."""
+
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.project = Path(self._tmp.name)
+        self.addCleanup(self._tmp.cleanup)
+        self.tool_path = ROOT / "core/tools/change_size.py"
+        (self.project / "app").mkdir()
+        (self.project / "tests").mkdir()
+        (self.project / "app/core.py").write_text("def add(a, b):\n    return a + b\n")
+        (self.project / "app/ui.ts").write_text("export function sum(a: number, b: number) {\n  return a + b\n}\n")
+        (self.project / "tests/test_core.py").write_text("def test_add():\n    assert True\n")
+        try:
+            git_in(self.project, "init", "-q", "-b", "main")
+        except (OSError, subprocess.CalledProcessError):
+            self.skipTest("git is not available")
+        git_in(self.project, "add", "-A")
+        git_in(self.project, "commit", "-q", "-m", "base")
+
+    def tool(self, *args: str) -> tuple[int, str]:
+        result = subprocess.run([sys.executable, "-I", str(self.tool_path), str(self.project), *args],
+                                capture_output=True, text=True)
+        return result.returncode, result.stdout + result.stderr
+
+    def test_documentation_comments_tests_and_documents_weigh_nothing(self) -> None:
+        (self.project / "app/core.py").write_text(
+            '"""Sums."""\n\n\ndef add(a, b):\n    """Add two numbers.\n\n    Args:\n        a: First.\n        b: Second.\n\n'
+            '    Returns:\n        Their sum.\n    """\n    # addition commutes, order is free\n    return a + b\n')
+        (self.project / "app/ui.ts").write_text(
+            "/**\n * Add two numbers.\n * @param a first\n * @returns the sum\n */\n"
+            "export function sum(a: number, b: number) {\n  // plain addition\n  return a + b\n}\n")
+        (self.project / "tests/test_core.py").write_text("def test_add():\n    assert 1 + 1 == 2\n    assert True\n")
+        (self.project / "README.md").write_text("# x\n" * 50)
+        code, out = self.tool("--limit", "0")
+        self.assertEqual(code, 0, out)
+        self.assertIn("0 line(s) of logic changed in 0 file(s)", out)
+
+    def test_logic_is_counted_and_a_limit_can_fail(self) -> None:
+        (self.project / "app/core.py").write_text("def add(a, b):\n    return a + b\n\n\ndef sub(a, b):\n    return a - b\n")
+        (self.project / "app/new.py").write_text('"""New."""\n\nX = 1\nY = 2\nZ = 3\n')
+        code, out = self.tool()
+        self.assertEqual(code, 0, out)
+        self.assertIn("5 line(s) of logic changed in 2 file(s)", out)
+        self.assertRegex(out, r"3  app/new\.py")
+        code, out = self.tool("--limit", "4")
+        self.assertEqual(code, 1, out)
+        self.assertIn("Over the limit of 4", out)
+        self.assertIn("mechanical change", out)
+
+    def test_rules_say_documentation_is_free_and_mechanical_changes_stand_apart(self) -> None:
+        lifecycle = (ROOT / "core/lifecycle.md").read_text()
+        self.assertIn("comments and docstrings are not counted", lifecycle)
+        self.assertIn("A mechanical change", lifecycle)
+        self.assertIn("a person calling a function does not need to open it", lifecycle)
+        for rel in ("core/workflows/plan/SKILL.md", "core/workflows/build/SKILL.md", "core/workflows/review/SKILL.md",
+                    "core/workflows/tidy/SKILL.md"):
+            self.assertIn("mechanical", (ROOT / rel).read_text(), rel)
+        self.assertIn("change_size.py", (ROOT / "core/workflows/review/SKILL.md").read_text())
+        self.assertNotIn("lines outside tests", (ROOT / "README.md").read_text() + lifecycle)
 
 
 class StopCheckTests(unittest.TestCase):
@@ -1305,7 +1512,7 @@ class ShippedFilesTests(unittest.TestCase):
                        "## Learning: retro, tidy, fix", "## Evaluating Lintel itself",
                        "## Updating a project from an earlier version", "What good practice asks"):
             self.assertIn(needle, readme)
-        self.assertEqual(len(list(ROOT.glob("design/decisions/00*.md"))) - 1, 18, "one record per design choice, 0001 to 0018")
+        self.assertEqual(len(list(ROOT.glob("design/decisions/00*.md"))) - 1, 19, "one record per design choice, 0001 to 0019")
 
     def test_sqlite_skeleton_can_prove_a_foreign_key(self) -> None:
         text = (ROOT / "profiles/stack/database/sqlite/PROFILE.md").read_text()

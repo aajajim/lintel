@@ -38,3 +38,12 @@ message. One plan in the first real project had 29 tasks.
 - More, smaller plans, each with its own approval. That is the intent.
 - The figures 10 and 600 are defaults chosen for a single reviewer, not
   measured values.
+
+## Amended 2026-12-24 (0.11.1)
+
+The limit as first written counted every changed line outside tests. That
+penalised two things the framework wants: documenting code, and mechanical
+refactoring. The limit now counts lines of logic only (`change_size.py`
+sets aside tests, documents, generated files, blank lines, comments and
+docstrings), and a mechanical change gets a plan of its own with no limit,
+reviewed for one property: no behaviour changed.

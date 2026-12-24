@@ -66,6 +66,13 @@ Dependency direction: `features` may import `shared`, `core` and `api`;
 `shared` imports nothing from `features` or `core`; a feature never imports
 another feature.
 
+## Documentation
+
+Every exported function, service, component, directive, pipe and type has
+a JSDoc block: what it is for, each parameter, input or output, what it
+returns, what it throws, so that a caller need not open it. Add an
+`@example` where the use is not self-evident.
+
 ## Running it
 
 The development server takes its port and the back end's address from the
@@ -85,8 +92,8 @@ there is a finding even when the screen looks right.
 | End to end                     | Playwright                             | standard      | no |
 | Accessibility                  | axe inside the Playwright tests        | standard      | no |
 | Dependency audit               | `npm audit`, lock file committed       | standard      | yes |
-| Documented public members      | ESLint JSDoc rules: every exported symbol has a description | standard | no |
-| Full JSDoc                     | ESLint JSDoc rules: parameters, return value and thrown errors on every export | regulated | no |
+| Documented public members | ESLint JSDoc rules, as errors, on every exported function, class, hook, component and type: `require-jsdoc` (public only), `require-description`, `require-param`, `require-param-description`, `require-returns`, `require-returns-description`, `require-throws` | standard | no |
+| Full JSDoc | the same rules on functions and classes that are not exported | regulated | no |
 | Bundle budgets                 | `budgets` in `angular.json`, as errors | regulated     | no |
 | Mutation score, changed files | Stryker on the files the change touches, against the threshold set at skeleton | regulated | no |
 

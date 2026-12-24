@@ -8,7 +8,7 @@ summary of either.
 
 ## What changed
 
-<n> files, <n> lines outside tests and generated files. Limit: <n>.
+<n> lines of logic in <n> files (`python .lintel/tools/change_size.py`). Limit: <n>, or: mechanical plan, no limit.
 
 ## Read these yourself
 
@@ -30,6 +30,7 @@ migration, new dependency or change to a public interface.
 | End-to-end tests | | |
 | Test changes | `python .lintel/tools/test_guard.py` | |
 | Mutation, changed files | | <killed> of <total>; survivors below |
+| Documentation of the code | the profile's documentation checks | |
 
 ## Findings
 

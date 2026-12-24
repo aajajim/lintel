@@ -32,7 +32,8 @@ Build no feature from the spec in this workflow.
    `Needs network: no`, together with `python .lintel/tools/check.py`,
    `python .lintel/tools/docs_check.py` and
    `python .lintel/tools/test_guard.py`, and prints one line for each
-   check it leaves out. `check --full` adds
+   check it leaves out. The skeleton's own code is documented to the
+   standard in `Documents that stay true`: it is what builders copy. `check --full` adds
    those marked `Needs network: yes`. Run `check` in a pre-commit hook and
    `check --full` in CI.
 7. Turn each invariant in `docs/domain/invariants.md` into a constraint or

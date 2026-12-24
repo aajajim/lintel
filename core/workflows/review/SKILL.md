@@ -45,9 +45,13 @@ account of what the change does.
    - **Interface.** Missing empty, loading or error states, values that
      bypass the design system, components recreated instead of reused,
      wording that departs from the glossary.
-   - **Documentation.** A new module, public class or public function
-     with no statement of its purpose, or one that no longer matches what
-     the code does. A change to how the project is installed, configured,
+   - **Documentation.** A public function whose documentation does not
+     let a caller use it without opening it: purpose, a parameter, the
+     return value or a raised error missing, or no longer matching the
+     code. A class or interface without its attributes or its contract. A
+     call that is not self-evident with no example. A critical or
+     non-obvious passage with no comment giving the reason, and a comment
+     that only repeats the code. A change to how the project is installed, configured,
      run or checked that `README.md` does not show. A new folder, building
      block, outside system, entity or main flow that
      `docs/architecture.md` does not show, or one it still shows after
@@ -58,10 +62,14 @@ account of what the change does.
    the stack profile names on the files the change touched; each mutant
    that survives in changed code is a finding, with the line and the
    mutation.
-6. Measure the change: files and lines changed outside tests and
-   generated files. Over the limit in the standing rules (or the
-   project's own), that is a `should fix` finding: say where it could
-   have been split. List the files under a `Human reads` path of
+6. Measure the change with `python .lintel/tools/change_size.py`: lines of
+   logic, with tests, documents, comments and docstrings set aside. Over
+   the limit in the standing rules (or the project's own), that is a
+   `should fix` finding: say where it could have been split. For a plan
+   marked mechanical there is no limit; check instead that
+   `test_guard.py` reports nothing, that no test's assertions changed,
+   and that every change is the one transformation the plan names. Any
+   change of behaviour in it is a blocking finding. List the files under a `Human reads` path of
    `docs/architecture.md`.
 7. Write the findings. Each has a file and line, what is wrong, and a
    concrete situation in which it fails. Rank each as blocking, should fix,

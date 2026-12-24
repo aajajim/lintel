@@ -32,10 +32,14 @@ Change no code in this workflow. Read and search only.
    - tasks, each small enough to finish and verify in one sitting, each with
      the criteria it covers and the exact command or observation that proves
      it done;
-   - the size: number of tasks, and your estimate of changed lines outside
-     tests and generated files. Over the limit in the standing rules of
-     `.lintel/lifecycle.md` (or the project's own in `AGENTS.md`), split
-     the work into several plans, each ending in something that runs;
+   - the size: number of tasks, and your estimate of changed lines of
+     logic (tests, documents, comments and docstrings do not count). Over
+     the limit in the standing rules of `.lintel/lifecycle.md` (or the
+     project's own in `AGENTS.md`), split the work into several plans,
+     each ending in something that runs. A rename, a move or another
+     mechanical change the work needs goes in a plan of its own, first:
+     it has no size limit, changes no behaviour, and names the tool or
+     the single rule that produces it;
    - the paths marked `Human reads` in `docs/architecture.md` that the
      work will touch;
    - what is out of scope.

@@ -40,7 +40,8 @@ Survey first, read-only. Fix nothing in the survey.
 - No new feature and no change of behaviour. Either is a change document
   of its own.
 - One kind of fix per plan. A plan that removes duplication does not also
-  rename.
+  rename. A rename or a move across many files is a mechanical plan: no
+  size limit, the tool or rule named, existing tests untouched.
 
 ## Exit check
 

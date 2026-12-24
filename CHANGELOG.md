@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.11.1 (2026-12-24)
+
+Two corrections to 0.11.0.
+
+- The size of a plan is counted in lines of logic. Tests, documents,
+  generated files, blank lines, comments and docstrings are set aside, so
+  documenting code never makes a plan too large. New tool
+  `change_size.py` does the counting; `review` uses it.
+- A mechanical change (a rename, a move, a reformat, one transformation
+  applied everywhere) gets a plan of its own with no size limit, provided
+  no behaviour changes (existing tests pass untouched) and the plan names
+  the tool or rule. `plan`, `build`, `review` and `tidy` say so.
+- Documentation in the code is raised to the standard of a well-kept
+  library, from `rigor/standard`: every public function states its
+  purpose, each parameter, its return value and each error raised; every
+  class and interface its attributes; an example where a call is not
+  self-evident; a reason at each critical passage. `regulated` extends it
+  to private code.
+- The Python profile ships `py_docs.py`, which checks the content of
+  Google-style docstrings (`Args:`, `Returns:`, `Yields:`, `Raises:`,
+  `Attributes:`); Ruff keeps presence and form. The React and Angular
+  profiles name the ESLint JSDoc rules that require descriptions, params,
+  returns and throws on exported symbols.
+- Design record 0019; record 0016 amended.
+
 ## 0.11.0 (2026-12-24)
 
 A review of Lintel against current practice for building with coding

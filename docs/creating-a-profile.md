@@ -79,9 +79,12 @@ Write for an agent that reads the file cold:
   that `check` passes offline. The installer prints a note for a stack
   profile whose table has no such column, and treats its checks as `no`.
 - A stack profile for a language names, in `Conventions` and in `Checks`,
-  how code is documented and the linter that checks it from `standard`:
-  at least the purpose of every module and of every public class and
-  function.
+  how code is documented and the tools that check it from `standard`:
+  the purpose of every module, and for every public function its
+  purpose, parameters, return value and errors raised; for every class
+  and interface its attributes. Where the language's linters do not
+  enforce all of that, the profile ships a tool that does, as the Python
+  profile does with `py_docs.py`.
 - A stack profile for a language names its mutation tool: a `Mutation
   score, changed files` row required from `regulated`, and a sentence in
   `At review` telling the reviewer to run it on the changed files. It
@@ -117,7 +120,7 @@ Write for an agent that reads the file cold:
 - Files under `tools/` are installed in the project's `.lintel/tools/`
   and stay the framework's: they are replaced on every update and removed
   when the profile is removed. Refer to them by that path in the profile's
-  text. They must be text files. `check.py`, `status.py`, `docs_check.py`, `test_guard.py` and `stop_check.py` are taken by the core.
+  text. They must be text files. `check.py`, `status.py`, `docs_check.py`, `test_guard.py`, `stop_check.py` and `change_size.py` are taken by the core.
 
 ## What must not go in a profile
 

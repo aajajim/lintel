@@ -14,9 +14,12 @@ are optional.
 - A person approves every merge to the main branch.
 - No secret in the repository; a secret scan runs before commit and in CI.
 - Decisions between real alternatives are recorded.
-- Documentation in the code: every module, and every public class and
-  function, states its purpose. Each stack profile's documentation linter
-  fails the check when one is missing.
+- Documentation in the code, so that a caller need not open a function:
+  every module states its purpose; every public function its purpose,
+  parameters, return value and errors raised; every public class and
+  interface what it represents and its attributes. Each stack profile's
+  documentation checks fail when one is missing. Examples and comments on
+  critical passages are judged by the reviewer.
 - `README.md` and `docs/architecture.md` are part of the change that
   affects them; `python .lintel/tools/docs_check.py` runs in `check`.
 - Tests are not weakened silently: `python .lintel/tools/test_guard.py`
