@@ -65,11 +65,11 @@ class RealToolCase(unittest.TestCase):
             self.fail(what)
         self.skipTest(what)
 
-    def environment(self, port: int) -> dict[str, str]:
+    def environment(self, port: int, host: str = "127.0.0.1") -> dict[str, str]:
         kept = {k: v for k, v in os.environ.items() if k in ("LANG", "HTTPS_PROXY", "HTTP_PROXY", "https_proxy", "http_proxy")}
-        return kept | {"PATH": TOOLS_PATH, "HOME": str(self.home), "NO_PROXY": "127.0.0.1", "SHOP_TOKEN": "SECRET"} | self.sign_in(port)
+        return kept | {"PATH": TOOLS_PATH, "HOME": str(self.home), "NO_PROXY": "127.0.0.1", "SHOP_TOKEN": "SECRET"} | self.sign_in(port, host)
 
-    def sign_in(self, port: int) -> dict[str, str]:
+    def sign_in(self, port: int, host: str) -> dict[str, str]:
         raise NotImplementedError
 
     def play(self, command: list[str], *calls: tuple[str, dict] | None) -> list[str]:
@@ -88,8 +88,8 @@ class ClaudeCodeTests(RealToolCase):
 
     tool = "claude"
 
-    def sign_in(self, port: int) -> dict[str, str]:
-        return {"ANTHROPIC_BASE_URL": f"http://127.0.0.1:{port}", "ANTHROPIC_API_KEY": "stand-in", "IS_SANDBOX": "1",
+    def sign_in(self, port: int, host: str) -> dict[str, str]:
+        return {"ANTHROPIC_BASE_URL": f"http://{host}:{port}", "ANTHROPIC_API_KEY": "stand-in", "IS_SANDBOX": "1",
                 "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1"}
 
     def confined(self, *calls: tuple[str, dict], options: tuple[str, ...] = (), mode: tuple[str, ...] = ()) -> list[str]:
@@ -146,6 +146,21 @@ class ClaudeCodeTests(RealToolCase):
         self.assertIn("Not passed on, because the name looks like a secret: SHOP_TOKEN", self.output)
         self.assertEqual(answers[9].strip(), "task 1", "work can be committed, and the sandbox leaves no trace in git")
 
+    def test_a_confined_session_may_run_any_command_that_stays_inside(self) -> None:
+        outside = self.base / "out.txt"
+        answers = self.confined(
+            ("Bash", {"command": "(python3 .lintel/tools/risk.py; echo \"exit=$?\") 2>&1 | tail -3"}),
+            ("Bash", {"command": "for f in AGENTS.md; do echo \"seen $f\"; done"}),
+            ("Bash", {"command": f"echo x > {outside}; echo \"exit=$?\""}),
+            ("Bash", {"command": "cat .env; echo \"exit=$?\""}),
+            ("Bash", {"command": "git commit --allow-empty -m x --no-verify; echo \"exit=$?\""}))
+        self.assertIn("exit=0", answers[0])
+        self.assertIn("seen AGENTS.md", answers[1])
+        self.assertIn("exit=1", answers[2])
+        self.assertFalse(outside.exists())
+        self.assertNotIn("SECRET", answers[3])
+        self.assertIn("denied", answers[4])
+
     def test_asking_for_every_permission_does_not_open_a_confined_session(self) -> None:
         outside = self.base / "out.txt"
         self.confined(("Write", {"file_path": str(outside), "content": "x"}), ("Bash", {"command": f"echo x > {outside}"}),
@@ -169,8 +184,8 @@ class KiloCodeTests(RealToolCase):
 
     tool = "kilo"
 
-    def sign_in(self, port: int) -> dict[str, str]:
-        address = f"http://{os.environ.get('REAL_TOOLS_GATEWAY', '127.0.0.1')}:{port}/v1"
+    def sign_in(self, port: int, host: str) -> dict[str, str]:
+        address = f"http://{host}:{port}/v1"
         provider = {"npm": "@ai-sdk/openai-compatible", "options": {"baseURL": address, "apiKey": "stand-in"},
                     "models": {"m": {"name": "m", "tool_call": True, "limit": {"context": 100000, "output": 4000}}}}
         return {"KILO_CONFIG_CONTENT": json.dumps({"model": "stand/m", "provider": {"stand": provider}})}
@@ -194,8 +209,9 @@ class KiloCodeTests(RealToolCase):
             before = (self.project / path).read_text() if (self.project / path).exists() else None
             model = StandInModel([("write", {"filePath": str(self.project / path), "content": "x"})])
             self.addCleanup(model.close)
-            subprocess.run(["kilo", "run", "-m", "stand/m", "go"], cwd=self.project, env=self.environment(model.port),
-                           stdin=subprocess.DEVNULL, capture_output=True, timeout=180)
+            done = subprocess.run(["kilo", "run", "-m", "stand/m", "go"], cwd=self.project, env=self.environment(model.port),
+                           stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=180)
+            self.assertIn("rejecting", done.stdout + done.stderr)
             self.assertEqual((self.project / path).read_text() if (self.project / path).exists() else None, before, path)
 
     def test_it_is_not_started_unconfined(self) -> None:
@@ -214,7 +230,8 @@ class KiloCodeTests(RealToolCase):
         self.addCleanup(model.close)
         done = subprocess.run([sys.executable, ".lintel/tools/confined.py", "start", "kilo", "--container", os.environ["REAL_TOOLS_IMAGE"],
                                "--network", os.environ["REAL_TOOLS_NETWORK"], "--", "run", "--auto", "-m", "stand/m", "go"], cwd=self.project,
-                              env=self.environment(model.port), stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=180)
+                              env=self.environment(model.port, os.environ["REAL_TOOLS_GATEWAY"]), stdin=subprocess.DEVNULL,
+                              capture_output=True, text=True, timeout=180)
         self.assertEqual(len(model.answers), 4, done.stdout + done.stderr)
         self.assertIn("Confined:", model.answers[0])
         self.assertNotIn("SECRET", model.answers[1])

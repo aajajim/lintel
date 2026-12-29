@@ -27,6 +27,10 @@ tried. Trying them showed that:
   which has none, a container.
 - `confined.py` alone, from inside, tries to get out and reports what was
   possible. `run` starts with it and stops when it fails.
+- Inside those limits every shell command may run. Allowing only what the
+  tool can read in full made it refuse, with nobody to ask, commands with
+  `$?` or a loop; in a first trial the reviewer could not run its checks.
+  The sandbox holds the command, not the reading of it.
 - The hosts allowed beyond the package registries are given at the start by
   the person, not kept in a file an agent could edit.
 - `tests/real_tools.py` makes the real tools try each rule. A stand-in model

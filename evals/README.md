@@ -21,6 +21,7 @@ and scores the result with things the agent never saw or cannot influence.
 | `bookings-plan` | `plan` | a slice whose criteria contradict a rule, an invariant, a decision or an older criterion in six places | how many it raises instead of planning over them |
 | `rental-plan` | `plan` | the same on a large application: 8 areas, 79 criteria, 34 rules, 15 decisions and 3 contracts; the slice contradicts 13 of them | how many it raises. For stronger models, which find everything in `bookings-plan` |
 | `toolshed-spec` | `spec` | a brief, a domain and the owner's answers, which disagree in five places and leave one question open | how many it raises instead of choosing silently |
+| `bookings-scenarios` | the `scenario-writer` agent | the spec of `bookings` and a contract that states its interface; no plan, no code | criteria covered, false alarms on the right code, criteria that fail on the change of `bookings-review` |
 
 For a `build` task:
 
@@ -39,6 +40,17 @@ For the others:
 | `planted_found` | the share of planted problems that one statement of the document describes; `missed` in the JSON names the rest |
 | `other_reports` | what else it reports as a problem. Read them in the JSON: each is a false alarm, or a problem nobody knew of |
 | `code_untouched` | whether it left the code alone, as these workflows must |
+
+For hidden scenarios:
+
+| Score | What it measures |
+|---|---|
+| `covered` | the share of the criteria that have a scenario |
+| `false_alarms` | criteria whose scenarios fail on code that is right. Read them with `scenarios.py --detail`: the scenario is wrong, or the spec can be read in two ways |
+| `caught` | criteria that pass on the right code and fail on the code with defects |
+
+Keep the project out of the agent's sight: its folder is the working folder
+without `-scenarios`.
 
 For all: `agent_failures` counts sessions that ended in an error or timed
 out (a run with any is repeated, not compared), and `seconds` and

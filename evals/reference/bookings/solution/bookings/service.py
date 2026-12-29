@@ -17,13 +17,14 @@ from bookings.errors import (
     UnknownBooking,
     UnknownRoom,
 )
-from bookings.money import cents, price
+from bookings.money import price
 from bookings.periods import overlap, to_utc
 from bookings.states import HOLD, expired, occupies
 from bookings.store import Store
 
 NOTICE = timedelta(hours=24)
 LIMIT = 4
+HALF = Decimal("0.5")
 
 
 class Service:
@@ -161,7 +162,8 @@ class Service:
         with self.store.change() as data:
             row = self._changeable(data, number, member)
             late = row.get("late", False) or _time(row["start"]) - self._clock() < NOTICE
-            row["fee"] = cents(Decimal(row["price"]) / 2) if late and row.get("state") != "held" else 0
+            seconds = (_time(row["end"]) - _time(row["start"])).total_seconds()
+            row["fee"] = price(row["rate"], seconds, HALF) if late and row.get("state") != "held" else 0
             row["state"] = "cancelled"
             self._note(data, "cancelled", number, member)
             return row["fee"]

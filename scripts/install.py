@@ -129,7 +129,10 @@ def unattended_settings(tools: list[str]) -> str:
             "keep_env": ["ANTHROPIC_", "CLAUDE_"],
             "settings": {
                 "permissions": {"defaultMode": "dontAsk", "disableBypassPermissionsMode": "disable",
-                                "blockReadsOutsideWorkingDirectories": True, "allow": ["Edit(./**)"]},
+                                "blockReadsOutsideWorkingDirectories": True,
+                                # The sandbox holds the shell. Without `Bash` here the tool refuses, with nobody
+                                # to ask, any command it cannot read in full, such as one with `$?`.
+                                "allow": ["Edit(./**)", "Bash"]},
                 "sandbox": {"enabled": True, "failIfUnavailable": True, "allowUnsandboxedCommands": False,
                             "autoAllowBashIfSandboxed": True, "filesystem": {"denyRead": ["{hidden}"]},
                             "network": {"allowedDomains": [*REGISTRIES, "{hosts}"]}}},
