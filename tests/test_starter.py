@@ -25,6 +25,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import new_project  # noqa: E402
 
 STARTER = ROOT / "starters/python-fastapi-postgresql"
+COMPANY = ROOT / "starters/angular-fastapi-openshift"
 
 
 def run(*argv: str) -> tuple[int, str]:
@@ -41,8 +42,12 @@ class StarterTests(unittest.TestCase):
         self.folder = Path(folder.name).resolve()
 
     def test_a_new_project_is_complete_and_passes_the_framework_checks(self) -> None:
-        project = self.folder / "corner-shop"
-        code, out = run(str(project))
+        for starter in (STARTER, COMPANY):
+            with self.subTest(starter.name):
+                self.complete(self.folder / starter.name / "corner-shop", starter.name)
+
+    def complete(self, project: Path, starter: str) -> None:
+        code, out = run(str(project), "--starter", starter)
         self.assertEqual(code, 0, out)
         subprocess.run(["git", "-C", str(project), "add", "--all"], check=True)
         for command in ("check.py", "docs_check.py", "spec_check.py", "test_guard.py", "py_docs.py backend/app tools deploy"):
@@ -80,7 +85,8 @@ class StarterTests(unittest.TestCase):
 
     def test_the_starter_holds_no_brief_spec_or_plan(self) -> None:
         for name in ("brief.md", "spec.md", "spec", "plans", "domain"):
-            self.assertFalse((STARTER / "project/docs" / name).exists(), name)
+            for starter in (STARTER, COMPANY):
+                self.assertFalse((starter / "project/docs" / name).exists(), name)
 
     def test_actions_are_pinned_and_lintel_runs_what_the_starter_runs(self) -> None:
         own = (ROOT / ".github/workflows/starter.yml").read_text()
@@ -92,6 +98,156 @@ class StarterTests(unittest.TestCase):
                         'python3 tools/rehearse.py image.tar.gz "$GITHUB_SHA"', "docker build --build-arg"):
             for flow in (own, (STARTER / "project/.github/workflows/ci.yml").read_text()):
                 self.assertIn(command, flow)
+
+
+FAKE_OC = """#!{python}
+import json, os, sys
+from pathlib import Path
+here = Path(__file__).parent
+args = sys.argv[3:]
+given = sys.stdin.read() if "-" in args else ""
+with (here / "calls").open("a") as log:
+    log.write(json.dumps([sys.argv[2], args, given]) + "\\n")
+line = " ".join(args)
+if args[0] == "get" and "job/" in line:
+    print((here / "job").read_text())
+elif args[0] == "get" and "secret" in line and (here / "secret").exists():
+    print((here / "secret").read_text() if "jsonpath" in line else "secret/x")
+elif args[0] == "rollout" and args[1] == "status" and (here / "never-ready").exists():
+    sys.exit("timed out")
+elif args[0] == "logs":
+    print("what it said")
+"""
+
+
+class CompanyStarterTests(unittest.TestCase):
+    """The tools for OpenShift, against a stand-in for `oc`. A real cluster is in starter.yml."""
+
+    IMAGE = "registry.example.com/team/corner-shop:1a2b3c"
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        folder = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(folder.cleanup)
+        cls.project = Path(folder.name).resolve() / "corner-shop"
+        code, out = run(str(cls.project), "--starter", COMPANY.name)
+        assert code == 0, out
+        path = cls.project / "deploy/environments.json"
+        environments = json.loads(path.read_text())
+        environments["openshift"]["test"]["project"] = "shop-test"
+        environments["openshift"]["production"] |= {"project": "shop", "host": "shop.example.com"}
+        path.write_text(json.dumps(environments))
+
+    def setUp(self) -> None:
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.bin = Path(folder.name)
+        (self.bin / "oc").write_text(FAKE_OC.replace("{python}", sys.executable))
+        (self.bin / "oc").chmod(0o755)
+        (self.bin / "job").write_text("Complete")
+
+    def tool(self, name: str, *args: str, **variables: str) -> tuple[int, str]:
+        path = f"{self.bin}{os.pathsep}{os.environ['PATH']}"
+        done = subprocess.run([sys.executable, f"tools/{name}.py", *args], cwd=self.project, capture_output=True, text=True,
+                              env=os.environ | {"PATH": path} | variables, stdin=subprocess.DEVNULL)
+        return done.returncode, done.stdout + done.stderr
+
+    def calls(self) -> list[tuple[str, list[str], str]]:
+        path = self.bin / "calls"
+        return [tuple(json.loads(line)) for line in path.read_text().splitlines()] if path.is_file() else []
+
+    def up(self) -> tuple[int, str]:
+        return self.tool("deploy", "up", "test", "--image", self.IMAGE)
+
+    def test_the_schema_changes_before_the_application(self) -> None:
+        (self.bin / "secret").write_text("eA==")
+        code, out = self.up()
+        self.assertEqual(code, 0, out)
+        applied = [given for _, args, given in self.calls() if args[0] == "apply"]
+        self.assertEqual([re.findall(r"(?m)^kind: (\w+)", text) for text in applied], [["Job"], ["Service", "Route", "Deployment"]])
+        self.assertEqual({project for project, _, _ in self.calls()}, {"shop-test"})
+        for text in applied:
+            self.assertIn(self.IMAGE, text)
+            self.assertNotIn("${", text)
+            self.assertNotIn("runAsUser", text, "OpenShift chooses the user number")
+            self.assertNotIn("replicas: 2", text)
+
+    def test_a_failed_migration_leaves_the_application_alone(self) -> None:
+        (self.bin / "secret").write_text("eA==")
+        (self.bin / "job").write_text("Failed")
+        code, out = self.up()
+        self.assertEqual(code, 1)
+        self.assertIn("what it said", out)
+        self.assertNotIn("kind: Deployment", "".join(given for _, _, given in self.calls()))
+
+    def test_a_version_that_is_never_ready_is_taken_back(self) -> None:
+        (self.bin / "secret").write_text("eA==")
+        (self.bin / "never-ready").touch()
+        code, out = self.up()
+        self.assertEqual(code, 1)
+        self.assertIn("The version before was kept", out)
+        self.assertEqual(self.calls()[-1][1][:2], ["rollout", "undo"])
+
+    def test_nothing_is_applied_without_the_secrets(self) -> None:
+        code, out = self.up()
+        self.assertEqual(code, 1)
+        self.assertIn("deploy.py secrets test", out)
+        self.assertFalse([args for _, args, _ in self.calls() if args[0] == "apply"])
+
+    def test_secrets_are_sent_by_no_argument_and_the_code_is_kept(self) -> None:
+        given = {"DATABASE_URL": "hidden-one", "MIGRATION_DATABASE_URL": "hidden-two"}
+        code, out = self.tool("deploy", "secrets", "test", **given)
+        self.assertEqual(code, 0, out)
+        self.assertRegex(out, "shown once: [0-9a-f]{32}")
+        self.assertNotIn("hidden", out + str([args for _, args, _ in self.calls()]))
+        (self.bin / "secret").write_text("a2VwdA==")
+        _, out = self.tool("deploy", "secrets", "test", **given)
+        self.assertIn("unchanged", out)
+        last = [json.loads(text) for _, _, text in self.calls() if text][-2]
+        self.assertEqual(last["data"]["API_TOKEN"], "a2VwdA==")
+
+    def test_the_package_for_production_is_complete_and_reaches_nothing(self) -> None:
+        code, out = self.tool("deploy", "package", "production", "--image", self.IMAGE)
+        self.assertEqual(code, 0, out)
+        folder = Path(out.strip())
+        self.assertEqual(sorted(p.name for p in folder.iterdir()), ["1-migrate.yaml", "2-application.yaml"])
+        text = (folder / "2-application.yaml").read_text()
+        for expected in ("replicas: 2", "host: shop.example.com", self.IMAGE):
+            self.assertIn(expected, text)
+        self.assertNotIn("${", text)
+        self.assertEqual(self.calls(), [])
+
+    def test_only_a_committed_version_goes_to_the_registry(self) -> None:
+        code, out = self.tool("image", "push")
+        self.assertEqual((code, "commit first" in out), (1, True), out)
+        code, out = self.tool("deploy", "package", "production", "--image", "registry.example.com/team/corner-shop")
+        self.assertEqual((code, "names no version" in out), (1, True), out)
+
+    def test_what_is_not_for_an_environment_is_refused(self) -> None:
+        for args, reason in ((("reset", "production"), "not for production"), (("package", "uat"), "not for uat"),
+                             (("up", "elsewhere"), "no environment 'elsewhere'"), (("rollback", "uat"), "one version only")):
+            code, out = self.tool("deploy", *args)
+            self.assertEqual(code, 1, out)
+            self.assertIn(reason, out)
+
+    def test_the_pipeline_runs_commands_that_exist(self) -> None:
+        pipeline = (self.project / "Jenkinsfile").read_text()
+        commands = re.findall(r"python3 (tools/\w+\.py)([ \w-]*)", pipeline)
+        self.assertGreaterEqual(len(commands), 7)
+        for script, words in commands:
+            shown = subprocess.run([sys.executable, script, *words.split()[:1], "--help"], cwd=self.project, capture_output=True, text=True)
+            self.assertEqual(shown.returncode, 0, script + words + shown.stderr)
+        self.assertIn("tools/check.py --full", pipeline)
+
+    def test_it_holds_no_copy_of_what_it_takes_from_the_other_starter(self) -> None:
+        shared = json.loads((COMPANY / "starter.json").read_text())["from"]
+        for name in shared["take"]:
+            source = ROOT / "starters" / shared["starter"] / "project" / name
+            self.assertTrue(source.exists(), name)
+            files = [source] if source.is_file() else [p for p in source.rglob("*") if p.is_file() and ".venv" not in p.parts]
+            for path in files:
+                here = COMPANY / "project" / path.relative_to(ROOT / "starters" / shared["starter"] / "project")
+                self.assertFalse(here.is_file(), here)
 
 
 class FakeIssues(HTTPServer):

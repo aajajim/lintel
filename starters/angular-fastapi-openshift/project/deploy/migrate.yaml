@@ -1,0 +1,45 @@
+# Changes the database's schema, before the application that needs the change.
+# It alone holds the owner's password. On OpenShift only: on a laptop,
+# tools/laptop.py runs the same command.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: ${NAME}-migrate-${VERSION}
+  labels:
+    app: ${NAME}-migrate
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 600
+  ttlSecondsAfterFinished: 604800
+  template:
+    metadata:
+      labels:
+        app: ${NAME}-migrate
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: migrate
+          image: ${IMAGE}
+          command: ["alembic", "upgrade", "head"]
+          env:
+            - name: MIGRATION_DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: ${NAME}-owner
+                  key: MIGRATION_DATABASE_URL
+          resources:
+            requests:
+              cpu: ${CPU}
+              memory: ${MEMORY}
+            limits:
+              memory: ${MEMORY}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]

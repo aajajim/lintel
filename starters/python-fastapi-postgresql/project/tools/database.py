@@ -7,10 +7,9 @@ import subprocess
 import time
 from collections.abc import Iterator
 from contextlib import contextmanager
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-IMAGE = "postgres:18-alpine"
+from machine import POSTGRES, ROOT, containers, setting
+
 START_SECONDS = 60
 
 
@@ -23,29 +22,31 @@ def database() -> Iterator[dict[str, str]]:
         password of the application's role `app`.
 
     Raises:
-        RuntimeError: Docker is missing or the database did not start.
+        RuntimeError: Docker and Podman are missing, or the database did not start.
     """
+    engine = containers()
     owner, app = secrets.token_hex(16), secrets.token_hex(16)
     init = f"{ROOT}/deploy/init-db.sh:/docker-entrypoint-initdb.d/init-db.sh:ro"
-    command = ["docker", "run", "--detach", "--rm", "--publish", "127.0.0.1::5432"]
+    command = [engine, "run", "--detach", "--rm", "--publish", "127.0.0.1::5432"]
     command += ["--tmpfs", "/var/lib/postgresql", "--volume", init]
-    for setting in (
+    for given in (
         "POSTGRES_USER=owner",
         "POSTGRES_DB=app",
         f"POSTGRES_PASSWORD={owner}",
         f"APP_DB_PASSWORD={app}",
     ):
-        command += ["--env", setting]
+        command += ["--env", given]
     try:
-        started = subprocess.run([*command, IMAGE], capture_output=True, text=True, check=False)
+        image = setting("images", "postgres", POSTGRES)
+        started = subprocess.run([*command, image], capture_output=True, text=True, check=False)
     except FileNotFoundError as error:
-        raise RuntimeError("the database checks need Docker") from error
+        raise RuntimeError("the database checks need Docker or Podman") from error
     if started.returncode != 0:
         raise RuntimeError(f"the database did not start: {started.stderr.strip()}")
     container = started.stdout.strip()
     try:
         ready = [
-            "docker",
+            engine,
             "exec",
             container,
             "pg_isready",
@@ -62,7 +63,7 @@ def database() -> Iterator[dict[str, str]]:
                 raise RuntimeError(f"the database was not ready after {START_SECONDS} seconds")
             time.sleep(0.3)
         shown = subprocess.run(
-            ["docker", "port", container, "5432/tcp"], capture_output=True, text=True, check=True
+            [engine, "port", container, "5432/tcp"], capture_output=True, text=True, check=True
         )
         port = shown.stdout.split()[0].rsplit(":", 1)[1]
         yield {
@@ -70,4 +71,4 @@ def database() -> Iterator[dict[str, str]]:
             "TEST_APP_DB_PASSWORD": app,
         }
     finally:
-        subprocess.run(["docker", "rm", "--force", container], capture_output=True, check=False)
+        subprocess.run([engine, "rm", "--force", container], capture_output=True, check=False)

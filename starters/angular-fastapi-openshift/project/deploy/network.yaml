@@ -1,0 +1,30 @@
+# The way in, on OpenShift only: an address with TLS, for the screens and the service.
+apiVersion: v1
+kind: Service
+metadata:
+  name: ${NAME}
+  labels:
+    app: ${NAME}
+spec:
+  selector:
+    app: ${NAME}
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http
+---
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: ${NAME}
+  labels:
+    app: ${NAME}
+spec:${HOST}
+  to:
+    kind: Service
+    name: ${NAME}
+  port:
+    targetPort: http
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect

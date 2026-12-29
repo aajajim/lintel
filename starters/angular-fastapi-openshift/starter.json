@@ -1,0 +1,36 @@
+{
+  "name": "angular-fastapi-openshift",
+  "summary": "Angular screens and a Python service on PostgreSQL, with Podman environments on a laptop, a Jenkins pipeline and OpenShift",
+  "profiles": [
+    "frontend/angular",
+    "backend/python-fastapi",
+    "database/postgresql"
+  ],
+  "from": {
+    "starter": "python-fastapi-postgresql",
+    "take": [
+      ".gitattributes",
+      ".githooks",
+      ".gitignore",
+      "backend",
+      "deploy/init-db.sh",
+      "ruff.toml",
+      "tools/check.py",
+      "tools/database.py",
+      "tools/machine.py",
+      "tools/run.py"
+    ]
+  },
+  "commands": {
+    "Check, no network needed (before each commit)": "python3 tools/check.py",
+    "Check, full (what CI runs)": "python3 tools/check.py --full",
+    "Run the tests": "python3 tools/check.py",
+    "Run the app locally": "PORT=8000 python3 tools/run.py",
+    "Read the app's logs": "tail var/log/app.log"
+  },
+  "fits": {
+    "Code host": "Bitbucket Data Center",
+    "CI": "Jenkins",
+    "Hosting": "OpenShift"
+  }
+}

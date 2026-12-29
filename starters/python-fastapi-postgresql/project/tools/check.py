@@ -5,8 +5,9 @@ Usage:
     python3 tools/check.py --full   those, then the ones that need it (CI runs this)
 
 Independent checks run at the same time; each prints its output only when it
-fails. Install what they need first: `uv sync --directory backend`. The tests
-need Docker, for a throwaway PostgreSQL, and so does the check of the alerts.
+fails. Install what they need first; README.md says how. The tests need Docker
+or Podman, for a throwaway PostgreSQL, and so does the check of the alerts.
+The screens are checked when the project has a `frontend/`.
 
 Exit codes: 0 every check passed; 1 at least one failed.
 """
@@ -24,15 +25,47 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from database import database
+from machine import BACKEND, BIN, FRONTEND, ROOT, company, containers, npm
 
-ROOT = Path(__file__).resolve().parent.parent
-BACKEND = ROOT / "backend"
-BIN = BACKEND / ".venv" / "bin"
 LINTEL = ROOT / ".lintel" / "tools"
 
 ALERT_TESTS = ["test", "rules", "/deploy/alerts.test.yml"]
 
 Check = tuple[str, list[str], Path]
+
+
+def alert_checks() -> list[Check]:
+    """List the check of the alert rules, when the project has some.
+
+    Returns:
+        For each check its name, its command and the folder it runs in.
+    """
+    if not (ROOT / "deploy" / "alerts.test.yml").is_file():
+        return []
+    compose = (ROOT / "deploy" / "compose.yaml").read_text(encoding="utf-8")
+    monitor = re.findall(r"image: (prom/prometheus:\S+)", compose)[0]
+    rules = [containers(), "run", "--rm", "--network", "none", "--volume"]
+    rules += [f"{ROOT}/deploy:/deploy:ro", "--entrypoint", "promtool", f"docker.io/{monitor}"]
+    return [("alerts", [*rules, *ALERT_TESTS], ROOT)]
+
+
+def screen_checks() -> list[Check]:
+    """List the checks of the screens, when the project has some.
+
+    Returns:
+        For each check its name, its command and the folder it runs in.
+    """
+    if not FRONTEND.is_dir():
+        return []
+    checks = {
+        "screens: build and types": "build",
+        "screens: tests": "test",
+        "screens: lint and layers": "lint",
+        "screens: styles": "style",
+        "screens: format": "format",
+        "screens: types match the service": "api:check",
+    }
+    return [(name, [npm(), "run", "--silent", script], FRONTEND) for name, script in checks.items()]
 
 
 def offline_checks() -> list[Check]:
@@ -41,7 +74,8 @@ def offline_checks() -> list[Check]:
     Returns:
         For each check its name, its command and the folder it runs in.
     """
-    code = ["backend", "tools", "deploy"]
+    scripts = [f"../{name}" for name in ("tools", "deploy") if list((ROOT / name).glob("*.py"))]
+    code = ["backend", *(name.removeprefix("../") for name in scripts)]
     files = subprocess.run(
         ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
         cwd=ROOT,
@@ -50,26 +84,24 @@ def offline_checks() -> list[Check]:
         check=True,
     ).stdout.split("\0")
     # These hold only hashes and signatures; Lintel's own files are verified by check.py.
-    hashes = ("backend/uv.lock", "docs/compliance/builds/")
+    hashes = ("backend/uv.lock", "frontend/package-lock.json", "docs/compliance/builds/")
     scanned = [
         f for f in files if f and (ROOT / f).is_file() and not f.startswith((".lintel/", *hashes))
     ]
     python = sys.executable
-    compose = (ROOT / "deploy" / "compose.yaml").read_text(encoding="utf-8")
-    monitor = re.findall(r"image: (prom/prometheus:\S+)", compose)[0]
-    rules = ["docker", "run", "--rm", "--network", "none", "--volume", f"{ROOT}/deploy:/deploy:ro"]
     return [
-        ("alerts", [*rules, "--entrypoint", "promtool", monitor, *ALERT_TESTS], ROOT),
+        *alert_checks(),
+        *screen_checks(),
         ("lint", [f"{BIN}/ruff", "check", *code], ROOT),
         ("format", [f"{BIN}/ruff", "format", "--check", *code], ROOT),
         ("types", [f"{BIN}/mypy"], BACKEND),
         (
             "types of tools",
-            [f"{BIN}/mypy", "--strict", "--cache-dir=/dev/null", "../tools", "../deploy"],
+            [f"{BIN}/mypy", "--strict", "--cache-dir=/dev/null", *scripts],
             BACKEND,
         ),
         ("layers", [f"{BIN}/lint-imports"], BACKEND),
-        ("docstrings", [python, f"{LINTEL}/py_docs.py", "app", "../tools", "../deploy"], BACKEND),
+        ("docstrings", [python, f"{LINTEL}/py_docs.py", "app", *scripts], BACKEND),
         ("secrets", [f"{BIN}/detect-secrets-hook", *scanned], ROOT),
         ("framework files", [python, f"{LINTEL}/check.py"], ROOT),
         ("documents", [python, f"{LINTEL}/docs_check.py"], ROOT),
@@ -102,7 +134,7 @@ def run(check: Check, extra: dict[str, str] | None = None) -> bool:
         )
         passed, output = done.returncode == 0, done.stdout
     except FileNotFoundError:
-        passed, output = False, f"{command[0]} is missing; run: uv sync --directory backend\n"
+        passed, output = False, f"{command[0]} is missing; README.md says what to install\n"
     result = f"{'ok    ' if passed else 'FAILED'} {name} ({time.monotonic() - began:.1f}s)\n"
     # One write, so that checks finishing together do not mix their lines.
     sys.stdout.write(result if passed else result + output)
@@ -130,6 +162,12 @@ def run_audit() -> bool:
     Returns:
         True when none has a known vulnerability.
     """
+    if company().get("audit", True) is False:
+        print("left to the company's own scan: dependency audit")
+        return True
+    screens = [npm(), "audit", "--omit=dev", "--audit-level=high"]
+    if FRONTEND.is_dir() and not run(("dependency audit of the screens", screens, FRONTEND)):
+        return False
     with tempfile.TemporaryDirectory() as folder:
         listing = str(Path(folder) / "requirements.txt")
         export = ["uv", "export", "--locked", "--quiet", "--output-file", listing]

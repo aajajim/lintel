@@ -1,0 +1,7 @@
+:host {
+  display: block;
+  padding: var(--space-4);
+  border-radius: var(--radius);
+  background: var(--mat-sys-error-container);
+  color: var(--mat-sys-on-error-container);
+}

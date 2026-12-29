@@ -59,12 +59,17 @@ What Lintel does not do, or has not proved.
   that was right. Read a failure with `scenarios.py --detail` before
   sending it back.
 - Stack profiles describe conventions, structure and required checks. Ready-made
-  configuration exists for one combination, the starter
-  `python-fastapi-postgresql`; for any other, the skeleton stage creates it
+  configuration exists for two combinations, the starters
+  `python-fastapi-postgresql` and `angular-fastapi-openshift`; for any other, the skeleton stage creates it
   and proves each rule by breaking it once.
 - The starter's deployment and rollback are proved on a CI machine. The step
   over SSH was tried once against a server on the same machine, not yet from
   GitHub Actions to a real staging machine.
+- The company starter was deployed, upgraded and rolled back with Podman on
+  Linux, and on a Kubernetes cluster with OpenShift's usual restrictions on
+  pods. It was not tried on OpenShift itself, with Jenkins, Bitbucket or XL
+  Deploy, nor on Windows with WSL2. Its builds have no signed record yet, which
+  `rigor/regulated` asks for.
 - A signed build record proves that the pipeline made the image. It does not
   prove that the code is good, and it does not stop someone who can change CI
   on `main` or who holds the key. `build_records.py` knows SSH signatures only.

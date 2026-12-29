@@ -9,7 +9,7 @@ The project defaults to the folder that contains `.lintel/`. It reads
 - a relative link whose target does not exist;
 - a path written in backticks, such as `backend/app/api`, that no longer
   exists (only paths whose first part is a real top-level entry are
-  judged, so `application/json` is left alone);
+  judged, so `application/json` is left alone, and none that git ignores);
 - a README that does not point to `docs/architecture.md`;
 - an architecture document that is still the template, has no diagram, or
   whose `Map` table is empty;
@@ -170,6 +170,20 @@ def tracked_folders(project: Path) -> set[str] | None:
     return folders
 
 
+def is_ignored(project: Path, path: str) -> bool:
+    """Say whether git ignores a path: such a file is there on some machines only, like a log.
+
+    Args:
+        project: The project's root folder.
+        path: The path, from that folder.
+
+    Returns:
+        True when git ignores it.
+    """
+    done = subprocess.run(["git", "-C", str(project), "check-ignore", "--quiet", path], capture_output=True, check=False)
+    return done.returncode == 0
+
+
 def find_problems(project: Path) -> list[str]:
     """Compare the README and the architecture document with the repository.
 
@@ -193,7 +207,7 @@ def find_problems(project: Path) -> list[str]:
             if not (base / target).exists():
                 problems.append(f"{name}:{number}: link to {target}, which does not exist")
         for number, path in quoted_paths(prose, project):
-            if not (project / path).exists():
+            if not (project / path).exists() and not is_ignored(project, path):
                 problems.append(f"{name}:{number}: `{path}` does not exist")
 
     if readme.strip() and ARCHITECTURE not in readme and "architecture.md" not in readme:
@@ -210,7 +224,7 @@ def find_problems(project: Path) -> list[str]:
         if not listed:
             problems.append(f"{ARCHITECTURE}: the Map table lists no path")
         for path in listed:
-            if not (project / path).exists():
+            if not (project / path).exists() and not is_ignored(project, path):
                 problems.append(f"{ARCHITECTURE}: Map lists `{path}`, which does not exist")
         folders = tracked_folders(project)
         if folders is not None and listed:

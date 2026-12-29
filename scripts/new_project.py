@@ -6,7 +6,9 @@ Usage:
 
 A starter is a folder under `starters/`: `starter.json` names the profiles it
 is built for, the commands for `AGENTS.md`, and under `fits` the answers to
-`start.py` it suits; `project/` holds the files. They are copied once and belong to the project from then on. The project takes the
+`start.py` it suits; `project/` holds the files. Under `from` it may take some of
+another starter's files, by path, so that two starters do not hold the same code
+twice; its own files win. They are copied once and belong to the project from then on. The project takes the
 folder's name. Lintel is then installed with those profiles, and a git
 repository is created with its hooks on, and nothing committed.
 
@@ -30,7 +32,7 @@ DEFAULT = "python-fastapi-postgresql"
 PLACEHOLDER = "starter-app"
 # Left by running a starter's own tools in place; never part of a project.
 LEFTOVERS = shutil.ignore_patterns(".venv", "__pycache__", ".*_cache", ".hypothesis", "mutants", "var", ".env",
-                                   "releases.json")
+                                   "releases.json", "node_modules", "dist", ".angular")
 
 
 def create(project: Path, starter: Path, tools: str | None, options: list[str] | None = None) -> None:
@@ -54,6 +56,14 @@ def create(project: Path, starter: Path, tools: str | None, options: list[str] |
         raise install.InstallError(f"{project} exists and is not an empty folder")
     about = json.loads((starter / "starter.json").read_text(encoding="utf-8"))
 
+    shared = about.get("from", {"starter": "", "take": []})
+    for name in shared["take"]:
+        source, target = STARTERS / shared["starter"] / "project" / name, project / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if source.is_dir():
+            shutil.copytree(source, target, ignore=LEFTOVERS, dirs_exist_ok=True)
+        else:
+            shutil.copy2(source, target)
     shutil.copytree(starter / "project", project, ignore=LEFTOVERS, dirs_exist_ok=True)
     for path in project.rglob("*"):
         if path.is_file():

@@ -4,7 +4,8 @@ Usage:
     PORT=8001 python3 tools/run.py
 
 The port comes from `PORT` (8000 by default), so each git worktree can run its
-own instance. The logs go to `var/log/app.log` too. The token is printed at the
+own instance. With screens in the project, they are served on the port after it
+and change as you edit them. The logs go to `var/log/app.log` too. The token is printed at the
 start. Stop with Ctrl+C; the data goes with the database.
 """
 
@@ -13,13 +14,10 @@ from __future__ import annotations
 import os
 import secrets
 import subprocess
-from pathlib import Path
 from urllib.parse import urlsplit
 
 from database import database
-
-BACKEND = Path(__file__).resolve().parent.parent / "backend"
-BIN = BACKEND / ".venv" / "bin"
+from machine import BACKEND, BIN, FRONTEND
 
 
 def main() -> int:
@@ -41,12 +39,26 @@ def main() -> int:
         subprocess.run(
             [f"{BIN}/alembic", "upgrade", "head"], cwd=BACKEND, env=environment, check=True
         )
+        screens = None
+        if FRONTEND.is_dir():
+            shown = str(int(port) + 1)
+            # Started without npm, which would leave the server running when it is stopped.
+            screens = subprocess.Popen(
+                ["node", "node_modules/@angular/cli/bin/ng.js", "serve", "--port", shown],
+                cwd=FRONTEND,
+                env=os.environ | {"API_ADDRESS": f"http://127.0.0.1:{port}", "PORT": shown},
+            )
+            print(f"Screens: http://localhost:{shown}  Access code: {token}", flush=True)
         print(f'curl -H "Authorization: Bearer {token}" http://127.0.0.1:{port}/items', flush=True)
         serve = [f"{BIN}/uvicorn", "--factory", "app.main:start", "--port", port, "--no-access-log"]
         try:
             return subprocess.run(serve, cwd=BACKEND, env=environment, check=False).returncode
         except KeyboardInterrupt:
             return 0
+        finally:
+            if screens:
+                screens.terminate()
+                screens.wait()
 
 
 if __name__ == "__main__":

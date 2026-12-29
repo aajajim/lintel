@@ -25,7 +25,9 @@ which also plans the work the change causes.
 Some answers are only recorded, for you and for the agents: the design system,
 which `/screens` draws with, other systems, code host, CI, hosting and images.
 `/spec` and `/skeleton` read the rest. Lintel has a ready-made pipeline for
-GitHub and one Linux machine only; for anything else `/skeleton` writes it.
+two sets of answers: a Python service on PostgreSQL with GitHub and one Linux
+machine, and [the same behind Angular screens with Bitbucket, Jenkins and
+OpenShift](company-starter.md). For anything else `/skeleton` writes it.
 
 ## A company's answers, once
 
@@ -36,6 +38,8 @@ folder, in a private repository of its own:
 our-defaults/
   setup.md        the same table, with only the rows the company decides
   profiles/       optional: the company's own profiles
+  files/          optional: files copied into each new project, such as a
+                  filled-in deploy/company.json
 ```
 
 ```
@@ -52,7 +56,8 @@ python scripts/start.py ../orders --company ../our-defaults
 
 Only the rest is asked. The names of the choices are those in any
 `docs/setup.md`. [Creating a profile](creating-a-profile.md) explains the
-second folder. Neither file may hold a password or a key.
+second folder. The third is copied once, when the project is created, over what
+a starter brings. None may hold a password or a key.
 
 ## What the machine lacks
 

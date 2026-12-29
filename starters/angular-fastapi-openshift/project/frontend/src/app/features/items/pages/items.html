@@ -1,0 +1,39 @@
+<h1>Items</h1>
+
+<form [formRoot]="entryForm">
+  <mat-form-field>
+    <mat-label>Name</mat-label>
+    <input matInput autocomplete="off" [formField]="entryForm.name" />
+    @for (error of entryForm.name().errors(); track error.kind) {
+      <mat-error>{{ error.message }}</mat-error>
+    }
+  </mat-form-field>
+  <button matButton="filled" type="submit" [disabled]="entryForm().submitting()">Add item</button>
+</form>
+
+@switch (store.state()) {
+  @case ('loading') {
+    <mat-progress-bar mode="indeterminate" aria-label="Loading the items" />
+  }
+  @case ('failed') {
+    <app-notice [text]="store.problem()" (again)="store.load()" />
+  }
+  @case ('ready') {
+    @if (store.items().length === 0) {
+      <p>There is no item yet. Add the first one above.</p>
+    } @else {
+      <table mat-table [dataSource]="store.items()">
+        <ng-container matColumnDef="name">
+          <th mat-header-cell *matHeaderCellDef>Name</th>
+          <td mat-cell *matCellDef="let item">{{ item.name }}</td>
+        </ng-container>
+        <ng-container matColumnDef="created">
+          <th mat-header-cell *matHeaderCellDef>Created</th>
+          <td mat-cell *matCellDef="let item">{{ item.created_at | date: 'medium' }}</td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="columns"></tr>
+        <tr mat-row *matRowDef="let row; columns: columns"></tr>
+      </table>
+    }
+  }
+}

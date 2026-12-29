@@ -46,7 +46,7 @@ deploys and rolls back:
 python scripts/new_project.py ../my-shop
 ```
 
-It copies the starter `python-fastapi-postgresql`, installs Lintel with
+It copies the starter `python-fastapi-postgresql` (`--list` shows the others), installs Lintel with
 `backend/python-fastapi` and `database/postgresql`, and creates a git
 repository. You get a small FastAPI service on PostgreSQL, the check command
 in a pre-commit hook, CI on GitHub Actions, and a script that deploys to one
