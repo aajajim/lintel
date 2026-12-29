@@ -1,0 +1,59 @@
+<h1>Files</h1>
+
+<div class="add">
+  <input
+    #chosen
+    type="file"
+    hidden
+    accept=".pdf,.png,.jpg,.jpeg,.txt,.csv"
+    (change)="add(chosen)"
+  />
+  <button matButton="filled" type="button" [disabled]="sending()" (click)="chosen.click()">
+    Add a file
+  </button>
+  <span>PDF, PNG, JPEG or text, up to 10 MB</span>
+</div>
+@if (sending()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Sending the file" />
+}
+<p class="refused" role="alert">{{ refused() }}</p>
+
+@switch (store.state()) {
+  @case ('loading') {
+    <mat-progress-bar mode="indeterminate" aria-label="Loading the files" />
+  }
+  @case ('failed') {
+    <app-notice [text]="store.problem()" (again)="store.load()" />
+  }
+  @case ('ready') {
+    @if (store.files().length === 0) {
+      <p>There is no file yet. Add the first one above.</p>
+    } @else {
+      <table mat-table [dataSource]="store.files()">
+        <ng-container matColumnDef="name">
+          <th mat-header-cell *matHeaderCellDef>Name</th>
+          <td mat-cell *matCellDef="let file">
+            <button
+              matButton
+              type="button"
+              [attr.aria-label]="'Download ' + file.name"
+              (click)="save(file)"
+            >
+              {{ file.name }}
+            </button>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="size">
+          <th mat-header-cell *matHeaderCellDef>Size</th>
+          <td mat-cell *matCellDef="let file">{{ kilobytes(file.size) | number }} KB</td>
+        </ng-container>
+        <ng-container matColumnDef="created">
+          <th mat-header-cell *matHeaderCellDef>Added</th>
+          <td mat-cell *matCellDef="let file">{{ file.created_at | date: 'medium' }}</td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="columns"></tr>
+        <tr mat-row *matRowDef="let row; columns: columns"></tr>
+      </table>
+    }
+  }
+}

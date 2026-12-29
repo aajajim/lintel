@@ -97,6 +97,7 @@
    "--list",
    "--starter",
    "--tools",
+   "--with",
    "project"
   ],
   "scripts/start.py": [

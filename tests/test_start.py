@@ -140,6 +140,15 @@ class SetupTests(StartCase):
         self.assertEqual(self.run_it("--company", folder)[0], 0)
         self.assertEqual((self.project / "deploy/company.json").read_text(), "{}\n")
 
+    def test_the_starter_comes_with_its_code_for_the_services_chosen(self) -> None:
+        answers = {"Front end": "frontend/angular", "Back end": "backend/python-fastapi", "Main database": "database/postgresql",
+                   "Code host": "Bitbucket Data Center", "CI": "Jenkins", "Hosting": "OpenShift", "Services": "storage/s3"}
+        code, out = self.run_it("--company", self.company(answers), "--yes")
+        self.assertEqual(code, 0, out)
+        self.assertIn("working code for storage/s3", out)
+        self.assertIn("storage/s3", self.profiles())
+        self.assertTrue((self.project / "backend/app/adapters/storage/s3.py").is_file())
+
     def test_an_older_project_proposes_what_it_has(self) -> None:
         self.project.mkdir()
         start.install.main([str(self.project), "--profiles", "database/oracle,storage/s3,rigor/regulated", "--tools", "claude"])

@@ -1,7 +1,7 @@
 """Create a project from a starter: a working application with its pipeline.
 
 Usage:
-    python scripts/new_project.py <folder> [--starter <name>] [--tools claude,kilo]
+    python scripts/new_project.py <folder> [--starter <name>] [--with storage/s3] [--tools claude,kilo]
     python scripts/new_project.py --list
 
 A starter is a folder under `starters/`: `starter.json` names the profiles it
@@ -9,7 +9,9 @@ is built for, the commands for `AGENTS.md`, and under `fits` the answers to
 `start.py` it suits; `project/` holds the files. Under `from` it may take some of
 another starter's files, by path, so that two starters do not hold the same code
 twice; its own files win. They are copied once and belong to the project from then on. The project takes the
-folder's name. Lintel is then installed with those profiles, and a git
+folder's name. Under `with/`, a starter may hold the working code of a profile it
+does not need itself, such as `storage/s3`: files to add and a patch of its own files,
+used when the project has that profile. Lintel is then installed with those profiles, and a git
 repository is created with its hooks on, and nothing committed.
 
 Exit codes: 0 created; 2 the request cannot be carried out.
@@ -19,10 +21,12 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import shutil
 import subprocess
 import sys
+from collections.abc import Sequence
 from pathlib import Path
 
 import install
@@ -35,7 +39,40 @@ LEFTOVERS = shutil.ignore_patterns(".venv", "__pycache__", ".*_cache", ".hypothe
                                    "releases.json", "node_modules", "dist", ".angular")
 
 
-def create(project: Path, starter: Path, tools: str | None, options: list[str] | None = None) -> None:
+def part_folder(starter: Path, profile: str) -> Path:
+    """Tell where a starter keeps its code for a profile it does not need itself.
+
+    Args:
+        starter: The starter's folder.
+        profile: The profile, such as `storage/s3`.
+
+    Returns:
+        The folder, which exists only when the starter has such code.
+    """
+    return starter / "with" / profile.replace("/", "-")
+
+
+def add_part(project: Path, folder: Path) -> None:
+    """Add the code of a profile to the files of a starter.
+
+    Args:
+        project: The project, with the starter's files as they are in the starter.
+        folder: What `part_folder` gave.
+
+    Raises:
+        InstallError: The part does not fit the starter's files any more.
+    """
+    shutil.copytree(folder / "files", project, ignore=LEFTOVERS, dirs_exist_ok=True)
+    # The project may be inside another repository, whose rules must not apply.
+    apart = os.environ | {"GIT_CEILING_DIRECTORIES": str(project.parent)}
+    patch = ["git", "apply", "--whitespace=nowarn", str(folder / "changes.patch")]
+    done = subprocess.run(patch, cwd=project, env=apart, capture_output=True, text=True, check=False)
+    if done.returncode != 0:
+        raise install.InstallError(f"{folder.name} does not fit the starter: {done.stderr.strip()}")
+
+
+def create(project: Path, starter: Path, tools: str | None, options: list[str] | None = None,
+           parts: Sequence[str] = ()) -> None:
     """Create the project.
 
     Args:
@@ -43,10 +80,11 @@ def create(project: Path, starter: Path, tools: str | None, options: list[str] |
         starter: The starter's folder.
         tools: The coding tools to install Lintel for, comma-separated; None for the default.
         options: Arguments for `install.py` in place of the starter's own profiles and `tools`.
+        parts: The profiles, beyond the starter's own, whose code the starter has.
 
     Raises:
         InstallError: The folder is not empty, its name cannot name a project, there is no such
-            starter, or Lintel could not be installed.
+            starter, it has no code for one of the parts, or Lintel could not be installed.
     """
     if not (starter / "starter.json").is_file():
         raise install.InstallError(f"no starter named '{starter.name}'; run with --list to see the choices")
@@ -54,6 +92,9 @@ def create(project: Path, starter: Path, tools: str | None, options: list[str] |
         raise install.InstallError(f"'{project.name}' cannot name a project: use lower case, digits and hyphens")
     if project.exists() and (not project.is_dir() or any(project.iterdir())):
         raise install.InstallError(f"{project} exists and is not an empty folder")
+    for part in parts:
+        if not (part_folder(starter, part) / "changes.patch").is_file():
+            raise install.InstallError(f"the starter {starter.name} has no code for '{part}'")
     about = json.loads((starter / "starter.json").read_text(encoding="utf-8"))
 
     shared = about.get("from", {"starter": "", "take": []})
@@ -65,6 +106,8 @@ def create(project: Path, starter: Path, tools: str | None, options: list[str] |
         else:
             shutil.copy2(source, target)
     shutil.copytree(starter / "project", project, ignore=LEFTOVERS, dirs_exist_ok=True)
+    for part in parts:
+        add_part(project, part_folder(starter, part))
     for path in project.rglob("*"):
         if path.is_file():
             text = path.read_text(encoding="utf-8")
@@ -76,7 +119,7 @@ def create(project: Path, starter: Path, tools: str | None, options: list[str] |
     (project / "AGENTS.md").write_text(agents, encoding="utf-8", newline="\n")
 
     if options is None:
-        options = ["--profiles", ",".join(about["profiles"]), *(["--tools", tools] if tools else [])]
+        options = ["--profiles", ",".join([*about["profiles"], *parts]), *(["--tools", tools] if tools else [])]
     if install.main([str(project), *options]) != 0:
         raise install.InstallError("Lintel could not be installed")
     for command in (["init", "--quiet", "--initial-branch", "main"], ["config", "core.hooksPath", ".githooks"]):
@@ -95,18 +138,22 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Create a project from a starter.")
     parser.add_argument("project", type=Path, nargs="?", help="the folder to create")
     parser.add_argument("--starter", default=DEFAULT, help=f"which starter (default: {DEFAULT})")
+    parser.add_argument("--with", dest="parts", default="", help="profiles whose code to add, such as storage/s3")
     parser.add_argument("--tools", help="coding tools, as for install.py")
     parser.add_argument("--list", action="store_true", help="list the starters and exit")
     args = parser.parse_args(argv)
     if args.list:
         for about in sorted(STARTERS.glob("*/starter.json")):
             print(f"{about.parent.name}  {json.loads(about.read_text(encoding='utf-8'))['summary']}")
+            for folder in sorted((about.parent / "with").glob("*/")):
+                print(f"  --with {folder.name.replace('-', '/', 1)}")
         return 0
     if args.project is None:
         print("error: give the folder to create, or --list", file=sys.stderr)
         return 2
     try:
-        create(args.project.resolve(), STARTERS / args.starter, args.tools)
+        create(args.project.resolve(), STARTERS / args.starter, args.tools,
+               parts=[part for part in args.parts.split(",") if part])
     except install.InstallError as error:
         print(f"error: {error}", file=sys.stderr)
         return 2

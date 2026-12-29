@@ -29,7 +29,9 @@ docs/                     guides for people who use the framework
 starters/
   <name>/                 starter.json, and project/: files copied once into a
                           new project, with its CI, deployment and rollback;
-                          `from` in starter.json takes files of another starter
+                          `from` in starter.json takes files of another starter;
+                          with/<slot>-<profile>/ holds the code of a profile it does
+                          not need itself: files/ to add, changes.patch for its own
 evals/
   run.py  fake_agent.py   compare two versions of Lintel by what agents produce
   claude_agent.py         runs Claude Code for it, with a spending limit
@@ -42,6 +44,7 @@ scripts/
                           tool's agents and settings
   start.py                asks what a project needs, then installs or creates it
   new_project.py          creates a project from a starter
+  starter_part.py         saves a change to a part under with/, from a project
   make_overview.py        regenerates the diagrams in assets/
   release.py              verifies that a version can be released
   eval_required.py        asks for an evaluation when a workflow or agent changes
@@ -57,7 +60,8 @@ tests/
   test_build_records.py   the signed record rigor/regulated asks of each release
   test_starter.py         starters, creating a project from one, alerts to issues,
                           the queue for triage, merges under light approval
-  cluster/                what a plain Kubernetes needs to stand in for OpenShift
+  cluster/                what a plain Kubernetes needs to stand in for OpenShift,
+                          with a database and a file storage
   test_approval.py        when the pipeline may merge without waiting for a person
   test_stability.py       what docs/stability.md promises, against stable.json
   test_production.py      service targets, alert records, delivery figures, cost

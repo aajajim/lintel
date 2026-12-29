@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.4.0 (2026-12-29)
+
+S3 storage that works from the first day.
+
+- **The company starter keeps files** when `storage/s3` is among the services
+  chosen in `start.py`, or with `new_project.py --with storage/s3`: a screen to
+  add, list and download them, the service, its table and its tests. Without
+  it, nothing about files is in the project.
+- **Locally**, each Podman environment and the tests get their own small S3
+  server. **On OpenShift**, the company's storage is reached by settings, with
+  the company's certificate.
+- **The profile `storage/s3`** (0.2.0) says more: one bucket per environment,
+  storages that are not Amazon's, certificates, the order of writing, downloads.
+- **Parts of a starter.** A starter may hold working code for a profile it does
+  not need itself, under `with/`; `scripts/starter_part.py` saves a change to one.
+- Oracle and a read-only Hive source are possible later, not planned.
+- Design record 0040.
+
+To update a project, run the installer. It does not add the files' code to a
+project that exists: use `/reprofile` for that.
+
 ## 1.3.0 (2026-12-29)
 
 A starter for people who build inside a company.

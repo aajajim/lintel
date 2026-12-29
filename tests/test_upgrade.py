@@ -31,6 +31,7 @@ RELEASED = {
     "0.15.0": "1270d51",
     "0.16.0": "26e412c",
     "1.0.0": "a6e80a6", "1.1.0": "de7cb8c", "1.2.0": "4db561d",
+    "1.3.0": "256d9e2",
 }
 SELECTIONS = {"small": "rigor/standard,database/sqlite", "every kind of profile": FULL}
 

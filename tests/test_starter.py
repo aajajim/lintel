@@ -23,6 +23,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import new_project  # noqa: E402
+import starter_part  # noqa: E402
 
 STARTER = ROOT / "starters/python-fastapi-postgresql"
 COMPANY = ROOT / "starters/angular-fastapi-openshift"
@@ -42,12 +43,12 @@ class StarterTests(unittest.TestCase):
         self.folder = Path(folder.name).resolve()
 
     def test_a_new_project_is_complete_and_passes_the_framework_checks(self) -> None:
-        for starter in (STARTER, COMPANY):
-            with self.subTest(starter.name):
-                self.complete(self.folder / starter.name / "corner-shop", starter.name)
+        for n, asked in enumerate(((STARTER.name,), (COMPANY.name,), (COMPANY.name, "--with", "storage/s3"))):
+            with self.subTest(asked):
+                self.complete(self.folder / str(n) / "corner-shop", asked)
 
-    def complete(self, project: Path, starter: str) -> None:
-        code, out = run(str(project), "--starter", starter)
+    def complete(self, project: Path, asked: tuple[str, ...]) -> None:
+        code, out = run(str(project), "--starter", *asked)
         self.assertEqual(code, 0, out)
         subprocess.run(["git", "-C", str(project), "add", "--all"], check=True)
         for command in ("check.py", "docs_check.py", "spec_check.py", "test_guard.py", "py_docs.py backend/app tools deploy"):
@@ -69,7 +70,8 @@ class StarterTests(unittest.TestCase):
         (mine / "notes.txt").write_text("keep")
         for argv, reason in (((str(mine),), "not an empty folder"),
                              ((str(self.folder / "Bad_Name"),), "cannot name a project"),
-                             ((str(self.folder / "ok"), "--starter", "none"), "no starter named"), ((), "--list")):
+                             ((str(self.folder / "ok"), "--starter", "none"), "no starter named"),
+                             ((str(self.folder / "ok"), "--with", "storage/s3"), "no code for 'storage/s3'"), ((), "--list")):
             code, out = run(*argv)
             self.assertEqual(code, 2, out)
             self.assertIn(reason, out)
@@ -81,7 +83,25 @@ class StarterTests(unittest.TestCase):
             about = json.loads(path.read_text())
             self.assertEqual(about["name"], path.parent.name)
             self.assertIn(about["name"], listed)
-            new_project.install.validate_selection(about["profiles"], new_project.install.discover([]))
+            known = new_project.install.discover([])
+            new_project.install.validate_selection(about["profiles"], known)
+            for folder in path.parent.glob("with/*/"):
+                (part,) = (name for name in known if new_project.part_folder(path.parent, name) == folder)
+                self.assertIn(f"--with {part}", listed)
+                new_project.install.validate_selection([*about["profiles"], part], known)
+
+    def test_saving_a_part_that_did_not_change_writes_the_same_part(self) -> None:
+        project = self.folder / "starter-app"
+        self.assertEqual(run(str(project), "--starter", COMPANY.name, "--with", "storage/s3")[0], 0)
+        copy = self.folder / "copies" / COMPANY.name
+        shutil.copytree(COMPANY, copy, ignore=new_project.LEFTOVERS)
+        kept, saved = new_project.part_folder(COMPANY, "storage/s3"), new_project.part_folder(copy, "storage/s3")
+        with contextlib.redirect_stdout(io.StringIO()):
+            starter_part.save(project, copy, "storage/s3")
+        texts = [{p.relative_to(f).as_posix(): p.read_text() for p in f.rglob("*") if p.is_file()} for f in (kept, saved)]
+        self.assertEqual(*texts)
+        with self.assertRaises(new_project.install.InstallError):
+            starter_part.save(self.folder / "other-name", copy, "storage/s3")
 
     def test_the_starter_holds_no_brief_spec_or_plan(self) -> None:
         for name in ("brief.md", "spec.md", "spec", "plans", "domain"):
@@ -124,13 +144,15 @@ class CompanyStarterTests(unittest.TestCase):
     """The tools for OpenShift, against a stand-in for `oc`. A real cluster is in starter.yml."""
 
     IMAGE = "registry.example.com/team/corner-shop:1a2b3c"
+    ASKED: tuple[str, ...] = ()
+    GIVEN = {"DATABASE_URL": "hidden-one", "MIGRATION_DATABASE_URL": "hidden-two"}
 
     @classmethod
     def setUpClass(cls) -> None:
         folder = tempfile.TemporaryDirectory()
         cls.addClassCleanup(folder.cleanup)
         cls.project = Path(folder.name).resolve() / "corner-shop"
-        code, out = run(str(cls.project), "--starter", COMPANY.name)
+        code, out = run(str(cls.project), "--starter", COMPANY.name, *cls.ASKED)
         assert code == 0, out
         path = cls.project / "deploy/environments.json"
         environments = json.loads(path.read_text())
@@ -195,15 +217,14 @@ class CompanyStarterTests(unittest.TestCase):
         self.assertFalse([args for _, args, _ in self.calls() if args[0] == "apply"])
 
     def test_secrets_are_sent_by_no_argument_and_the_code_is_kept(self) -> None:
-        given = {"DATABASE_URL": "hidden-one", "MIGRATION_DATABASE_URL": "hidden-two"}
-        code, out = self.tool("deploy", "secrets", "test", **given)
+        code, out = self.tool("deploy", "secrets", "test", **self.GIVEN)
         self.assertEqual(code, 0, out)
         self.assertRegex(out, "shown once: [0-9a-f]{32}")
         self.assertNotIn("hidden", out + str([args for _, args, _ in self.calls()]))
         (self.bin / "secret").write_text("a2VwdA==")
-        _, out = self.tool("deploy", "secrets", "test", **given)
+        _, out = self.tool("deploy", "secrets", "test", **self.GIVEN)
         self.assertIn("unchanged", out)
-        last = [json.loads(text) for _, _, text in self.calls() if text][-2]
+        last = [json.loads(text) for _, _, text in self.calls() if '"name": "corner-shop"' in text][-1]
         self.assertEqual(last["data"]["API_TOKEN"], "a2VwdA==")
 
     def test_the_package_for_production_is_complete_and_reaches_nothing(self) -> None:
@@ -248,6 +269,31 @@ class CompanyStarterTests(unittest.TestCase):
             for path in files:
                 here = COMPANY / "project" / path.relative_to(ROOT / "starters" / shared["starter"] / "project")
                 self.assertFalse(here.is_file(), here)
+
+
+class CompanyStarterWithFilesTests(CompanyStarterTests):
+    """The same tools in a project that keeps files in S3 storage."""
+
+    ASKED = ("--with", "storage/s3")
+    GIVEN = CompanyStarterTests.GIVEN | {name: f"hidden-{name}" for name in ("S3_ENDPOINT", "S3_BUCKET", "S3_ACCESS_KEY", "S3_SECRET_KEY")}
+
+    def test_the_storage_and_the_company_s_certificate_reach_the_application(self) -> None:
+        settings = self.project / "deploy/company.json"
+        before = settings.read_text()
+        self.addCleanup(settings.write_text, before)
+        (self.project / "var").mkdir(exist_ok=True)
+        (self.project / "var/ca.pem").write_text("certificate")
+        settings.write_text(json.dumps(json.loads(before) | {"certificates": "var/ca.pem"}))
+        code, out = self.tool("deploy", "secrets", "test", **self.GIVEN)
+        self.assertEqual(code, 0, out)
+        sent = {s["metadata"]["name"]: s["data"] for s in (json.loads(text) for _, _, text in self.calls() if text)}
+        self.assertEqual(set(sent["corner-shop-files"]), {"S3_ENDPOINT", "S3_BUCKET", "S3_ACCESS_KEY", "S3_SECRET_KEY", "S3_REGION"})
+        self.assertEqual(set(sent["corner-shop-certificates"]), {"ca.crt"})
+        (self.bin / "secret").write_text("eA==")
+        self.assertEqual(self.up()[0], 0)
+        applied = self.calls()[-2][2]
+        for expected in ("name: corner-shop-files", "secretName: corner-shop-certificates", "value: /certificates/ca.crt"):
+            self.assertIn(expected, applied)
 
 
 class FakeIssues(HTTPServer):
