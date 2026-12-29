@@ -8,7 +8,7 @@ Usage, from anywhere:
 
 The project defaults to the folder that contains `.lintel/`. Nothing is
 recorded here: every figure is read from `docs/` (brief, domain, spec,
-decisions, plans, reviews, lessons, changes, releases, outcomes), from `AGENTS.md`, `README.md` and the
+decisions, plans, reviews, lessons, changes, releases, outcomes, alerts, the release log), from `AGENTS.md`, `README.md` and the
 git history, each time the script runs. It writes one file, `status.html`, which
 is self-contained and should be ignored by git, and never changes any other.
 
@@ -29,8 +29,9 @@ import re
 import subprocess
 import sys
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from statistics import median
 
 AC = r"AC-(?:[A-Z][A-Z0-9]{1,7}-)?\d+"
 STAGES = ("Frame", "Domain", "Spec", "Design", "Skeleton", "Build", "Ship", "Evolve")
@@ -293,7 +294,8 @@ def read_plans(docs: Path, commits: list[dict], now: datetime) -> list[dict]:
     Returns:
         One entry per plan in number order, the template left out: `id`, `name`, `file`, `status`,
         tasks `done` and `total`, the task `current` and the `next` one, whether it is `blocked`,
-        the last `note`, counts `retried` and `stopped`, `days`, `last_commit`, and the criteria
+        the last `note`, counts `retried` and `stopped`, `days`, `started` (the day of its first task),
+        `cost` as `cost.py` wrote it, `last_commit`, and the criteria
         its tasks cite (`planned_ids`) and its finished tasks cite (`built_ids`).
     """
     plans = []
@@ -346,6 +348,8 @@ def read_plans(docs: Path, commits: list[dict], now: datetime) -> list[dict]:
             "retried": sum(1 for _, e in events if e.lower() == "retried"),
             "stopped": sum(1 for _, e in events if e.lower() in ("failed", "blocked")),
             "days": days,
+            "started": started[0] if started else "",
+            "cost": cost.group(1) if (cost := re.search(r"(?m)^Cost:[ \t]*(\d.*?)[ \t]*$", text)) else "",
             "last_commit": {k: mine[0][k] for k in ("hash", "ago", "subject")} if mine else None,
             "built_ids": sorted({i for t in tasks if t["done"] for i in t["ids"]}),
             "planned_ids": sorted({i for t in tasks for i in t["ids"]}),
@@ -487,6 +491,101 @@ def read_outcomes(project: Path, docs: Path, now: datetime) -> list[dict]:
     return outcomes
 
 
+def read_alerts(docs: Path) -> list[dict]:
+    """Read the records of alerts that are not closed.
+
+    Args:
+        docs: The project's `docs` folder.
+
+    Returns:
+        One entry per record in number order: `id`, `name`, `status`, how often it was `seen`, and `file`.
+    """
+    alerts = []
+    for path in sorted((docs / "alerts").glob("*.md")):
+        text = read(path)
+        title = re.search(r"(?m)^# Alert (\d+): (.+?)[ \t]*$", text)
+        status = status_of(text) or "open"
+        if title and not status.lower().startswith("closed"):
+            alerts.append({"id": title.group(1), "name": title.group(2), "status": status,
+                           "seen": len(table_rows(section(text, "Seen"))), "file": f"docs/alerts/{path.name}"})
+    return alerts
+
+
+def moment(text: str) -> datetime | None:
+    """Read a time from the release log.
+
+    Args:
+        text: A cell, such as `2026-01-31 09:30`; the hour may be missing.
+
+    Returns:
+        The moment, in UTC, or None when the cell holds none.
+    """
+    match = re.match(r"(\d{4}-\d{2}-\d{2})(?:[ T](\d{2}:\d{2}))?", text.strip("` "))
+    try:
+        return datetime.fromisoformat(f"{match.group(1)}T{match.group(2) or '00:00'}+00:00") if match else None
+    except ValueError:
+        return None
+
+
+def read_delivery(docs: Path, plans: list[dict], now: datetime) -> dict | None:
+    """Work out how often and how well the project releases, from its release log.
+
+    Args:
+        docs: The project's `docs` folder.
+        plans: Plans as `read_plans` returns them, for the day each was started.
+        now: The present moment; what is older than 90 days before it is not counted.
+
+    Returns:
+        `releases` in the last 90 days, `per_week` since the first of them, how many `failed`,
+        `recovery_hours`, the median time from failure to restoration, `lead_days`, the median time from
+        a plan's first task to its release, `still_failing`, the failed versions not restored, and
+        `unreadable`, the rows without a version, a date and a result. None when there is no log.
+    """
+    if not (docs / "release-log.md").is_file():
+        return None
+    started = {int(p["id"]): moment(p["started"]) for p in plans if p["started"]}
+    first, failed, unreadable = None, 0, 0
+    counted, recovery, lead, still = 0, [], [], []
+    for row in table_rows(read(docs / "release-log.md")):
+        cells = row + [""] * (6 - len(row))
+        released, result = moment(cells[1]), cells[3].lower().strip("`* ")
+        if not cells[0] or released is None or result not in ("ok", "failed"):
+            unreadable += 1
+            continue
+        broke, restored = moment(cells[4]) or released, moment(cells[5])
+        if result == "failed" and restored is None:
+            still.append(cells[0])
+        if released < now - timedelta(days=90):
+            continue
+        counted, first = counted + 1, min(first or released, released)
+        lead += [(released - begun).total_seconds() / 86400 for n in re.findall(r"\d+", cells[2]) if (begun := started.get(int(n)))]
+        if result == "failed":
+            failed += 1
+            if restored is not None:
+                recovery.append((restored - broke).total_seconds() / 3600)
+    weeks = max((now - first).total_seconds() / (7 * 86400), 1) if first else 1
+    return {"releases": counted, "per_week": round(counted / weeks, 1), "failed": failed,
+            "recovery_hours": round(median(recovery), 1) if recovery else None,
+            "lead_days": round(median(lead), 1) if lead else None, "still_failing": still, "unreadable": unreadable}
+
+
+def delivery_lines(delivery: dict) -> list[tuple[str, str]]:
+    """Word the delivery figures.
+
+    Args:
+        delivery: What `read_delivery` returns.
+
+    Returns:
+        Each figure and what it stands for.
+    """
+    total, failed = delivery["releases"], delivery["failed"]
+    share = f" ({round(100 * failed / total)}%)" if total else ""
+    hours, days = delivery["recovery_hours"], delivery["lead_days"]
+    return [(f"{total}", f"releases in 90 days, {delivery['per_week']} a week"), (f"{failed}{share}", "of them failed"),
+            ("none" if hours is None else f"{hours} h", "to restore the service, median"),
+            ("unknown" if days is None else f"{days} days", "from a plan's first task to its release, median")]
+
+
 def open_questions(text: str) -> int:
     """Count the open questions a document lists.
 
@@ -592,6 +691,7 @@ def collect(project: Path, now: datetime | None = None) -> dict:
     changes = read_numbered(docs / "changes", "changes")
     releases = read_releases(docs)
     outcomes = read_outcomes(project, docs, now)
+    alerts, delivery = read_alerts(docs), read_delivery(docs, plans, now)
     reviews = read_reviews(docs)
     lessons = read_lessons(docs)
     for plan in plans:
@@ -650,6 +750,16 @@ def collect(project: Path, now: datetime | None = None) -> dict:
             waiting.append(f"{label}: readings waiting for your confirmation")
         elif outcome["unanswered"]:
             waiting.append(f"{label}: no follow-up for {', '.join(outcome['unanswered'])}")
+    for alert in alerts:
+        label = f"Alert {alert['id']} ({alert['name']}, seen {alert['seen']} time(s))"
+        if alert["status"].lower().startswith("open"):
+            waiting.append(f"{label}: no proposal yet; run the triage workflow")
+        elif alert["status"].lower().startswith("proposed"):
+            waiting.append(f"{label}: a proposal is waiting for your decision ({alert['file']})")
+    if delivery:
+        waiting += [f"Release {version}: failed, not restored in docs/release-log.md" for version in delivery["still_failing"]]
+        if delivery["unreadable"]:
+            waiting.append(f"{delivery['unreadable']} row(s) of docs/release-log.md cannot be read")
     questions = open_questions(brief) + sum(c["questions"] for c in changes)
     spec_files = sorted((docs / "spec").glob("*.md")) if (docs / "spec").is_dir() else [docs / "spec.md"]
     questions += sum(open_questions(read(p)) for p in spec_files)
@@ -679,6 +789,8 @@ def collect(project: Path, now: datetime | None = None) -> dict:
                  "second_reviews": sum(1 for p in plans if p["review_rounds"] > 1)},
         "releases": releases,
         "outcomes": outcomes,
+        "alerts": alerts,
+        "delivery": delivery,
         "waiting": waiting,
     }
 
@@ -705,12 +817,16 @@ def as_text(data: dict) -> str:
             line += f"; building task {plan['current']['n']} (started {plan['current']['since']})"
         elif plan["next"] and not plan["status"].lower().startswith(("draft", "done")):
             line += f"; next is task {plan['next']['n']}"
+        if plan["cost"]:
+            line += f"; cost {plan['cost']}"
         lines.append(line)
     flow = data["flow"]
     if data["plans"]:
         lines.append(f"Flow: {flow['retried']} task(s) retried, {flow['stopped']} failed or blocked, "
                      f"{flow['second_reviews']} plan(s) reviewed more than once; "
                      f"{data['lessons']['total']} lesson(s), {data['lessons']['open']} with an action open")
+    if data["delivery"]:
+        lines.append("Delivery: " + "; ".join(f"{figure} {what}" for figure, what in delivery_lines(data["delivery"])))
     for release in data["releases"]:
         line = f"Release {release['version']}: {release['status']}"
         if release["scenarios"]:
@@ -870,16 +986,24 @@ def as_html(data: dict, refresh: int = 0) -> str:
     if data["plans"]:
         out.append('<section><h2>Flow</h2><div class="scroll"><table><tr><th>Plan</th><th class="num">Retried</th>'
                    '<th class="num">Stopped</th><th class="num">Reviews</th><th>Last verdict</th>'
-                   '<th class="num">Days</th></tr>')
+                   '<th class="num">Days</th><th>Cost</th></tr>')
         for plan in data["plans"]:
             days = "" if plan["days"] is None else plan["days"]
             out.append(f'<tr><td>{e(plan["id"])} {e(plan["name"])}</td><td class="num">{plan["retried"]}</td>'
                        f'<td class="num">{plan["stopped"]}</td><td class="num">{plan["review_rounds"]}</td>'
-                       f'<td>{e(plan["verdict"])}</td><td class="num">{days}</td></tr>')
+                       f'<td>{e(plan["verdict"])}</td><td class="num">{days}</td><td>{e(plan["cost"])}</td></tr>')
         lessons = data["lessons"]
         out.append('</table></div><p class="muted">Retried: tasks handed to a second builder. Stopped: tasks that '
                    'failed twice or were blocked. Days: from the first task started to the plan marked done. '
+                   'Cost: what the sessions of a plan used, as `cost.py --write` last wrote it. '
                    f'Lessons recorded: {lessons["total"]}, with an action not done: {lessons["open"]}.</p></section>')
+
+    if data["delivery"]:
+        out.append('<section><h2>Delivery</h2><div class="tiles">')
+        out += [f'<div class="tile"><div class="n">{e(figure)}</div><div class="l">{e(what)}</div></div>'
+                for figure, what in delivery_lines(data["delivery"])]
+        out.append('</div><p class="muted">From docs/release-log.md, the last 90 days. A failed release had to be rolled '
+                   'back, or corrected in a hurry because of what it broke.</p></section>')
 
     if data["releases"]:
         out.append('<section><h2>Releases</h2><div class="scroll"><table><tr><th>Version</th><th>Status</th>'

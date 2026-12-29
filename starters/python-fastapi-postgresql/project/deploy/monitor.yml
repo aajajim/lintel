@@ -1,0 +1,11 @@
+# What the monitor reads, and how often. The rules are in alerts.yml.
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files: [alerts.yml]
+
+scrape_configs:
+  - job_name: app
+    static_configs:
+      - targets: ["app:9100"]

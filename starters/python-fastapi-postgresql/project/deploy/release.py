@@ -4,6 +4,7 @@ Usage, on the machine that runs the environment:
     python3 release.py deploy <version> [--archive image.tar.gz]
     python3 release.py rollback
     python3 release.py status
+    python3 release.py alerts
 
 `deploy` loads the image, applies its migrations, starts it, and waits until
 `/health` answers with that version and `/items` refuses a caller without a
@@ -13,6 +14,10 @@ command fails. `rollback` starts the previous version, checked the same way.
 A rollback changes the application, never the schema: each migration must
 leave a schema the previous version can run on (add first, remove in a later
 release).
+
+`deploy` starts the monitor too, and `alerts` prints, as JSON, the version in
+service and the alerts of `alerts.yml` that are raised. A monitor that does not
+answer is an alert of its own, `MonitorDown`.
 
 On first use it writes random passwords and the API token to `.env` beside
 this file, readable by its owner only. `releases.json` holds the versions
@@ -136,6 +141,38 @@ def start(version: str) -> None:
         raise ReleaseError(f"{version} does not refuse a caller without a token")
 
 
+def raised_alerts() -> list[dict[str, str]]:
+    """Ask the monitor which alerts are raised.
+
+    Returns:
+        For each one its `name`, the `target` it guards, `since` when, the
+        `value` read, and a `summary`.
+    """
+    command = ["docker", "compose", "--project-directory", str(HOME), "port", "monitor", "9090"]
+    environment = os.environ | {"APP_IMAGE": "none"}
+    try:
+        found = subprocess.run(
+            command, env=environment, capture_output=True, text=True, check=True, timeout=30
+        )
+        address = f"http://{found.stdout.strip()}/api/v1/alerts"
+        with urllib.request.urlopen(address, timeout=10) as answer:
+            alerts = json.load(answer)["data"]["alerts"]
+    except (OSError, ValueError, KeyError, subprocess.SubprocessError):
+        summary = "The monitor does not answer, so nothing watches the service."
+        return [{"name": "MonitorDown", "target": "", "since": "", "value": "", "summary": summary}]
+    return [
+        {
+            "name": str(alert["labels"]["alertname"]),
+            "target": str(alert["labels"].get("target", "")),
+            "since": str(alert.get("activeAt", ""))[:19] + "Z",
+            "value": str(alert.get("value", "")),
+            "summary": str(alert.get("annotations", {}).get("summary", "")),
+        }
+        for alert in alerts
+        if alert.get("state") == "firing"
+    ]
+
+
 def read_history() -> list[str]:
     """Read which versions were deployed.
 
@@ -169,7 +206,8 @@ def deploy(version: str, archive: Path | None) -> None:
         archive: The image, as `docker save` wrote it; None when already loaded.
 
     Raises:
-        ReleaseError: The new version is not in service. The one before still is.
+        ReleaseError: The new version is not in service, and the one before
+            still is; or it is in service and the monitor did not start.
     """
     if not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}", version):
         raise ReleaseError("a version holds letters, digits, dots, dashes and underscores")
@@ -190,7 +228,9 @@ def deploy(version: str, archive: Path | None) -> None:
             compose(version, "stop", "app")
         raise
     write_history([v for v in history if v != version] + [version])
-    print(f"In service: {version}")
+    print(f"In service: {version}", flush=True)
+    # Started anew each time, so that it reads the rules that came with this version.
+    compose(version, "up", "--detach", "--no-deps", "--force-recreate", "monitor")
 
 
 def rollback() -> None:
@@ -225,12 +265,16 @@ def main() -> int:
     deploying.add_argument("--archive", type=Path, help="the image, as docker save wrote it")
     commands.add_parser("rollback", help="go back to the previous version")
     commands.add_parser("status", help="say what is in service")
+    commands.add_parser("alerts", help="print the alerts that are raised, as JSON")
     args = parser.parse_args()
     try:
         if args.command == "deploy":
             deploy(args.version, args.archive)
         elif args.command == "rollback":
             rollback()
+        elif args.command == "alerts":
+            version = running_version() if ENV_FILE.exists() else None
+            print(json.dumps({"version": version or "", "alerts": raised_alerts()}))
         else:
             version = running_version() if ENV_FILE.exists() else None
             print(f"In service: {version or 'nothing healthy'}. Deployed: {read_history()}")

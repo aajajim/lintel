@@ -6,7 +6,7 @@ Usage:
 
 Independent checks run at the same time; each prints its output only when it
 fails. Install what they need first: `uv sync --directory backend`. The tests
-need Docker, for a throwaway PostgreSQL.
+need Docker, for a throwaway PostgreSQL, and so does the check of the alerts.
 
 Exit codes: 0 every check passed; 1 at least one failed.
 """
@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -28,6 +29,8 @@ ROOT = Path(__file__).resolve().parent.parent
 BACKEND = ROOT / "backend"
 BIN = BACKEND / ".venv" / "bin"
 LINTEL = ROOT / ".lintel" / "tools"
+
+ALERT_TESTS = ["test", "rules", "/deploy/alerts.test.yml"]
 
 Check = tuple[str, list[str], Path]
 
@@ -53,7 +56,11 @@ def offline_checks() -> list[Check]:
         if f and (ROOT / f).is_file() and not f.startswith(".lintel/") and f != "backend/uv.lock"
     ]
     python = sys.executable
+    compose = (ROOT / "deploy" / "compose.yaml").read_text(encoding="utf-8")
+    monitor = re.findall(r"image: (prom/prometheus:\S+)", compose)[0]
+    rules = ["docker", "run", "--rm", "--network", "none", "--volume", f"{ROOT}/deploy:/deploy:ro"]
     return [
+        ("alerts", [*rules, "--entrypoint", "promtool", monitor, *ALERT_TESTS], ROOT),
         ("lint", [f"{BIN}/ruff", "check", *code], ROOT),
         ("format", [f"{BIN}/ruff", "format", "--check", *code], ROOT),
         ("types", [f"{BIN}/mypy"], BACKEND),

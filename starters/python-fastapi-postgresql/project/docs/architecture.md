@@ -20,6 +20,8 @@ someone decides otherwise. The image that passed CI is the one that runs.
 flowchart LR
     caller([A caller with the token]) --> system[starter-app]
     system --> db[(PostgreSQL)]
+    monitor[Monitor] -->|reads figures| system
+    issues[GitHub issues] -.->|twice an hour, asks for alerts| monitor
 ```
 
 ## Building blocks
@@ -48,8 +50,8 @@ flowchart TB
 | `backend/app/adapters` | one package per outside system | `backend/app/adapters/db/items.py` | no |
 | `backend/migrations` | every change of the schema | `backend/migrations/versions/0001_items.py` | yes |
 | `backend/tests` | tests, one file per layer | `backend/tests/test_api.py` | no |
-| `deploy` | the environment, and the script that deploys and rolls back | `deploy/release.py` | yes |
-| `tools` | the check command, a local run, the rehearsal | `tools/check.py` | no |
+| `deploy` | the environment, the alert rules, and the script that deploys and rolls back | `deploy/release.py` | yes |
+| `tools` | the check command, a local run, the rehearsal, alerts to issues | `tools/check.py` | no |
 | `docs` | why, what and how it was decided | `docs/spec.md` | no |
 
 ## Data
@@ -86,6 +88,10 @@ sequenceDiagram
     Staging->>Staging: migrate, start, wait for its version on /health
     Staging-->>CI: in service, or the previous version kept
 ```
+
+From an alert to work: the monitor compares the application's figures
+(`backend/app/metrics.py`) with `deploy/alerts.yml`; the workflow **Alerts**
+asks it over SSH and `tools/alert_issues.py` opens one issue per alert.
 
 ## Where to start reading
 

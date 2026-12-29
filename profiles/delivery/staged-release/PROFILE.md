@@ -90,6 +90,7 @@ single change.
 - Rehearse the migration and the rollback on a copy of PROD.
 - After promotion: tag the version, merge the release branch back to
   `main`, and list in the record the removals deferred to a later release.
+- `docs/release-log.md` holds promotions to PROD only, hotfixes included.
 
 ## At measure
 
@@ -97,6 +98,11 @@ The record names the version in PROD, and figures from UAT are never used
 as results. A proposed change waits for the next release; it never enters
 one already in acceptance. A defect found in PROD goes through `hotfix`
 or the next release, as the user decides.
+
+## At triage
+
+An alert from PROD whose proposal is a fix goes through `hotfix` or the next
+release, as the user decides; one from another environment through `fix`.
 
 ## At amend
 

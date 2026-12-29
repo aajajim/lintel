@@ -29,8 +29,17 @@ What Lintel does not do, or has not proved.
 - Documentation checks verify that each parameter, return value, error
   and attribute is described, not that the description is right or
   useful. Examples and comments on critical passages rest on review.
-- `/measure` depends on figures a person brings; Lintel connects to no
-  monitoring or analytics tool.
+- `/measure` depends on figures a person brings, and `/triage` on evidence
+  a person brings. A person starts both.
+- The starter's alerts were seen to be raised and withdrawn on a test
+  machine and in CI. The step from a staging machine to a GitHub issue was
+  tried against a stand-in for GitHub only. GitHub may start a scheduled
+  workflow late, or not at all under load: a service people depend on at
+  night needs a monitor that calls someone.
+- `cost.py` sees the sessions of one machine, not those run in a container,
+  and knows no prices. It takes a session to belong to the plan it names
+  most often.
+- The delivery figures are as true as `docs/release-log.md`.
 - The evaluation has two tasks for `/build`, two for `/plan`, and one each
   for `/review`, `/spec` and the hidden scenarios, all in one language and
   none as large as a real product. On them, no workflow made the result more

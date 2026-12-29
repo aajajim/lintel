@@ -18,11 +18,12 @@ The page shows, top to bottom:
 
 | Section | What it tells you | Read from |
 |---|---|---|
-| Waiting for you | drafts to approve, plans blocked, plans reviewed and waiting for the merge, releases not signed off, production results due or to confirm, gaps with no follow-up, open questions, lessons with an action not done | `Status:` lines, plans, `docs/reviews/`, `docs/outcomes/`, `docs/lessons.md` |
+| Waiting for you | drafts to approve, plans blocked, plans reviewed and waiting for the merge, releases not signed off, production results due or to confirm, gaps with no follow-up, alerts with no proposal or with one to decide, failed releases not restored, open questions, lessons with an action not done | `Status:` lines, plans, `docs/reviews/`, `docs/outcomes/`, `docs/alerts/`, `docs/lessons.md` |
 | Lifecycle | each of the eight stages: done, in progress or not started | brief, domain, spec, decisions, `AGENTS.md`, plans |
 | Acceptance criteria | how many are in a plan, built, and proved by a test, in total, per slice and per area | the spec, plan tasks, commit messages, `Proved by:` lines |
 | Plans | tasks done out of total, the task being built and since when, the last note and commit | `docs/plans/` and git |
-| Flow | per plan: tasks handed to a second builder, tasks that failed or were blocked, review rounds and the last verdict, days from the first task to done | Progress notes, `docs/reviews/` |
+| Flow | per plan: tasks handed to a second builder, tasks that failed or were blocked, review rounds and the last verdict, days from the first task to done, cost | Progress notes, `docs/reviews/`, the `Cost:` line `cost.py --write` puts in a plan |
+| Delivery | over 90 days: releases and how many a week, how many failed, the median time to restore the service, the median time from a plan's first task to its release | `docs/release-log.md` |
 | Releases | status, scenarios passed and failed, signed off or not (staged delivery) | `docs/releases/` |
 | Outcomes | measures met, missed and undecided, per reading of production results | `docs/outcomes/` |
 | Documents for a newcomer | when `README.md` and `docs/architecture.md` last changed, and how many commits came since | git |

@@ -55,16 +55,21 @@ Build no feature from the spec in this workflow.
 9. Deploy the skeleton to staging through CI. If no staging environment
    exists yet, run it from containers with production-like settings and
    record the gap as an open item in a decision record.
-10. Fill in the commands in `AGENTS.md`, both levels of the check command
+10. Connect each service target of the spec to an alert that fires when the
+    target is being missed, and that reaches a person without anyone
+    looking. The rule names the target's identifier; write the rule's file
+    in the target's `Alert` column. Then stop the deployed service, see the
+    alert, and start it again.
+11. Fill in the commands in `AGENTS.md`, both levels of the check command
     included. Keep it short.
-11. Add `.worktrees/` and `status.html` to `.gitignore`: the first holds the
+12. Add `.worktrees/` and `status.html` to `.gitignore`: the first holds the
     working trees of builders that run in parallel; the second is the page written by
     `python .lintel/tools/status.py`, regenerated at will, never committed.
-12. Write `README.md` for a person who has never seen the project: what it
+13. Write `README.md` for a person who has never seen the project: what it
     is in two sentences, what must be installed, how to install, run and
     check it, where settings come from, and a pointer to
     `docs/architecture.md`. Then follow it yourself from a fresh clone.
-13. Fill in `docs/architecture.md` from its template, for the skeleton as
+14. Fill in `docs/architecture.md` from its template, for the skeleton as
     it stands: the context from the spec and the integration contracts,
     the building blocks and their allowed dependencies from the profiles'
     layer rules, the Map with one row per folder created, the entities
@@ -87,6 +92,7 @@ Show the command and its output for each line; a statement is not evidence.
 - No secret is in the repository; the secret scan passes.
 - The tool settings Lintel requires are in place (`check.py` says so) and
   each was seen to stop what it should, for each coding tool in use.
+- Stopping the service raised its alert, and every service target names one.
 - Rolling back to the previous version has been done once.
 
 ## Then

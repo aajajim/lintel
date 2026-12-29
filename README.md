@@ -16,7 +16,7 @@ works with Claude Code and Kilo Code.
 
 ![The eight stages of the lifecycle, from Frame to Evolve, each with the artifact it produces, and the loop back to Spec for each new change](assets/lifecycle.svg)
 
-Status: version 0.14.0, an early release tested on small projects only.
+Status: version 0.15.0, an early release tested on small projects only.
 
 ## Principles
 
@@ -76,6 +76,7 @@ yours and which are Lintel's.
 | An existing project, once | `/adopt` |
 | Each slice or change | `/plan`, then `/run`, which uses `/build`, `/review` and `/retro`; then `/ship` |
 | When a release has had time to work | `/measure` |
+| An alert from production | `/triage` |
 | A defect | `/fix` |
 | A change of direction | `/amend` |
 | Every few plans | `/tidy` |
@@ -96,11 +97,11 @@ deployment; between those, agents work without you. See
 | Measure test strength | `test_guard.py`, a mutation tool per language profile, `Proved by:` lines |
 | Review independently, in amounts a person can read | fresh-context reviewers, hidden scenarios the builder cannot read, a size limit per plan, a risk level, a review record |
 | Secure the agent as well as the application | least access, confined sessions for work nobody watches (`confined.py`), vetting of anything added, content read treated as data |
-| Learn whether it worked | `/measure`, `docs/outcomes/`: production results against the brief's success measure, each gap a proposed change |
+| Learn whether it worked | `/measure`, `docs/outcomes/`: production results against the brief's success measure, each gap a proposed change; `/triage`: one proposal per alert |
 | Fight entropy and learn | `/retro`, `/tidy`, `/fix`, `docs/lessons.md` |
 | Keep spec, plans and tests in step | `spec_check.py`: every criterion defined once, planned, and proved by a test that exists |
 | Keep documents true | code documentation checked, `README.md` and `docs/architecture.md` updated with the change, `docs_check.py` |
-| Measure delivery, and evaluate the instructions | `status.py` flow measures; `evals/` to compare two versions of Lintel |
+| Measure delivery, and evaluate the instructions | `status.py`: flow, cost per plan, releases and recovery; `evals/` to compare two versions of Lintel |
 
 ## Guides
 

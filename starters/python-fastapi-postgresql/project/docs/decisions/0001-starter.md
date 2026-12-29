@@ -17,6 +17,9 @@ with a path that already works.
   credential for one.
 - One API token guards every route but `/health`, until an auth profile
   replaces it.
+- Prometheus watches the application from the same machine. GitHub Actions asks
+  it for alerts over SSH and opens issues, so the machine holds no credential
+  for GitHub.
 - uv locks the dependencies; Alembic migrates; detect-secrets scans.
 
 ## Alternatives considered
@@ -30,11 +33,15 @@ with a path that already works.
 
 - CI rehearses the deployment and the rollback on every push, with the script
   staging uses.
+- The monitor stops with its machine; the workflow then reports `NoAnswer`. An
+  alert reaches a person within half an hour, more when GitHub is late.
 - One machine means a short interruption at each deployment.
 
 Open, for the `skeleton` workflow to close:
 
 - Replace the entity `Item` with the first entity of the spec.
 - Prove each guardrail once in this project, the coding tools' included.
+- Give the service targets of the spec to `deploy/alerts.yml` and its test, and
+  name that file in the spec's `Alert` column.
 - Set up staging, deploy to it and roll back once.
 - Back up the database before it holds data that matters.

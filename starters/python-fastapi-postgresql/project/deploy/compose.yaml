@@ -37,6 +37,7 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://app:${APP_DB_PASSWORD:?}@db:5432/app
       API_TOKEN: ${API_TOKEN:?}
+      METRICS_PORT: "9100" # not published: only the monitor reaches it
     ports:
       # This machine only. Put a reverse proxy with TLS in front to open it.
       - "127.0.0.1:${PORT:-8000}:8000"
@@ -46,5 +47,27 @@ services:
     logging:
       options: { max-size: 10m, max-file: "3" }
 
+  # Reads the application's figures and compares them with alerts.yml.
+  monitor:
+    image: prom/prometheus:v3.17.0
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/monitor.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=30d
+      - --storage.tsdb.retention.size=1GB
+    volumes:
+      - readings:/prometheus
+      - ./monitor.yml:/etc/prometheus/monitor.yml:ro
+      - ./alerts.yml:/etc/prometheus/alerts.yml:ro
+    ports:
+      - "127.0.0.1:${MONITOR_PORT:-9090}:9090"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      options: { max-size: 10m, max-file: "3" }
+
 volumes:
   data:
+  readings:

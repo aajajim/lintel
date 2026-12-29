@@ -5,6 +5,7 @@ from __future__ import annotations
 import hmac
 import logging
 import re
+import time
 from collections.abc import Awaitable, Callable
 from typing import Annotated
 from uuid import uuid4
@@ -13,6 +14,7 @@ from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request, Respons
 from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
+from app import metrics
 from app.api.schemas import Health, ItemOut, NewItem, Problem
 from app.config import Settings
 from app.domain.items import DuplicateItem, InvalidItem
@@ -56,9 +58,15 @@ def create_app(settings: Settings, services: Services) -> FastAPI:
     ) -> Response:
         given = request.headers.get("X-Request-ID", "")
         request_id.set(given if SAFE_ID.fullmatch(given) else str(uuid4()))
-        response = await call_next(request)
+        began, status = time.perf_counter(), 500
+        try:
+            response = await call_next(request)
+            status = response.status_code
+        finally:  # an unexpected error becomes a 500 further out
+            if request.url.path != "/health":
+                metrics.record(request.method, status, time.perf_counter() - began)
+            log.info("%s %s %s", request.method, request.url.path, status)
         response.headers["X-Request-ID"] = request_id.get()
-        log.info("%s %s %s", request.method, request.url.path, response.status_code)
         return response
 
     async def refuse(request: Request, error: Exception) -> JSONResponse:

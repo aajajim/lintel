@@ -34,7 +34,7 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-FRAMEWORK_VERSION = "0.14.0"
+FRAMEWORK_VERSION = "0.15.0"
 ROOT = Path(__file__).resolve().parent.parent
 CORE = ROOT / "core"
 BUILTIN_PROFILES = ROOT / "profiles"
@@ -147,6 +147,24 @@ def unattended_settings(tools: list[str]) -> str:
     return json.dumps({"secret": [p.removesuffix("/**") for p in SECRET_READ], "tools": chosen}, indent=2) + "\n"
 
 
+def session_places(tools: list[str]) -> str:
+    """Say where each tool keeps its sessions, for `.lintel/tools/cost.py`.
+
+    Args:
+        tools: The tools the project uses.
+
+    Returns:
+        Indented JSON: for each tool the `kind` of store (`lines`, one file of JSON lines per session, or
+        `database`, SQLite), its `path` in the home folder, and the environment `variable` that moves it,
+        with what is left of the path `below` it then.
+    """
+    known = {
+        "claude": {"kind": "lines", "path": ".claude/projects", "variable": "CLAUDE_CONFIG_DIR", "below": "projects"},
+        "kilo": {"kind": "database", "path": ".local/share/kilo/kilo.db", "variable": "XDG_DATA_HOME", "below": "kilo/kilo.db"},
+    }
+    return json.dumps({t: known[t] for t in tools}, indent=2) + "\n"
+
+
 def settings_text(tool: str) -> str:
     """Give the settings file Lintel writes for a tool.
 
@@ -239,12 +257,16 @@ nobody allowed; `python .lintel/tools/confined.py` tells an agent whether it
 is in such a session. `python .lintel/tools/scenarios.py` runs the hidden
 scenarios, kept outside the project, and names the criteria that fail.
 
+`python .lintel/tools/alerts.py` keeps one record per alert in
+`docs/alerts/`; the `triage` workflow runs it. `python .lintel/tools/cost.py`
+adds up what each plan cost, from the sessions the coding tool kept.
+
 `tool-settings/` holds a copy of what Lintel wrote into each coding tool's
 own settings file (`.claude/settings.json`, `kilo.jsonc`): the paths an
 agent may not edit or read, and, where the tool can run one, the command
 that holds an agent back while its uncommitted code fails the check
 (`tools/stop_check.py`). `unattended.json` is what `confined.py` starts each
-tool with. Those settings files are the project's to extend;
+tool with; `sessions.json` says where each keeps its sessions. Those settings files are the project's to extend;
 `check.py` reports a rule of Lintel's that is no longer in them.
 """
 
@@ -570,6 +592,7 @@ def managed_files(
                     raise InstallError(f"{rel.as_posix()} is provided twice, the second time by {owner}")
                 files[rel] = path.read_text(encoding="utf-8")
     files[SETTINGS_REFERENCE / "unattended.json"] = unattended_settings(tools)
+    files[SETTINGS_REFERENCE / "sessions.json"] = session_places(tools)
     for tool in tools:
         files[SETTINGS_REFERENCE / f"{tool}.json"] = settings_text(tool)
         for name, (_, folder) in skills.items():

@@ -121,6 +121,13 @@ and how agents are kept away from production credentials.
 Run the `compliance` workflow in its release mode. Do not ask for the
 production deployment until the approval is recorded.
 
+## At triage
+
+Evidence is held to `docs/compliance/data-classification.md`: a log line is
+named by its time and request identifier, never copied. If personal data may
+have been exposed, say so to the user before anything else: a legal deadline
+may be running.
+
 ## At measure
 
 Check each figure against `docs/compliance/data-classification.md` before

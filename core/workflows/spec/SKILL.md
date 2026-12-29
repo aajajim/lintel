@@ -40,7 +40,11 @@ Write no code in this workflow. Describe behaviour, not implementation.
    - **External systems.** Each one the system exchanges data with. Each
      gets its own contract through the `integrate` workflow.
    - **Security.** Sensitivity of the data, authentication, audit needs.
-   - **Quality.** Response times, availability, accessibility level.
+   - **Quality.** Volumes, browsers, accessibility level.
+   - **Service targets.** For anything that runs as a service: how much of
+     the time it must answer, how many requests may fail, how fast it is.
+     Ask what a miss would cost the users, and propose the loosest figure
+     they can live with: a stricter one costs more to keep.
 4. Write acceptance criteria. Number them `AC-1`, `AC-2` in a single spec,
    `AC-<AREA>-1` in a split one, and phrase each as
    `WHEN <condition> THE SYSTEM SHALL <behaviour>`. Each must be checkable by
@@ -70,6 +74,7 @@ Write no code in this workflow. Describe behaviour, not implementation.
 
 - Every acceptance criterion is testable as written.
 - Every screen lists its empty, loading and error states.
+- `Service targets` has a figure in each row, or `None` with its reason.
 - Every external system is listed and has, or is scheduled for, a contract.
 - Every entity that uses a data pattern has a row in the `Data patterns`
   table, and every pattern named there is installed or scheduled.

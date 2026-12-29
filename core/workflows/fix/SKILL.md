@@ -11,7 +11,7 @@ project knows why it was not caught.
 ## Steps
 
 1. State the defect in one sentence: what the system should do, citing the
-   acceptance criterion or business rule, and what it does. If no
+   acceptance criterion, business rule or service target, and what it does. If no
    criterion covers the behaviour, this is a gap in the spec, not a
    defect: stop and tell the user it needs a change document.
 2. Reproduce it. Write down the exact steps or input. If you cannot
@@ -24,7 +24,8 @@ project knows why it was not caught.
 5. Run the check command.
 6. Add the test to the criterion's `Proved by:` line.
 7. Commit: `fix: <what> (AC-n)`.
-8. Add a row to `docs/lessons.md`: how the defect escaped (no test, a test
+8. If a record in `docs/alerts/` asked for this fix, name the commit there.
+9. Add a row to `docs/lessons.md`: how the defect escaped (no test, a test
    that could not fail, a gap in the spec, a rule not enforced). The
    `retro` workflow acts on it if it is the second of its kind.
 

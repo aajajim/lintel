@@ -38,10 +38,17 @@ production by hand.
    users, what changed for operators, and how to roll back.
 9. Tag the version.
 10. Ask a person to trigger the production deployment through the pipeline.
-11. Verify in production: health endpoint, error rate in the logs, and one
-    real pass through the main flow the change affects.
+11. Verify in production: health endpoint, error rate in the logs, no alert
+    raised, and one real pass through the main flow the change affects.
+    Then add the release's row to `docs/release-log.md`, created from
+    `.lintel/templates/docs/release-log.md` if missing: `ok`, or `failed`
+    with its times if it had to be rolled back. A release that ends a
+    failure also fills in `Restored at` on the row of the one that failed.
 12. Mark the plan as done, and update the status of the spec (or of its
-    area files) or of the change document.
+    area files) or of the change document. Close the record in
+    `docs/alerts/` that the change answers, once its alert has stopped. Run
+    `python .lintel/tools/cost.py --write`, which writes in each plan what
+    it cost.
 13. If the project has a brief and no record in `docs/outcomes/` is still
     due, open the next one from
     `.lintel/templates/docs/outcomes/outcome.md`: one row per success

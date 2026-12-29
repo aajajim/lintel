@@ -1,0 +1,72 @@
+# Readings, minute by minute, and the alerts they must raise. check.py runs this.
+rule_files: [alerts.yml]
+evaluation_interval: 15s
+
+tests:
+  - name: a stopped service raises ServiceDown after a minute, and nothing before
+    interval: 1m
+    input_series:
+      - { series: 'service_healthy{job="app"}', values: "1 1 stale _ _ 1" }
+    alert_rule_test:
+      - { eval_time: 1m, alertname: ServiceDown, exp_alerts: [] }
+      - eval_time: 4m
+        alertname: ServiceDown
+        exp_alerts:
+          - exp_labels: { target: ST-1 }
+            exp_annotations: { summary: The service or its database has not answered for a minute. }
+      - { eval_time: 6m, alertname: ServiceDown, exp_alerts: [] }
+
+  - name: a database that does not answer raises ServiceDown
+    interval: 1m
+    input_series:
+      - { series: 'service_healthy{job="app"}', values: "1 0 0 0 0 0" }
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: ServiceDown
+        exp_alerts:
+          - exp_labels: { target: ST-1 }
+            exp_annotations: { summary: The service or its database has not answered for a minute. }
+
+  - name: 2 failures in 100 requests raise TooManyErrors
+    interval: 1m
+    input_series:
+      - { series: 'http_requests_total{method="GET", status="200"}', values: "0+98x20" }
+      - { series: 'http_requests_total{method="GET", status="500"}', values: "0+2x20" }
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: TooManyErrors
+        exp_alerts:
+          - exp_labels: { target: ST-2 }
+            exp_annotations: { summary: More than 1 request in 100 failed over the last 10 minutes. }
+
+  - name: a single failure among a handful of requests raises nothing
+    interval: 1m
+    input_series:
+      - { series: 'http_requests_total{method="GET", status="200"}', values: "0+1x20" }
+      - { series: 'http_requests_total{method="GET", status="500"}', values: "0 0 0 1x17" }
+    alert_rule_test:
+      - { eval_time: 10m, alertname: TooManyErrors, exp_alerts: [] }
+
+  - name: 10 slow requests in 100 raise TooSlow
+    interval: 1m
+    input_series:
+      - { series: 'http_requests_total{method="GET", status="200"}', values: "0+100x30" }
+      - { series: 'http_request_seconds_bucket{le="0.5"}', values: "0+90x30" }
+      - { series: 'http_request_seconds_bucket{le="1"}', values: "0+100x30" }
+      - { series: 'http_request_seconds_bucket{le="+Inf"}', values: "0+100x30" }
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: TooSlow
+        exp_alerts:
+          - exp_labels: { target: ST-3 }
+            exp_annotations: { summary: 5 requests in 100 took more than half a second over the last 10 minutes. }
+
+  - name: quick requests raise nothing
+    interval: 1m
+    input_series:
+      - { series: 'http_requests_total{method="GET", status="200"}', values: "0+100x30" }
+      - { series: 'http_request_seconds_bucket{le="0.5"}', values: "0+99x30" }
+      - { series: 'http_request_seconds_bucket{le="1"}', values: "0+100x30" }
+      - { series: 'http_request_seconds_bucket{le="+Inf"}', values: "0+100x30" }
+    alert_rule_test:
+      - { eval_time: 25m, alertname: TooSlow, exp_alerts: [] }
