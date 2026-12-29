@@ -768,7 +768,8 @@ scripts is not documented to the standard the Python profile sets.
   `python-fastapi-postgresql`; for any other, the skeleton stage creates it
   and proves each rule by breaking it once.
 - The starter's deployment and rollback are proved on a CI machine. The step
-  that reaches a staging machine over SSH has not been run yet.
+  over SSH was tried once against a server on the same machine, not yet from
+  GitHub Actions to a real staging machine.
 - One back-end profile and two tool adapters so far.
 - `docs_check.py` verifies links, paths and the architecture Map, not
   meaning. The status page reads documents in the forms the templates
