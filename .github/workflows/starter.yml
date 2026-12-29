@@ -13,6 +13,7 @@ on:
       - "profiles/stack/backend/python-fastapi/**"
       - "profiles/stack/frontend/angular/**"
       - "profiles/stack/database/postgresql/**"
+      - "profiles/stack/storage/s3/**"
       - ".github/workflows/starter.yml"
   push:
     branches: [main]
@@ -71,10 +72,12 @@ jobs:
       fail-fast: false
       matrix:
         part: [check, laptop, cluster]
-    name: Fresh company project (${{ matrix.part }})
+        with: ["", storage/s3]
+    name: Fresh company project (${{ matrix.part }}${{ matrix.with && ', ' }}${{ matrix.with }})
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
+      WITH: ${{ matrix.with }}
       CONTAINERS: podman
       GIT_AUTHOR_NAME: ci
       GIT_AUTHOR_EMAIL: ci@localhost
@@ -90,7 +93,7 @@ jobs:
       - name: Create the project
         working-directory: ${{ github.workspace }}
         run: |
-          python3 scripts/new_project.py "$GITHUB_WORKSPACE/corner-shop" --starter angular-fastapi-openshift
+          python3 scripts/new_project.py "$GITHUB_WORKSPACE/corner-shop" --starter angular-fastapi-openshift --with "$WITH"
           cd "$GITHUB_WORKSPACE/corner-shop"
           git add --all
           git -c core.hooksPath=/dev/null commit --quiet --message "Create from starter"
@@ -120,7 +123,7 @@ jobs:
           python3 tools/deploy.py rollback uat
           python3 tools/deploy.py status
           python3 tools/deploy.py reset uat
-      - name: A cluster that enforces OpenShift's rules for pods, with a database
+      - name: A cluster that enforces OpenShift's rules for pods, with a database and a file storage
         if: matrix.part == 'cluster'
         run: |
           kind create cluster --name company --wait 120s
@@ -130,7 +133,7 @@ jobs:
           kubectl create namespace databases
           kubectl --namespace databases create configmap init --from-file=deploy/init-db.sh
           kubectl apply --filename "$GITHUB_WORKSPACE/tests/cluster/database.yaml"
-          kubectl --namespace databases wait pod/db --for=condition=ready --timeout=180s
+          kubectl --namespace databases wait pod/db pod/s3 --for=condition=ready --timeout=180s
       - name: Deploy, upgrade, survive a broken version, and roll back
         if: matrix.part == 'cluster'
         run: |
@@ -138,6 +141,8 @@ jobs:
           sed -i '0,/"project": ""/s//"project": "shop-test"/; s/"copies": 1/"copies": 2/' deploy/environments.json
           DATABASE_URL="postgresql+psycopg://app:for-this-run@$at" \
             MIGRATION_DATABASE_URL="postgresql+psycopg://owner:for-this-run@$at" \
+            S3_ENDPOINT=http://s3.databases.svc.cluster.local:7070 S3_BUCKET=files \
+            S3_ACCESS_KEY=app S3_SECRET_KEY=for-this-run \
             python3 tools/deploy.py secrets test
           version() {
             python3 tools/image.py build > /dev/null
@@ -149,6 +154,11 @@ jobs:
           up() { python3 tools/deploy.py up test --image "registry.example.com/team/corner-shop:$1"; }
           runs() { python3 tools/deploy.py status | tee /dev/stderr | grep -q "^test  *$1\$"; }
           version one && up one && runs one
+          if [ -n "$WITH" ]; then
+            kubectl --namespace shop-test create configmap ask --from-file="$GITHUB_WORKSPACE/tests/cluster/files.py"
+            kubectl apply --filename "$GITHUB_WORKSPACE/tests/cluster/files.yaml"
+            kubectl --namespace shop-test wait job/ask --for=condition=complete --timeout=60s
+          fi
           version two && up two && runs two
           python3 tools/deploy.py rollback test && runs one
           sed -i 's/^    return with_screens/    raise SystemExit("broken")\n&/' backend/app/web.py
@@ -163,3 +173,5 @@ jobs:
         run: |
           kubectl --namespace shop-test get all
           kubectl --namespace shop-test describe pods | tail -60
+          kubectl --namespace shop-test logs --selector app=corner-shop --tail 40
+          kubectl --namespace shop-test logs job/ask || true

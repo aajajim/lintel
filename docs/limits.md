@@ -70,6 +70,12 @@ What Lintel does not do, or has not proved.
   pods. It was not tried on OpenShift itself, with Jenkins, Bitbucket or XL
   Deploy, nor on Windows with WSL2. Its builds have no signed record yet, which
   `rigor/regulated` asks for.
+- Its file storage was tried with one S3-compatible server, VersityGW, not with
+  a company's own storage or Amazon's. Files go through the service, up to
+  10 MB each. Nothing deletes them or scans them for viruses yet: the spec
+  decides. The first starter has no working code for files.
+- Working code exists for PostgreSQL and S3. Oracle has a profile only, and
+  Hive has none; both are possible later.
 - A signed build record proves that the pipeline made the image. It does not
   prove that the code is good, and it does not stop someone who can change CI
   on `main` or who holds the key. `build_records.py` knows SSH signatures only.

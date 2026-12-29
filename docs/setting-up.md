@@ -27,7 +27,7 @@ which `/screens` draws with, other systems, code host, CI, hosting and images.
 `/spec` and `/skeleton` read the rest. Lintel has a ready-made pipeline for
 two sets of answers: a Python service on PostgreSQL with GitHub and one Linux
 machine, and [the same behind Angular screens with Bitbucket, Jenkins and
-OpenShift](company-starter.md). For anything else `/skeleton` writes it.
+OpenShift](company-starter.md), which can keep files in S3 storage too. For anything else `/skeleton` writes it.
 
 ## A company's answers, once
 

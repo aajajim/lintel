@@ -12,8 +12,22 @@
   content type, checksum, owner. Storage holds only the bytes.
 - Uploads are limited in size and type at the boundary, and the content
   type is checked against the content, not the extension.
-- Credentials come from the environment and are scoped to the buckets the
-  application needs.
+- The endpoint, bucket, region, access key and secret come from the
+  environment, so that the same code serves any S3-compatible storage. The
+  account is scoped to the buckets the application needs, and creates none.
+- A bucket per environment, never shared. Production's is never reached from a
+  test.
+- For a storage that is not Amazon's: put the bucket in the path rather than in
+  the host name, let the client add its own checksums only when the storage
+  requires them, and trust the organisation's certificate by a setting. Never
+  turn the verification of certificates off.
+- Store the content first, then the record. A failure in between leaves a
+  content nobody sees, not a file that cannot be opened.
+- A downloaded file is saved, not shown in the application's own pages
+  (`Content-Disposition: attachment`, `X-Content-Type-Options: nosniff`).
+- Locally and in the tests, use a small S3-compatible server in a container,
+  pinned to a version. Before choosing one, check that it still gets releases
+  and that its licence is allowed.
 
 ## Checks
 
@@ -21,7 +35,7 @@
 |--------------------------------|--------------------------------------------|---------------|---------------|
 | Adapter round trip             | test against a local S3-compatible server  | standard      | no |
 | Rejects oversized or wrong-type files | API tests                           | standard      | no |
-| No public bucket or object     | test or policy check                       | standard      | no |
+| No public bucket or object     | a request without an account is refused    | standard      | no |
 | Checksum verified on read      | adapter test                               | regulated     | no |
 | Encryption at rest and versioning on | infrastructure check                 | regulated     | yes |
 | Retention and deletion         | test of the retention rule in the spec     | regulated     | no |
@@ -29,10 +43,12 @@
 ## At skeleton
 
 Store one file and read it back through the adapter, against a local
-S3-compatible server in the test environment.
+S3-compatible server in the test environment. A starter may bring this
+working already; then prove each check once by breaking it.
 
 ## At review
 
 Check for user input in object keys, storage calls outside the adapter
 (in another adapter too), and
-files served without an access check.
+files served without an access check. Ask what the spec says of retention,
+deletion and virus scanning; where it says nothing, report it.

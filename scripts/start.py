@@ -381,7 +381,10 @@ def set_up(project: Path, company: Path | None, ask: Callable[[Question], str]) 
     print()
     if starter:
         print(f"Starting from {starter.name}: a small application that already passes its checks and deploys.")
-        quietly(lambda: new_project.create(project, starter, None, options))
+        parts = [i for i in ids if new_project.part_folder(starter, i).is_dir()]
+        if parts:
+            print(f"With its working code for {', '.join(parts)}.")
+        quietly(lambda: new_project.create(project, starter, None, options, parts))
     else:
         project.mkdir(parents=True, exist_ok=True)
         if quietly(lambda: install.main([str(project), *options])) != 0:

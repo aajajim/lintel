@@ -1,0 +1,22 @@
+# Runs tests/cluster/files.py beside the application, under the same rules for pods.
+apiVersion: batch/v1
+kind: Job
+metadata: { name: ask, namespace: shop-test }
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      securityContext: { runAsNonRoot: true, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: ask
+          image: registry.example.com/team/corner-shop:one
+          command: [python, /ask/files.py]
+          env:
+            - name: API_TOKEN
+              valueFrom: { secretKeyRef: { name: corner-shop, key: API_TOKEN } }
+          securityContext: { allowPrivilegeEscalation: false, capabilities: { drop: [ALL] } }
+          volumeMounts: [{ name: ask, mountPath: /ask }]
+      volumes:
+        - name: ask
+          configMap: { name: ask }

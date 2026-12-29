@@ -47,4 +47,4 @@ laptop, in several environments, before a platform sees it.
   its routes, Jenkins, Bitbucket and XL Deploy were not tried.
 - A change to the shared service touches both starters; both have their CI.
 - Everyone shares one access code until a project adds `auth/oidc`.
-- PostgreSQL only. Oracle and a read-only Hive source come later.
+- PostgreSQL only. Oracle and a read-only Hive source may come later.
