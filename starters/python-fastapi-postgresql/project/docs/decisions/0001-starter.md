@@ -15,6 +15,9 @@ with a path that already works.
 - Staging is one Linux machine with Docker Compose, reached over SSH. The
   image travels as a file, so no registry holds it and the machine needs no
   credential for one.
+- A deployment needs a build record signed with an SSH key made for that only.
+  The machine knows the public half, which a person puts there.
+- A proxy is in front, so that two versions can run side by side.
 - One API token guards every route but `/health`, until an auth profile
   replaces it.
 - Prometheus watches the application from the same machine. GitHub Actions asks
@@ -35,7 +38,10 @@ with a path that already works.
   staging uses.
 - The monitor stops with its machine; the workflow then reports `NoAnswer`. An
   alert reaches a person within half an hour, more when GitHub is late.
-- One machine means a short interruption at each deployment.
+- A deployment interrupts nobody, but two versions share one database for a
+  while, and the machine needs the memory for both.
+- Whoever holds the signing key, or can change CI on `main`, can sign a build.
+- One machine means that its failure stops everything.
 
 Open, for the `skeleton` workflow to close:
 
@@ -43,5 +49,6 @@ Open, for the `skeleton` workflow to close:
 - Prove each guardrail once in this project, the coding tools' included.
 - Give the service targets of the spec to `deploy/alerts.yml` and its test, and
   name that file in the spec's `Alert` column.
-- Set up staging, deploy to it and roll back once.
+- Set up staging, deploy to it and roll back once. Offer it an image without
+  its record, and see it refused.
 - Back up the database before it holds data that matters.

@@ -86,6 +86,7 @@ class StarterTests(unittest.TestCase):
         for uses in re.findall(r"uses: (\S+)", "\n".join(flows)):
             self.assertRegex(uses, r"^\./|@[0-9a-f]{40}$")
         for command in ("uv sync --locked --directory backend", "python3 tools/check.py --full",
+                        'python3 tools/build_record.py describe image.tar.gz "$GITHUB_SHA"',
                         'python3 tools/rehearse.py image.tar.gz "$GITHUB_SHA"', "docker build --build-arg"):
             for flow in (own, (STARTER / "project/.github/workflows/ci.yml").read_text()):
                 self.assertIn(command, flow)

@@ -13,7 +13,7 @@
 <text x="274.5" y="93" font-size="12" font-weight="400" fill="#57606A" text-anchor="start">enterprise and regulated</text>
 <rect x="493.0" y="24" width="214" height="84" rx="10" fill="#E6F4EA" stroke="#2DA44E" stroke-width="1.5"/>
 <text x="505.0" y="52" font-size="14" font-weight="700" fill="#1F2328" text-anchor="start">Delivery, one</text>
-<text x="505.0" y="75" font-size="12" font-weight="400" fill="#57606A" text-anchor="start">continuous</text>
+<text x="505.0" y="75" font-size="12" font-weight="400" fill="#57606A" text-anchor="start">continuous, or progressive</text>
 <text x="505.0" y="93" font-size="12" font-weight="400" fill="#57606A" text-anchor="start">DEV, UAT, PROD with sign-off</text>
 <rect x="723.5" y="24" width="214" height="84" rx="10" fill="#E6F4EA" stroke="#2DA44E" stroke-width="1.5"/>
 <text x="735.5" y="52" font-size="14" font-weight="700" fill="#1F2328" text-anchor="start">Data patterns, per entity</text>

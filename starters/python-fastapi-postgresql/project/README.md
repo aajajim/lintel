@@ -40,8 +40,10 @@ Read from the environment, in `backend/app/config.py` and nowhere else.
 ## Staging
 
 Staging is one Linux machine with Docker. On each push to `main`, CI checks
-the code, builds the image once, rehearses a deployment and a rollback on its
-own machine, then sends that same image over SSH to staging.
+the code, builds the image once, lists what is in it, rehearses a deployment
+and a rollback on its own machine, signs a record of the build, then sends
+that same image over SSH to staging. The machine refuses an image whose record
+is missing, altered, or signed by a key it does not know.
 
 It stays off until a person sets it up:
 
@@ -66,7 +68,25 @@ It stays off until a person sets it up:
    `STAGING_HOST` (the address). For the second, run this on the machine:
    `echo "<address> $(cut -d' ' -f1,2 /etc/ssh/ssh_host_ed25519_key.pub)"`.
    Add `STAGING_HOST` last: it turns deployment on.
-5. Push to `main`, or run the last CI run of `main` again.
+5. Make the key that signs the builds, on your own machine:
+
+   ```
+   ssh-keygen -t ed25519 -N '' -C build -f build_signing
+   ```
+
+   In the repository's settings, create an environment named `build`, limited
+   to the branch `main`, and save the content of `build_signing` in it as the
+   secret `BUILD_SIGNING_KEY`. Then tell the machine whose builds it accepts, by
+   hand and never from CI. On the machine, with the content of
+   `build_signing.pub` in place of `<public key>`:
+
+   ```
+   sudo -u deploy mkdir -p /home/deploy/starter-app-staging
+   echo 'build namespaces="build-record" <public key>' | sudo -u deploy tee /home/deploy/starter-app-staging/builders
+   ```
+
+   Delete `build_signing` from your own machine.
+6. Push to `main`, or run the last CI run of `main` again.
 
 Passwords and the API token are created on the machine at the first
 deployment, in `starter-app-staging/.env`, and never leave it.
@@ -74,6 +94,27 @@ deployment, in `starter-app-staging/.env`, and never leave it.
 The application listens on the machine itself only, on port 8000. To reach it
 from elsewhere, use `ssh -L 8000:127.0.0.1:8000`, or put a reverse proxy with
 TLS in front.
+
+## How a version goes into service
+
+The new version starts beside the one in service and gets no caller until it
+is healthy. Then it takes over, and no request is lost. If it does not become
+healthy, the old one never stopped.
+
+To let a few callers try it first, add two variables: `STAGING_SHARE`, for
+example `10` callers in 100, and `STAGING_WATCH_MINUTES`, for example `15`.
+The new version is taken back when it stops answering, when it breaks one of
+its own two rules in `deploy/alerts.yml` (`NextTooManyErrors`, `NextTooSlow`),
+or when fewer than 50 requests reached it, which is too few to tell. A browser
+stays on the version it was given. A caller that keeps no cookies is drawn
+again at each request, so it can meet both versions. Leave the share at zero
+where there is little traffic, as on most staging machines.
+
+Both versions use the same database meanwhile, so each migration must keep the
+previous version working: add first, remove in a later release.
+
+For each version, `records/` on the machine holds the signed record and the
+list of components (CycloneDX), for a vulnerability scanner or an auditor.
 
 ## Alerts
 
@@ -102,8 +143,6 @@ production people depend on, have the monitor call someone as well
 
 Run the workflow **Staging** by hand with the action `rollback`, or on the
 machine: `python3 starter-app-staging/release.py rollback`. It starts the
-previous version and leaves the database as it is, so each migration must keep
-the previous version working: add first, remove in a later release.
+previous version, with no interruption, and leaves the database as it is.
 
-A deployment that does not become healthy is undone without anyone asking.
 Nothing here backs the database up; add that before it holds data that matters.

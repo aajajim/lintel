@@ -1,0 +1,9 @@
+{
+  "name": "progressive",
+  "kind": "delivery",
+  "version": "0.1.0",
+  "summary": "Each change is released on its own, to a small share of the users first; it is taken back by itself when it breaks a service target",
+  "use_when": "A service with enough real traffic to judge a release by, where a defect must reach few people and be undone without waiting for anyone.",
+  "requires": [],
+  "conflicts": []
+}

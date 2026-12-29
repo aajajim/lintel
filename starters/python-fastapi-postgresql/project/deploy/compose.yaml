@@ -31,17 +31,36 @@ services:
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
 
-  app:
+  # The release in service. Every request reaches it through `proxy`.
+  app: &app
     image: ${APP_IMAGE:?}
     restart: unless-stopped
     environment:
       DATABASE_URL: postgresql+psycopg://app:${APP_DB_PASSWORD:?}@db:5432/app
       API_TOKEN: ${API_TOKEN:?}
       METRICS_PORT: "9100" # not published: only the monitor reaches it
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      options: { max-size: 10m, max-file: "3" }
+
+  # The release being tried, only during a deployment.
+  next:
+    <<: *app
+    profiles: [deployment]
+
+  # Sends each request to `app` or `next`; release.py says how many go where.
+  proxy:
+    image: nginxinc/nginx-unprivileged:1.31-alpine
+    restart: unless-stopped
+    volumes:
+      - ./proxy:/etc/nginx/conf.d:ro
     ports:
       # This machine only. Put a reverse proxy with TLS in front to open it.
-      - "127.0.0.1:${PORT:-8000}:8000"
+      - "127.0.0.1:${PORT:-8000}:8080"
     read_only: true
+    tmpfs: [/tmp]
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     logging:

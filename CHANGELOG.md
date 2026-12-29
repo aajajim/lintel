@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.16.0 (2026-12-29)
+
+Safer releases: only a build that can be accounted for is deployed, and a new
+version proves itself before it replaces the old one.
+
+- The Python starter lists the components of each image and signs a record of
+  its build. The deployment refuses an image without a valid one.
+- It starts a new version beside the one in service, so no request is lost.
+  It can give it a share of the callers first, and takes it back when it
+  breaks a target. CI rehearses both with a version that fails on purpose.
+- `rigor/regulated` requires the list and the signed record for each release:
+  `build_records.py`, in `check --full`.
+- New profile `delivery/progressive`.
+- The tests update projects made with 0.11.2 and every later version.
+- Design records 0032 and 0033.
+
+To update a project, run the installer. A project with `rigor/regulated` then
+needs what the profile's `When adopted` says about the signing of builds.
+Files copied from the starter are yours and do not change; to have the new
+deployment, copy `deploy/`, `tools/` and `.github/workflows/` from a new
+project.
+
 ## 0.15.0 (2026-12-29)
 
 Production talks back: what a service promises is written down, a broken

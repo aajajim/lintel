@@ -49,11 +49,10 @@ def offline_checks() -> list[Check]:
         text=True,
         check=True,
     ).stdout.split("\0")
-    # The lock file holds only hashes; Lintel's own files are verified by check.py.
+    # These hold only hashes and signatures; Lintel's own files are verified by check.py.
+    hashes = ("backend/uv.lock", "docs/compliance/builds/")
     scanned = [
-        f
-        for f in files
-        if f and (ROOT / f).is_file() and not f.startswith(".lintel/") and f != "backend/uv.lock"
+        f for f in files if f and (ROOT / f).is_file() and not f.startswith((".lintel/", *hashes))
     ]
     python = sys.executable
     compose = (ROOT / "deploy" / "compose.yaml").read_text(encoding="utf-8")
@@ -138,6 +137,16 @@ def run_audit() -> bool:
         return run(("lock file", export, BACKEND)) and run(("dependency audit", audit, BACKEND))
 
 
+def networked_checks() -> list[Check]:
+    """List what a profile adds to `--full`, the audit aside.
+
+    Returns:
+        For each check its name, its command and the folder it runs in.
+    """
+    records = LINTEL / "build_records.py"  # there with the profile rigor/regulated
+    return [("build records", [sys.executable, str(records)], ROOT)] if records.is_file() else []
+
+
 def main() -> int:
     """Run the command line.
 
@@ -152,6 +161,7 @@ def main() -> int:
         waiting += [pool.submit(run, check) for check in offline_checks()]
         if full:
             waiting.append(pool.submit(run_audit))
+            waiting += [pool.submit(run, check) for check in networked_checks()]
         results = [each.result() for each in waiting]
     if not full:
         print("left to --full: dependency audit")

@@ -58,6 +58,13 @@ What Lintel does not do, or has not proved.
 - The starter's deployment and rollback are proved on a CI machine. The step
   over SSH was tried once against a server on the same machine, not yet from
   GitHub Actions to a real staging machine.
+- A signed build record proves that the pipeline made the image. It does not
+  prove that the code is good, and it does not stop someone who can change CI
+  on `main` or who holds the key. `build_records.py` knows SSH signatures only.
+- Trying a version on a share of the callers was rehearsed with generated
+  traffic, not on a service with real users. Under about 200 requests an hour
+  there is too little to judge by.
+- Updating is tested on small projects, from version 0.11.2 on.
 - One back-end profile and two tool adapters so far.
 - `spec_check.py` compares identifiers and names. Two criteria that
   contradict each other in words still need a reader.

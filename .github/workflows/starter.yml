@@ -31,7 +31,7 @@ jobs:
         part: [check, image]
     name: Fresh sample project (${{ matrix.part }})
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -60,4 +60,5 @@ jobs:
         run: |
           docker build --build-arg "APP_VERSION=$GITHUB_SHA" --tag "sample-shop:$GITHUB_SHA" .
           docker save "sample-shop:$GITHUB_SHA" | gzip > image.tar.gz
+          python3 tools/build_record.py describe image.tar.gz "$GITHUB_SHA"
           python3 tools/rehearse.py image.tar.gz "$GITHUB_SHA"

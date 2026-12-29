@@ -8,7 +8,7 @@ What differs between projects, and how to change it as a project grows.
 |---|---|---|
 | **Stack**, by slot | one per slot, each slot optional | `frontend/react-ts`, `frontend/angular`, `backend/python-fastapi`, `database/postgresql`, `database/oracle`, `database/sqlite`, `storage/s3`, `auth/oidc`, `reporting/power-bi` |
 | **Rigor** | exactly one | `rigor/standard` (default), `rigor/regulated` |
-| **Delivery** | exactly one | `delivery/continuous` (default), `delivery/staged-release` |
+| **Delivery** | exactly one | `delivery/continuous` (default), `delivery/progressive`, `delivery/staged-release` |
 | **Data pattern** | any number, added when the spec calls for them | `pattern/bitemporal`, `pattern/append-only`, `pattern/outbox`, `pattern/row-level-security`, `pattern/dynamic-fields` |
 | **Domain** | any number | none shipped; the kind exists so a shared vocabulary can be packaged |
 
@@ -34,8 +34,13 @@ for each merge, blocking CI, architecture rules verified automatically, architec
 decisions recorded before the code that depends on them, every built
 acceptance criterion traced to its tests by a `Proved by:` line, a data
 classification register, a named human approval recorded before each
-release, and an audit trail of agent actions as commit trailers checked in
-CI. It also adds the `compliance` workflow.
+release, a component list and a signed build record for each release, and an
+audit trail of agent actions as commit trailers checked in CI. It also adds the `compliance` workflow.
+
+`delivery/progressive` is for a service with real traffic: each change goes
+to production on its own, to a small share of the users first, and is taken
+back by itself when it breaks a service target. The Python starter's
+deployment can already do it.
 
 `delivery/staged-release` is for a project that has grown: production keeps
 running on the last accepted release while development continues in DEV.
