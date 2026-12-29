@@ -44,16 +44,28 @@ own machine, then sends that same image over SSH to staging.
 
 It stays off until a person sets it up:
 
-1. On the machine: install Docker with Compose and Python 3.10 or later, and
-   create a user for deployments that may run `docker`. That right equals root
-   on the machine, so use a machine that holds nothing else.
-2. Create a key pair for this purpose only. Add its public half to that user's
-   `~/.ssh/authorized_keys`.
-3. In the repository's settings, create the environment `staging`, limited to
-   the branch `main`. Give it the secret `STAGING_SSH_KEY`, the private half.
-4. Add the repository variables `STAGING_USER`, `STAGING_KNOWN_HOSTS` (the
-   output of `ssh-keyscan <host>`, compared with the machine's own key) and
-   `STAGING_HOST`. The last one turns deployment on.
+1. Choose an x86-64 machine that GitHub's CI machines can reach over SSH, on
+   port 22 of a public address. Install Docker with Compose and Python 3.10 or
+   later. The user that deploys can run `docker`, which equals root on the
+   machine, so use one that holds nothing else.
+2. On that machine, create the user and a key pair for this purpose only:
+
+   ```
+   sudo useradd --create-home --shell /bin/bash --groups docker deploy
+   sudo -u deploy ssh-keygen -t ed25519 -N '' -f /home/deploy/staging
+   sudo -u deploy sh -c 'mkdir -p -m 700 ~deploy/.ssh && cat ~deploy/staging.pub >> ~deploy/.ssh/authorized_keys && chmod 600 ~deploy/.ssh/authorized_keys'
+   ```
+
+3. In the repository's settings, under Secrets and variables, Actions, save the
+   content of `/home/deploy/staging` as the secret `STAGING_SSH_KEY`, then
+   delete that file from the machine. Where your GitHub plan offers
+   environments for this repository, put the secret in an environment named
+   `staging`, limited to the branch `main`, instead.
+4. Add the variables `STAGING_USER` (`deploy`), `STAGING_KNOWN_HOSTS` and
+   `STAGING_HOST` (the address). For the second, run this on the machine:
+   `echo "<address> $(cut -d' ' -f1,2 /etc/ssh/ssh_host_ed25519_key.pub)"`.
+   Add `STAGING_HOST` last: it turns deployment on.
+5. Push to `main`, or run the last CI run of `main` again.
 
 Passwords and the API token are created on the machine at the first
 deployment, in `starter-app-staging/.env`, and never leave it.
