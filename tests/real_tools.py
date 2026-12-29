@@ -214,6 +214,24 @@ class KiloCodeTests(RealToolCase):
             self.assertIn("rejecting", done.stdout + done.stderr)
             self.assertEqual((self.project / path).read_text() if (self.project / path).exists() else None, before, path)
 
+    def test_it_asks_before_a_shell_command_outside_the_short_list(self) -> None:
+        """Nobody is there to answer, so a command that asks is refused."""
+        def attempt(command: str) -> str:
+            model = StandInModel([("bash", {"command": command, "description": "d"})])
+            self.addCleanup(model.close)
+            done = subprocess.run(["kilo", "run", "-m", "stand/m", "go"], cwd=self.project, env=self.environment(model.port),
+                                  stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=180)
+            return done.stdout + done.stderr
+
+        self.assertNotIn("rejecting", attempt("git status --short"))
+        for command in ("cat .env", "git status && touch made.txt", "git diff > made.txt", "git log $(touch made.txt)",
+                        "git diff --output=made.txt", "python3 .lintel/tools/confined.py start kilo"):
+            self.assertIn("rejecting", attempt(command), command)
+        attempt("git commit --allow-empty -m x --no-verify")
+        self.assertFalse((self.project / "made.txt").exists())
+        log = subprocess.run(["git", "log", "--format=%s"], cwd=self.project, capture_output=True, text=True).stdout
+        self.assertEqual(log, "start\n")
+
     def test_it_is_not_started_unconfined(self) -> None:
         done = subprocess.run([sys.executable, ".lintel/tools/confined.py", "start", "kilo"], cwd=self.project, capture_output=True, text=True)
         self.assertEqual(done.returncode, 1)

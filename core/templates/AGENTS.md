@@ -25,6 +25,7 @@ wrong twice and no check can express; the `retro` workflow adds and prunes.
 - `README.md`: from a fresh clone to a running, checked application.
 - `docs/architecture.md`: the system on one page, a map of the folders,
   and the paths a person reads line by line (`Human reads`).
+- `docs/setup.md`, if present: what was chosen at setup.
 - `docs/brief.md`, `docs/domain/`, `docs/spec.md` or `docs/spec/`: why,
   the business, and what it must do (criteria `AC-n` or `AC-<AREA>-n`,
   each with a `Proved by:` line naming its tests).

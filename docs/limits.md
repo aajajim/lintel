@@ -5,9 +5,11 @@ What Lintel does not do, or has not proved.
 - Tested on small projects only so far. It has not been proven on a large
   codebase, with a large team, or on a long-running production system.
 - The tool settings were tried on Claude Code 2.1.358 and Kilo Code 7.11.3,
-  on Linux. macOS and WSL2 are not tried. Kilo Code gets no stop hook and
-  no rule against a commit that skips hooks, and with `--auto` it answers
-  yes to every rule that asks.
+  on Linux. macOS and WSL2 are not tried. Kilo Code gets no stop hook, and
+  with `--auto` it answers yes to every rule that asks. The commands it runs
+  without asking include the check command, which runs the project's code.
+- `ready.py` checks commands and addresses, not your rights: it cannot see
+  whether the coding tool reaches its model or what you may deploy.
 - Permission rules match a tool's own calls. Outside a session opened with
   `confined.py start`, a shell command can still write a protected path;
   `check.py` catches an edit to `.lintel/` at the next check.

@@ -19,7 +19,9 @@ Build no feature from the spec in this workflow.
 2. If a stack slot the spec needs has no profile (for example the spec has
    screens and no front-end profile is installed), stop and tell the user
    to add one with the installer. Do not choose a stack yourself.
-3. Ask the user only what the profiles leave open, typically: where it will
+3. Read `docs/setup.md` if the project has it: it answers what was chosen
+   at setup, such as the design system, the CI and the hosting. Ask the user
+   only what it and the profiles leave open, typically: where it will
    run and where staging is, the CI system, and each choice a profile says
    is made at this stage. Record the answers with the `decide` workflow.
 4. If the project came from a starter (its first decision record says so),

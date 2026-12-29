@@ -37,8 +37,9 @@ Write no code in this workflow. Describe behaviour, not implementation.
      file.
    - **Business rules.** Which rules from `docs/domain/rules.md` apply
      where. A rule that is missing there is added there first.
-   - **External systems.** Each one the system exchanges data with. Each
-     gets its own contract through the `integrate` workflow.
+   - **External systems.** Each one the system exchanges data with, those
+     under `Other systems` in `docs/setup.md` included. Each gets its own
+     contract through the `integrate` workflow.
    - **Security.** Sensitivity of the data, authentication, audit needs.
    - **Quality.** Volumes, browsers, accessibility level.
    - **Service targets.** For anything that runs as a service: how much of

@@ -5,8 +5,8 @@ Usage:
     python scripts/new_project.py --list
 
 A starter is a folder under `starters/`: `starter.json` names the profiles it
-is built for and the commands for `AGENTS.md`; `project/` holds the files. They
-are copied once and belong to the project from then on. The project takes the
+is built for, the commands for `AGENTS.md`, and under `fits` the answers to
+`start.py` it suits; `project/` holds the files. They are copied once and belong to the project from then on. The project takes the
 folder's name. Lintel is then installed with those profiles, and a git
 repository is created with its hooks on, and nothing committed.
 
@@ -33,13 +33,14 @@ LEFTOVERS = shutil.ignore_patterns(".venv", "__pycache__", ".*_cache", ".hypothe
                                    "releases.json")
 
 
-def create(project: Path, starter: Path, tools: str | None) -> None:
+def create(project: Path, starter: Path, tools: str | None, options: list[str] | None = None) -> None:
     """Create the project.
 
     Args:
         project: The folder to create; it may exist if it is empty.
         starter: The starter's folder.
         tools: The coding tools to install Lintel for, comma-separated; None for the default.
+        options: Arguments for `install.py` in place of the starter's own profiles and `tools`.
 
     Raises:
         InstallError: The folder is not empty, its name cannot name a project, there is no such
@@ -64,8 +65,9 @@ def create(project: Path, starter: Path, tools: str | None) -> None:
         agents = agents.replace(f"- {label}: `TODO`", f"- {label}: `{command}`")
     (project / "AGENTS.md").write_text(agents, encoding="utf-8", newline="\n")
 
-    arguments = [str(project), "--profiles", ",".join(about["profiles"])]
-    if install.main(arguments + (["--tools", tools] if tools else [])) != 0:
+    if options is None:
+        options = ["--profiles", ",".join(about["profiles"]), *(["--tools", tools] if tools else [])]
+    if install.main([str(project), *options]) != 0:
         raise install.InstallError("Lintel could not be installed")
     for command in (["init", "--quiet", "--initial-branch", "main"], ["config", "core.hooksPath", ".githooks"]):
         subprocess.run(["git", "-C", str(project), *command], check=True)

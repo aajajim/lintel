@@ -8,5 +8,6 @@
     "Run the tests": "python3 tools/check.py",
     "Run the app locally": "PORT=8000 python3 tools/run.py",
     "Read the app's logs": "tail var/log/app.log"
-  }
+  },
+  "fits": {"Code host": "GitHub", "CI": "GitHub Actions", "Hosting": "One Linux machine"}
 }

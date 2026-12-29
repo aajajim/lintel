@@ -5,6 +5,7 @@ Usage:
     python scripts/install.py <project> --add <id>[,<id>...]   (replaces the current one where only one is allowed)
     python scripts/install.py <project> --remove <id>[,<id>...]
     python scripts/install.py <project>            (update with the recorded selection)
+    python scripts/install.py <project> --model build=<model> --model review=<model>
     python scripts/install.py <project> --check    (verify, change nothing)
     python .lintel/tools/check.py                  (in a project, without Lintel: verify owned files)
     python scripts/install.py --list
@@ -20,6 +21,8 @@ project: it is created once and never overwritten.
 
 The manifest records the sha256 of every owned file, so that the project can
 verify them on its own with .lintel/tools/check.py (core/tools/check.py here).
+The manifest also records what the project needs on a machine, for
+.lintel/tools/ready.py, and the model each kind of agent uses, when chosen.
 Templates under `templates/on-demand/` are not created in the project; they
 are installed under .lintel/templates/ for a workflow to copy when needed.
 """
@@ -29,12 +32,13 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import json
+import re
 import shutil
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-FRAMEWORK_VERSION = "1.0.0"
+FRAMEWORK_VERSION = "1.1.0"
 ROOT = Path(__file__).resolve().parent.parent
 CORE = ROOT / "core"
 BUILTIN_PROFILES = ROOT / "profiles"
@@ -69,6 +73,19 @@ REGISTRIES = ["pypi.org", "files.pythonhosted.org", "registry.npmjs.org", "repo.
 STOP_COMMAND = 'python "$CLAUDE_PROJECT_DIR/.lintel/tools/stop_check.py"'
 SETTINGS_FILES = {"claude": Path(".claude") / "settings.json", "kilo": Path("kilo.jsonc")}
 SETTINGS_REFERENCE = FRAMEWORK_DIR / "tool-settings"
+# Commands Kilo Code runs without asking a person; it asks before any other, because its path rules do not
+# hold for a shell command. The last rule that matches wins, so the refusals come after.
+KILO_SHELL = {"*": "ask"} | dict.fromkeys(
+    ["git status*", "git diff*", "git log*", "git show*", "git add *", "git commit *",
+     *(f"{python} {script}" for python in ("python", "python3") for script in (".lintel/tools/*", "tools/check.py*"))],
+    "allow") | {"*>*": "ask", "*confined.py start*": "ask", "git *--output*": "ask", "git commit *--no-verify*": "deny", "git commit -n*": "deny"}
+# How to see that a coding tool is on a machine: its command, or its extension in the editor.
+TOOL_NEEDS = {
+    "claude": {"command": "claude", "extension": "anthropic.claude-code", "for": "the coding tool"},
+    "kilo": {"command": "kilo", "extension": "kilocode.kilo-code", "for": "the coding tool"},
+}
+# The kinds of agent a model can be chosen for: the one that writes code, and those that judge or test it.
+MODEL_ROLES = ("build", "review")
 
 
 def tool_settings(tool: str) -> tuple[dict, list[dict]]:
@@ -101,7 +118,7 @@ def tool_settings(tool: str) -> tuple[dict, list[dict]]:
         edit = {"*": "allow"} | {p: "deny" for p in PROTECTED_EDIT} | {p: "ask" for p in ASKED_EDIT}
         edit[SETTINGS_FILES["kilo"].as_posix()] = "ask"
         read = {"*": "allow"} | {p: "deny" for p in SECRET_READ}
-        settings = {"$schema": "https://app.kilo.ai/config.json", "permission": {"edit": edit, "read": read}}
+        settings = {"$schema": "https://app.kilo.ai/config.json", "permission": {"edit": edit, "read": read, "bash": KILO_SHELL}}
         for kind, table in (("edit", edit), ("read", read)):
             rules += [{"at": ["permission", kind, p], "is": v, "say": f"{v} {kind} of {p}"}
                       for p, v in table.items() if p != "*"]
@@ -240,6 +257,9 @@ the project stands: stages, criteria built and proved, each plan's tasks,
 and what is waiting for a person. It reads `docs/` and the git history and
 records nothing. Keep `status.html` out of git.
 
+`python .lintel/tools/ready.py` says what a machine still lacks to work on
+this project.
+
 `python .lintel/tools/docs_check.py` checks `README.md` and
 `docs/architecture.md` against the repository: links, paths, and the
 architecture Map. `python .lintel/tools/spec_check.py` fails when the
@@ -293,6 +313,9 @@ class Profile:
         requires: Ids of profiles that must be selected with it.
         conflicts: Ids of profiles it cannot be selected with.
         source: `builtin`, or the extra folder it was found in.
+        needs: The commands it needs on a machine, each with `command` and perhaps `mirror`, the
+            command that says where packages come from.
+        design_systems: For a front end, the ones to propose, each with `name`, `package`, `licence` and `use_when`.
     """
 
     path: Path
@@ -305,6 +328,8 @@ class Profile:
     requires: list[str] = field(default_factory=list)
     conflicts: list[str] = field(default_factory=list)
     source: str = "builtin"
+    needs: list[dict] = field(default_factory=list)
+    design_systems: list[dict] = field(default_factory=list)
 
     @property
     def id(self) -> str:
@@ -346,6 +371,10 @@ def load_profile(folder: Path, source: str) -> Profile:
         raise InstallError(f"{manifest}: a stack profile needs a 'slot'")
     if data["kind"] == "stack" and data["slot"] in KINDS:
         raise InstallError(f"{manifest}: slot cannot be named {data['slot']}")
+    for key, wanted in (("needs", {"command"}), ("design_systems", {"name", "package", "licence", "use_when"})):
+        items = data.get(key, [])
+        if not isinstance(items, list) or not all(isinstance(i, dict) and wanted <= set(i) for i in items):
+            raise InstallError(f"{manifest}: each item of '{key}' needs {', '.join(sorted(wanted))}")
     if not (folder / "PROFILE.md").is_file():
         raise InstallError(f"{folder}: PROFILE.md is missing")
     return Profile(
@@ -359,6 +388,8 @@ def load_profile(folder: Path, source: str) -> Profile:
         requires=list(data.get("requires", [])),
         conflicts=list(data.get("conflicts", [])),
         source=source,
+        needs=list(data.get("needs", [])),
+        design_systems=list(data.get("design_systems", [])),
     )
 
 
@@ -478,18 +509,20 @@ def parse_agent(path: Path) -> tuple[dict[str, str], str]:
     return fields, body.lstrip("\n")
 
 
-def render_agent(tool: str, fields: dict[str, str], body: str) -> str:
+def render_agent(tool: str, fields: dict[str, str], body: str, models: dict[str, str] | None = None) -> str:
     """Write an agent with the frontmatter the given tool expects.
 
     Args:
         tool: `claude` or `kilo`.
         fields: The fields `parse_agent` returns.
         body: The agent's instructions.
+        models: The model for each of `MODEL_ROLES`; an agent without one uses that of the session that starts it.
 
     Returns:
         The file's content for that tool.
     """
     access = fields["access"]
+    model = (models or {}).get("build" if fields["name"] == "builder" else "review")
     head: list[str] = []
     if tool == "claude":
         head.append(f"name: {fields['name']}")
@@ -505,6 +538,8 @@ def render_agent(tool: str, fields: dict[str, str], body: str) -> str:
             head += ["permission:", "  edit: deny", "  bash:", '    "*": deny']
         elif access == "read-run":
             head += ["permission:", "  edit: deny"]
+    if model:
+        head.insert(1, f"model: {model}")
     return "---\n" + "\n".join(head) + "\n---\n\n" + body
 
 
@@ -539,7 +574,7 @@ def catalogue(available: dict[str, Profile], selected: set[str]) -> str:
 
 
 def managed_files(
-    tools: list[str], chosen: list[Profile], available: dict[str, Profile]
+    tools: list[str], chosen: list[Profile], available: dict[str, Profile], models: dict[str, str] | None = None
 ) -> dict[Path, str]:
     """Build every framework-owned file as relative path -> content.
 
@@ -547,6 +582,7 @@ def managed_files(
         tools: The tools the project uses.
         chosen: The selected profiles, validated.
         available: Every profile found, for the catalogue.
+        models: The model for each kind of agent, when chosen.
 
     Returns:
         Every file Lintel owns in the project, by path relative to the project.
@@ -605,7 +641,7 @@ def managed_files(
                     files[rel] = path.read_text(encoding="utf-8")
         for name, (_, path) in agents.items():
             fields, body = parse_agent(path)
-            files[AGENT_DIRS[tool] / f"{name}.md"] = render_agent(tool, fields, body)
+            files[AGENT_DIRS[tool] / f"{name}.md"] = render_agent(tool, fields, body, models)
     return files
 
 
@@ -674,6 +710,36 @@ def split_ids(value: str | None) -> list[str]:
     return [v.strip() for v in (value or "").split(",") if v.strip()]
 
 
+def chosen_models(asked: list[str], recorded: dict[str, str], tools: list[str]) -> dict[str, str]:
+    """Work out which model each kind of agent uses.
+
+    Args:
+        asked: The values of `--model`, each `<role>=<model>`; an empty model forgets the choice.
+        recorded: What the manifest holds.
+        tools: The tools the project uses.
+
+    Returns:
+        The model by role, only for the roles that have one.
+
+    Raises:
+        InstallError: A role is unknown, a name cannot be a model's, or the project uses several tools,
+            which name models differently.
+    """
+    models = dict(recorded)
+    for item in asked:
+        role, sep, model = (part.strip() for part in item.partition("="))
+        if not sep or role not in MODEL_ROLES:
+            raise InstallError(f"--model takes <role>=<model>, with a role among {', '.join(MODEL_ROLES)}; got '{item}'")
+        if model and not re.fullmatch(r"[A-Za-z0-9][\w./:@\[\]-]*", model):
+            raise InstallError(f"'{model}' cannot be the name of a model")
+        models[role] = model
+    models = {role: model for role, model in models.items() if model}
+    if models and len(tools) > 1:
+        raise InstallError("a model can be chosen for one coding tool only, since each names models its own way: "
+                           "pass --tools with one, or forget the models with --model build= --model review=")
+    return models
+
+
 def run(args: argparse.Namespace) -> int:
     """Install, update or check Lintel in a project, as the arguments ask.
 
@@ -716,7 +782,7 @@ def run(args: argparse.Namespace) -> int:
     if args.check:
         if not previous:
             raise InstallError(f"{project} has no {MANIFEST.as_posix()}; nothing to check")
-        if args.profiles is not None or args.add or args.remove or args.tools:
+        if args.profiles is not None or args.add or args.remove or args.tools or args.model:
             raise InstallError("--check takes no selection; it verifies what is recorded")
     if args.profiles is not None:
         ids = split_ids(args.profiles)
@@ -749,7 +815,8 @@ def run(args: argparse.Namespace) -> int:
     if unknown:
         raise InstallError(f"unknown tool(s): {', '.join(unknown)}")
 
-    files = managed_files(tools, chosen, available)
+    models = chosen_models(args.model, previous.get("models", {}), tools)
+    files = managed_files(tools, chosen, available, models)
     was_managed = {Path(p) for p in previous.get("managed", [])}
 
     if args.check:
@@ -842,6 +909,8 @@ def run(args: argparse.Namespace) -> int:
         "managed": [p.as_posix() for p in now_managed],
         "sha256": {p.as_posix(): file_hash(files[p]) for p in now_managed},
         "required_settings": required_settings(tools),
+        "needs": [TOOL_NEEDS[t] for t in tools] + [need | {"for": p.id} for p in chosen for need in p.needs],
+        "models": models,
     }
     manifest_path.parent.mkdir(parents=True, exist_ok=True)
     manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8", newline="\n")
@@ -886,6 +955,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--add", help="profile ids to add to the current selection")
     parser.add_argument("--remove", help="profile ids to remove from the current selection")
     parser.add_argument("--tools", help="comma-separated: " + ", ".join(sorted(SKILL_DIRS)))
+    parser.add_argument("--model", action="append", default=[], metavar="ROLE=MODEL",
+                        help="the model of the agents that build, or that review; may be repeated")
     parser.add_argument(
         "--profile-dir", action="append", default=[], metavar="DIR",
         help="extra folder containing profiles; may be repeated",

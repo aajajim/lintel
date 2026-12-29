@@ -36,6 +36,9 @@
   "core/tools/docs_check.py": [
    "project"
   ],
+  "core/tools/ready.py": [
+   "project"
+  ],
   "core/tools/risk.py": [
    "--base",
    "project"
@@ -79,6 +82,7 @@
    "--add",
    "--check",
    "--list",
+   "--model",
    "--profile-dir",
    "--profiles",
    "--remove",
@@ -89,6 +93,11 @@
    "--list",
    "--starter",
    "--tools",
+   "project"
+  ],
+  "scripts/start.py": [
+   "--company",
+   "--yes",
    "project"
   ]
  },

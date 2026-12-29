@@ -21,12 +21,17 @@ Install with a selection:
 python scripts/install.py <project> --profiles frontend/angular,backend/python-fastapi,database/postgresql,storage/s3,auth/oidc,rigor/standard
 ```
 
+`python scripts/start.py <project>` does this from your answers to a few
+questions: see [Setting up a project](setting-up.md). `install.py` is what it
+runs, and what you use for one change.
+
 Run it in a terminal without `--profiles` and it asks, slot by slot. Later:
 
 ```
 python scripts/install.py <project> --add pattern/outbox      add a profile; where only one is
                                                               allowed, it replaces the current one
 python scripts/install.py <project> --remove pattern/outbox   remove one
+python scripts/install.py <project> --model build=<model>     the model of the agents that build (or review=)
 python scripts/install.py <project>                           update to this version of the framework
 ```
 
@@ -70,7 +75,7 @@ my-project/
     lifecycle.md  catalogue.md  profiles/  templates/  tool-settings/
     LICENSE          Lintel's MIT licence, which travels with the vendored files
     tools/           check.py, docs_check.py, spec_check.py, test_guard.py, stop_check.py,
-                     change_size.py, risk.py, approval.py, confined.py, scenarios.py, status.py,
+                     change_size.py, risk.py, approval.py, confined.py, scenarios.py, status.py, ready.py,
                      and the scripts profiles provide
   status.html        written by status.py; keep it out of git
   .claude/  .agents/  .kilo/    workflows and agents, where each tool reads them
@@ -118,7 +123,8 @@ translates that into each tool's own syntax.
 | Edits to `.lintel/` | refused | refused |
 | Reading `.env`, `.env.local`, `secrets/` | refused | refused |
 | CI configuration, and the settings file itself | a person is asked | a person is asked |
-| A commit that skips the hooks | refused | not covered; CI holds |
+| A commit that skips the hooks | refused | refused |
+| A shell command | the tool's own rules | a person is asked, except for a short list: reading git, committing, the check command and Lintel's tools |
 | An agent finishing while uncommitted code fails `check` | held back by a stop hook running `stop_check.py` | not covered; the pre-commit hook holds at the commit |
 | The same rules for shell commands | in a session opened with `confined.py start` | in a session opened with `confined.py start` |
 | Work nobody watches | the tool's own sandbox, set up by `confined.py start` | a container, set up by `confined.py start --container` |
