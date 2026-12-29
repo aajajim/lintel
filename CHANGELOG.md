@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- First evaluation against a real model, in `evals/results/`: the `build`
+  instructions against a three-line version of them.
+- `evals/claude_agent.py` runs Claude Code for `run.py` with a spending
+  limit and the hidden tests out of sight; `evals/baselines/minimal/` is the
+  version without the instructions.
+- `run.py` counts agent sessions that failed, so that they are not read as
+  poor work.
+
 ## 0.11.2 (2026-12-24)
 
 Lintel's own scripts meet the documentation standard it sets.

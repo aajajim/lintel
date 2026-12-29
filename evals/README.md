@@ -70,6 +70,11 @@ cp evals/baselines/minimal/build.md ../lintel-minimal/core/workflows/build/SKILL
 project's settings, a total spending limit, and the hidden tests out of the
 agent's sight; its docstring lists the settings.
 
+With `--keep`, move each kept project out of the temporary folder before the
+next run, or the agent can read an earlier solution there.
+
+Results so far: [the `build` instructions, 2026-12-29](results/2026-12-29-build-instructions.md).
+
 Versions before 0.11.0 cannot be compared on this task: its check command
 calls `test_guard.py`, which they do not install, so the check always fails.
 
@@ -103,5 +108,5 @@ files importing that package).
   arithmetic and boolean operators, boolean constants), capped at 40
   mutants. It ranks test suites; it is not a substitute for a real
   mutation tool in a project.
-- The harness is tested with the stand-in agent only. It has not been run
-  against a model as part of this repository's tests.
+- This repository's tests run the harness with the stand-in agent only.
+  Runs against a model are paid, started by hand, and kept in `results/`.
