@@ -1,0 +1,62 @@
+name: Staging
+
+# CI calls this to deploy a merged commit. A person runs it to roll back.
+on:
+  workflow_call:
+    inputs:
+      action:
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      action:
+        type: choice
+        options: [rollback, status]
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: staging
+  cancel-in-progress: false
+
+jobs:
+  staging:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: staging
+    env:
+      ACTION: ${{ inputs.action }}
+      TARGET: ${{ vars.STAGING_USER }}@${{ vars.STAGING_HOST }}
+      FOLDER: starter-app-staging
+    steps:
+      - name: Prepare SSH
+        env:
+          SSH_KEY: ${{ secrets.STAGING_SSH_KEY }}
+          KNOWN_HOSTS: ${{ vars.STAGING_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          (umask 077 && printf '%s\n' "$SSH_KEY" > ~/.ssh/id_staging)
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf 'Host *\n  IdentityFile ~/.ssh/id_staging\n  IdentitiesOnly yes\n  BatchMode yes\n  StrictHostKeyChecking yes\n' > ~/.ssh/config
+      - if: inputs.action == 'deploy'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - if: inputs.action == 'deploy'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: image
+      - name: Deploy the image CI rehearsed
+        if: inputs.action == 'deploy'
+        run: |
+          ssh "$TARGET" mkdir -p "$FOLDER"
+          scp deploy/compose.yaml deploy/init-db.sh deploy/release.py image.tar.gz "$TARGET:$FOLDER/"
+          ssh "$TARGET" "cd $FOLDER && python3 release.py deploy $GITHUB_SHA --archive image.tar.gz; code=\$?; rm -f image.tar.gz; exit \$code"
+      - name: Roll back, or say what is in service
+        if: inputs.action != 'deploy'
+        run: ssh "$TARGET" "python3 $FOLDER/release.py $ACTION"
+      - name: Remove the key
+        if: always()
+        run: rm -f ~/.ssh/id_staging

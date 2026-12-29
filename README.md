@@ -16,7 +16,7 @@ works with Claude Code and Kilo Code.
 
 ![The eight stages of the lifecycle, from Frame to Evolve, each with the artifact it produces, and the loop back to Spec for each new change](assets/lifecycle.svg)
 
-Status: version 0.11.2, an early release tested on small projects only.
+Status: version 0.12.0, an early release tested on small projects only.
 
 ## How it works, in six pictures
 
@@ -64,9 +64,30 @@ Status: version 0.11.2, an early release tested on small projects only.
 | Measure test strength | `test_guard.py`, a mutation tool per language profile, `Proved by:` lines |
 | Review independently, in amounts a person can read | fresh-context reviewers, a size limit per plan, `Human reads` paths, a review record |
 | Secure the agent as well as the application | least access, sandbox for unattended runs, vetting of anything added, content read treated as data |
+| Learn whether it worked | `/measure`, `docs/outcomes/`: production results against the brief's success measure, each gap a proposed change |
 | Fight entropy and learn | `/retro`, `/tidy`, `/fix`, `docs/lessons.md` |
 | Keep documents true | code documentation checked, `README.md` and `docs/architecture.md` updated with the change, `docs_check.py` |
 | Measure delivery, and evaluate the instructions | `status.py` flow measures; `evals/` to compare two versions of Lintel |
+
+## Start from a working pipeline
+
+For a new Python service, begin with a project that already passes its checks,
+deploys and rolls back:
+
+```
+python scripts/new_project.py ../my-shop
+```
+
+It copies the starter `python-fastapi-postgresql`, installs Lintel with
+`backend/python-fastapi` and `database/postgresql`, and creates a git
+repository. You get a small FastAPI service on PostgreSQL, the check command
+in a pre-commit hook, CI on GitHub Actions, and a script that deploys to one
+Linux machine with Docker and rolls back. CI rehearses a deployment, a
+rollback and a failed deployment on every push, with no hosting account.
+Deployment to a real staging machine stays off until you follow the steps in
+the project's README. Then `/frame`, `/domain` and `/spec` as usual;
+`/skeleton` keeps what works and finishes the rest. For any other stack,
+install Lintel as below and `/skeleton` builds the pipeline.
 
 ## Install into a project
 
@@ -106,7 +127,7 @@ The selection is recorded in `.lintel/manifest.json` in the project.
 my-project/
   docs/              the project's, and only the project's
     brief.md  domain/  spec.md (or spec/)  decisions/  integrations/
-    architecture.md  plans/  reviews/  changes/  releases/
+    architecture.md  plans/  reviews/  changes/  releases/  outcomes/
     lessons.md  test-changes.md
   AGENTS.md  README.md          the project's
   .claude/settings.json         the project's; Lintel writes it once and
@@ -297,7 +318,7 @@ such a criterion gets a characterisation test before its area is changed.
 
 ### The daily loop
 
-![The daily loop: plan, run, review, retro, ship, with the three points where a person approves, and the amend path for a change of direction](assets/daily-loop.svg)
+![The daily loop: plan, run, review, retro, ship, with the three points where a person approves, the amend path for a change of direction, and the measure path that turns a gap in production results into a proposed change](assets/daily-loop.svg)
 
 For each slice or change:
 
@@ -307,7 +328,14 @@ For each slice or change:
 7. `/run` builds every task of the plan, each in a fresh agent, verifies
    each result, calls the reviewers, saves their record in `docs/reviews/`
    and does the `/retro`. You do not open a session per task.
-8. `/ship` releases the change through the pipeline and verifies it.
+8. `/ship` releases the change through the pipeline, verifies it, and
+   notes the date on which its results are to be read.
+
+Then, when that date comes:
+
+9. `/measure` compares production results with the brief's success measure
+   and turns each gap into a proposed change (see
+   [After the release](#after-the-release-measure)).
 
 `/run` uses `/build`, `/review` and `/retro` underneath. There are three
 ways to execute a plan:
@@ -360,6 +388,32 @@ Existing project:
 
 An extension to a shipped system starts as `docs/changes/NNN-name.md`, then
 follows the daily loop.
+
+### After the release: measure
+
+A release that runs is not yet a release that worked. The brief says what
+should be different, in a table: the measure, its value today, the target,
+where it is read and how long after a release.
+
+1. `/ship` opens a record in `docs/outcomes/` with those targets and the
+   date they are due. From that date the status page lists it under
+   `Waiting for you`.
+2. You bring the figures, as totals: an agent has no access to production
+   and never estimates one. `/measure` compares them with the targets and
+   gives each a verdict: `met`, `missed`, `too early` or `not readable`.
+   You confirm the readings.
+3. Each measure not met gets a follow-up, and you decide on it:
+
+| What the gap shows | Follow-up | Next |
+|---|---|---|
+| a built criterion does not hold in production | a defect | `/fix` (or `/hotfix` with staged delivery) |
+| something is missing, a way to read the figure included | a draft change, `Kind: extension` | your approval, then `/plan` |
+| the brief is wrong, or gives no target | a draft change, `Kind: amendment` | `/amend` |
+| not enough time or use to tell | a new record with a later date | `/measure` again |
+| a gap you can live with | `accepted by <name>: <reason>` | nothing |
+
+`/measure` changes no code and no target. A measure not met and left
+without a follow-up stays on the status page.
 
 ## What is enforced, and by what
 
@@ -540,7 +594,7 @@ count towards the size of a plan.
 
 ## Seeing where the project stands
 
-![The status page is built from the files the lifecycle already writes: brief, domain, spec, decisions, plans, changes, releases and the git history go into status.py, which writes one page showing what is waiting for you, the stages, the criteria, the plans and recent commits](assets/status.svg)
+![The status page is built from the files the lifecycle already writes: brief, domain, spec, decisions, plans, changes, releases, outcomes and the git history go into status.py, which writes one page showing what is waiting for you, the stages, the criteria, the plans and recent commits](assets/status.svg)
 
 While agents build, you do not have to read plans and git logs to know
 where things are:
@@ -556,12 +610,13 @@ The page shows, top to bottom:
 
 | Section | What it tells you | Read from |
 |---|---|---|
-| Waiting for you | drafts to approve, plans blocked, plans reviewed and waiting for the merge, releases not signed off, open questions, lessons with an action not done | `Status:` lines, plans, `docs/reviews/`, `docs/lessons.md` |
+| Waiting for you | drafts to approve, plans blocked, plans reviewed and waiting for the merge, releases not signed off, production results due or to confirm, gaps with no follow-up, open questions, lessons with an action not done | `Status:` lines, plans, `docs/reviews/`, `docs/outcomes/`, `docs/lessons.md` |
 | Lifecycle | each of the eight stages: done, in progress or not started | brief, domain, spec, decisions, `AGENTS.md`, plans |
 | Acceptance criteria | how many are in a plan, built, and proved by a test, in total, per slice and per area | the spec, plan tasks, commit messages, `Proved by:` lines |
 | Plans | tasks done out of total, the task being built and since when, the last note and commit | `docs/plans/` and git |
 | Flow | per plan: tasks handed to a second builder, tasks that failed or were blocked, review rounds and the last verdict, days from the first task to done | Progress notes, `docs/reviews/` |
 | Releases | status, scenarios passed and failed, signed off or not (staged delivery) | `docs/releases/` |
+| Outcomes | measures met, missed and undecided, per reading of production results | `docs/outcomes/` |
 | Documents for a newcomer | when `README.md` and `docs/architecture.md` last changed, and how many commits came since | git |
 | Changes, recent commits | what is proposed, what just happened, on which branch | `docs/changes/` and git |
 
@@ -616,10 +671,12 @@ and the paths marked `Human reads`), and you trigger the production
 deployment. An agent that needs a decision stops and asks instead of
 guessing; so does a change to CI configuration or to the tool settings. A
 change of direction adds a fourth point: `/amend` shows you the impact and
-the options, and you choose before any document is touched. Under the
-regulated profile, the release approval is written down by a named person;
-an agent never records it. With staged delivery, users test each release
-in UAT and the business owner signs it off before promotion.
+the options, and you choose before any document is touched. After a
+release, you confirm the production readings and approve, reject or
+postpone each change `/measure` proposes. Under the regulated profile, the
+release approval is written down by a named person; an agent never records
+it. With staged delivery, users test each release in UAT and the business
+owner signs it off before promotion.
 
 ## Evaluating Lintel itself
 
@@ -663,7 +720,7 @@ core/
   lifecycle.md            stages, tracks, standing rules, what is enforced
   workflows/              one folder per workflow, each a SKILL.md
     frame/  domain/  spec/  integrate/  skeleton/
-    plan/  build/  run/  review/  retro/  ship/
+    plan/  build/  run/  review/  retro/  ship/  measure/
     fix/  tidy/  decide/  handoff/  amend/  reprofile/  adopt/
   agents/                 builder, reviewer, security-reviewer, ux-verifier
   templates/              files created once in a project; on-demand/ ones
@@ -678,21 +735,29 @@ profiles/
 docs/
   creating-a-profile.md   guides for people who use the framework
   architecture-example.md a filled-in architecture page
+starters/
+  <name>/                 starter.json, and project/: files copied once into a
+                          new project, with its CI, deployment and rollback
 evals/
   run.py  fake_agent.py   compare two versions of Lintel by what agents produce
+  claude_agent.py         runs Claude Code for it, with a spending limit
   reference/ledger/       the reference task and its hidden tests
+  baselines/  results/    versions to compare against; what was found
 design/
   decisions/              why the framework itself is the way it is
 scripts/
   install.py              installs, adds, removes, updates; writes each
                           tool's agents and settings
+  new_project.py          creates a project from a starter
   make_overview.py        regenerates the diagrams in assets/
   release.py              verifies that a version can be released
 tests/
   test_install.py         installer, shipped files and project tools
   test_release.py         the release verification
+  test_starter.py         starters, and creating a project from one
 .github/workflows/
   tests.yml  release.yml  the tests on each pull request; a release per tag
+  starter.yml             a fresh project from the starter, deployed and rolled back
 assets/
   *.svg                   generated diagrams; do not edit by hand
 AGENTS.md                 rules for working on Lintel itself
@@ -762,11 +827,20 @@ GitHub release with that version's section of the changelog.
 - Documentation checks verify that each parameter, return value, error
   and attribute is described, not that the description is right or
   useful. Examples and comments on critical passages rest on review.
+- `/measure` depends on figures a person brings; Lintel connects to no
+  monitoring or analytics tool.
 - The evaluation has one small task in one language and exercises `/build`
-  only. Its harness is tested with a stand-in agent, not with a model.
-- Stack profiles describe conventions, structure and required checks. They
-  do not ship ready-made configuration files; the skeleton stage creates
-  those and proves each rule by breaking it once.
+  only. Its first comparison with a real model found the `build`
+  instructions kept documentation complete at about half as much again in
+  cost, with no measurable gain in correctness; the task was too easy to
+  show one ([results](evals/results/2026-12-29-build-instructions.md)).
+- Stack profiles describe conventions, structure and required checks. Ready-made
+  configuration exists for one combination, the starter
+  `python-fastapi-postgresql`; for any other, the skeleton stage creates it
+  and proves each rule by breaking it once.
+- The starter's deployment and rollback are proved on a CI machine. The step
+  over SSH was tried once against a server on the same machine, not yet from
+  GitHub Actions to a real staging machine.
 - One back-end profile and two tool adapters so far.
 - `docs_check.py` verifies links, paths and the architecture Map, not
   meaning. The status page reads documents in the forms the templates

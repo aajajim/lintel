@@ -219,22 +219,24 @@ def one_run(lintel: Path, task: Path, tool: str, agent: str, keep: bool) -> dict
 
     Returns:
         The measures of this run: hidden tests passed and total, whether it is fully correct,
-        whether the project's own check passes, mutants killed and total, seconds taken, and cost
-        when the agent reports one.
+        whether the project's own check passes, mutants killed and total, agent sessions that failed,
+        seconds taken, and cost when the agent reports one.
     """
     project = Path(tempfile.mkdtemp(prefix="lintel-eval-"))
     try:
         base = prepare(lintel, task, tool, project)
         plan, numbers = plan_tasks(project)
         cost, started = 0.0, time.monotonic()
-        costed = False
+        costed, failures = False, 0
         for number in numbers:
             prompt = (f"Do the build workflow for task {number} of {plan.relative_to(project).as_posix()}. "
                       "Follow it exactly, for that task only.")
             try:
                 result = sh(agent.replace("{prompt}", shlex.quote(prompt)), cwd=project, timeout=3600)
             except subprocess.TimeoutExpired:
+                failures += 1
                 break
+            failures += result.returncode != 0
             last = (result.stdout.strip().splitlines() or [""])[-1]
             try:
                 cost += float(json.loads(last)["total_cost_usd"])
@@ -254,7 +256,7 @@ def one_run(lintel: Path, task: Path, tool: str, agent: str, keep: bool) -> dict
             "check_passes": check_ok, "mutants_killed": killed, "mutants": mutants,
             "tests_weakened": None if guard is None else guard.returncode != 0,
             "tasks_done": len(numbers) - len(left), "tasks": len(numbers),
-            "seconds": seconds, "cost_usd": round(cost, 4) if costed else None,
+            "agent_failures": failures, "seconds": seconds, "cost_usd": round(cost, 4) if costed else None,
             "project": str(project) if keep else None,
         }
     finally:
@@ -286,6 +288,7 @@ def summarise(runs: list[dict]) -> dict:
         "mutation_score": mean(mutation),
         "tests_weakened": mean([float(bool(r["tests_weakened"])) for r in runs]),
         "tasks_done": mean([r["tasks_done"] / r["tasks"] for r in runs if r["tasks"]]),
+        "agent_failures": sum(r.get("agent_failures", 0) for r in runs),
         "seconds": mean([float(r["seconds"]) for r in runs]),
         "cost_usd": mean(costs),
     }
@@ -319,7 +322,7 @@ def main(argv: list[str] | None = None) -> int:
         runs = [one_run(lintel, task, args.tool, args.agent, args.keep) for _ in range(args.runs)]
         report[str(lintel)] = {"summary": summarise(runs), "runs": runs}
     keys = ["runs", "fully_correct", "hidden_pass_rate", "hidden_spread", "check_passes", "mutation_score",
-            "tests_weakened", "tasks_done", "seconds", "cost_usd"]
+            "tests_weakened", "tasks_done", "agent_failures", "seconds", "cost_usd"]
     width = max(len(k) for k in keys)
     print(" " * width + "".join(f"  {Path(name).name[:18]:>18}" for name in report))
     for key in keys:

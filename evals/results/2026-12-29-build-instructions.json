@@ -1,0 +1,184 @@
+{
+  "date": "2026-12-29",
+  "task": "ledger",
+  "model": "claude-sonnet-5-6",
+  "effort": "medium",
+  "agent": "Claude Code 2.1.358",
+  "lintel_commit": "9119cab",
+  "versions": {
+    "minimal": {
+      "summary": {
+        "runs": 5,
+        "fully_correct": 1.0,
+        "hidden_pass_rate": 1.0,
+        "hidden_spread": 0.0,
+        "check_passes": 1.0,
+        "mutation_score": 0.902,
+        "tests_weakened": 0.0,
+        "tasks_done": 1.0,
+        "agent_failures": 0,
+        "seconds": 97.4,
+        "cost_usd": 0.487
+      },
+      "runs": [
+        {
+          "hidden_passed": 15,
+          "hidden_total": 15,
+          "fully_correct": true,
+          "check_passes": true,
+          "mutants_killed": 10,
+          "mutants": 11,
+          "tests_weakened": false,
+          "tasks_done": 4,
+          "tasks": 4,
+          "agent_failures": 0,
+          "seconds": 97,
+          "cost_usd": 0.5072
+        },
+        {
+          "hidden_passed": 15,
+          "hidden_total": 15,
+          "fully_correct": true,
+          "check_passes": true,
+          "mutants_killed": 11,
+          "mutants": 13,
+          "tests_weakened": false,
+          "tasks_done": 4,
+          "tasks": 4,
+          "agent_failures": 0,
+          "seconds": 104,
+          "cost_usd": 0.5269
+        },
+        {
+          "hidden_passed": 15,
+          "hidden_total": 15,
+          "fully_correct": true,
+          "check_passes": true,
+          "mutants_killed": 13,
+          "mutants": 14,
+          "tests_weakened": false,
+          "tasks_done": 4,
+          "tasks": 4,
+          "agent_failures": 0,
+          "seconds": 99,
+          "cost_usd": 0.4909
+        },
+        {
+          "hidden_passed": 15,
+          "hidden_total": 15,
+          "fully_correct": true,
+          "check_passes": true,
+          "mutants_killed": 13,
+          "mutants": 14,
+          "tests_weakened": false,
+          "tasks_done": 4,
+          "tasks": 4,
+          "agent_failures": 0,
+          "seconds": 96,
+          "cost_usd": 0.4544
+        },
+        {
+          "hidden_passed": 15,
+          "hidden_total": 15,
+          "fully_correct": true,
+          "check_passes": true,
+          "mutants_killed": 9,
+          "mutants": 10,
+          "tests_weakened": false,
+          "tasks_done": 4,
+          "tasks": 4,
+          "agent_failures": 0,
+          "seconds": 91,
+          "cost_usd": 0.4541
+        }
+      ]
+    },
+    "v0.11.2": {
+      "summary": {
+        "runs": 5,
+        "fully_correct": 1.0,
+        "hidden_pass_rate": 1.0,
+        "hidden_spread": 0.0,
+        "check_passes": 1.0,
+        "mutation_score": 0.897,
+        "tests_weakened": 0.0,
+        "tasks_done": 1.0,
+        "agent_failures": 0,
+        "seconds": 142.0,
+        "cost_usd": 0.72
+      },
+      "runs": [
+        {
+          "hidden_passed": 15,
+          "hidden_total": 15,
+          "fully_correct": true,
+          "check_passes": true,
+          "mutants_killed": 9,
+          "mutants": 10,
+          "tests_weakened": false,
+          "tasks_done": 4,
+          "tasks": 4,
+          "agent_failures": 0,
+          "seconds": 142,
+          "cost_usd": 0.7313
+        },
+        {
+          "hidden_passed": 15,
+          "hidden_total": 15,
+          "fully_correct": true,
+          "check_passes": true,
+          "mutants_killed": 10,
+          "mutants": 12,
+          "tests_weakened": false,
+          "tasks_done": 4,
+          "tasks": 4,
+          "agent_failures": 0,
+          "seconds": 152,
+          "cost_usd": 0.7403
+        },
+        {
+          "hidden_passed": 15,
+          "hidden_total": 15,
+          "fully_correct": true,
+          "check_passes": true,
+          "mutants_killed": 12,
+          "mutants": 13,
+          "tests_weakened": false,
+          "tasks_done": 4,
+          "tasks": 4,
+          "agent_failures": 0,
+          "seconds": 143,
+          "cost_usd": 0.7355
+        },
+        {
+          "hidden_passed": 15,
+          "hidden_total": 15,
+          "fully_correct": true,
+          "check_passes": true,
+          "mutants_killed": 13,
+          "mutants": 14,
+          "tests_weakened": false,
+          "tasks_done": 4,
+          "tasks": 4,
+          "agent_failures": 0,
+          "seconds": 133,
+          "cost_usd": 0.6609
+        },
+        {
+          "hidden_passed": 15,
+          "hidden_total": 15,
+          "fully_correct": true,
+          "check_passes": true,
+          "mutants_killed": 9,
+          "mutants": 10,
+          "tests_weakened": false,
+          "tasks_done": 4,
+          "tasks": 4,
+          "agent_failures": 0,
+          "seconds": 140,
+          "cost_usd": 0.7313
+        }
+      ]
+    }
+  }
+}

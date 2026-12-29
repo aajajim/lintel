@@ -44,7 +44,8 @@ Write no code in this workflow. Describe behaviour, not implementation.
 4. Write acceptance criteria. Number them `AC-1`, `AC-2` in a single spec,
    `AC-<AREA>-1` in a split one, and phrase each as
    `WHEN <condition> THE SYSTEM SHALL <behaviour>`. Each must be checkable by
-   a test or by looking at a screen. Where tests already exist, name them on
+   a test or by looking at a screen. A success measure of the brief that
+   the system itself must record gets a criterion too. Where tests already exist, name them on
    a `Proved by:` line.
 5. Write the boundaries: what the agent always does, what it asks first
    about, and what it never does.

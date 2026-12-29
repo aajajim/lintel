@@ -1,0 +1,81 @@
+[project]
+name = "backend"
+version = "0.1.0"
+description = "The application's back end"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "alembic>=1.20,<2",
+    "fastapi>=0.170,<1",
+    "psycopg[binary]>=3.3,<4",
+    "pydantic-settings>=2.16,<3",
+    "sqlalchemy>=2.1,<3",
+    "uvicorn>=0.58,<1",
+]
+
+[dependency-groups]
+dev = [
+    "detect-secrets>=1.5,<2",
+    "httpx2>=2.18,<3",
+    "hypothesis>=6.179,<7",
+    "import-linter>=2.18,<3",
+    "mutmut>=3.10,<4",
+    "mypy>=2.5,<3",
+    "pip-audit>=2.10,<3",
+    "pytest>=9.2,<10",
+    "ruff>=0.17,<1",
+]
+
+[tool.uv]
+package = false
+
+[tool.mypy]
+strict = true
+files = ["app", "migrations", "tests"]
+exclude = ["mutants/"]
+plugins = ["pydantic.mypy"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"
+
+[tool.mutmut]
+source_paths = ["app/domain", "app/services"]
+also_copy = ["app", "migrations", "alembic.ini", "openapi.json"]
+pytest_add_cli_args_test_selection = ["tests/test_domain.py", "tests/test_services.py"]
+
+[tool.importlinter]
+root_package = "app"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "The domain is pure: no layer, framework or database"
+type = "forbidden"
+source_modules = ["app.domain"]
+forbidden_modules = ["app.api", "app.services", "app.adapters", "app.wiring", "app.config", "fastapi", "pydantic", "sqlalchemy", "psycopg"]
+
+[[tool.importlinter.contracts]]
+name = "Services name adapters by protocol, never by class"
+type = "forbidden"
+source_modules = ["app.services"]
+forbidden_modules = ["app.api", "app.adapters", "app.wiring", "fastapi"]
+
+[[tool.importlinter.contracts]]
+name = "Routes reach adapters only through wiring"
+type = "forbidden"
+source_modules = ["app.api"]
+forbidden_modules = ["app.adapters"]
+ignored_imports = ["app.wiring -> app.adapters.**"]
+
+[[tool.importlinter.contracts]]
+name = "Adapters do not reach up"
+type = "forbidden"
+source_modules = ["app.adapters"]
+forbidden_modules = ["app.api", "app.wiring"]
+
+[[tool.importlinter.contracts]]
+name = "Only the db adapter uses the database client"
+type = "forbidden"
+source_modules = ["app"]
+forbidden_modules = ["sqlalchemy", "psycopg"]
+ignored_imports = ["app.adapters.db.** -> sqlalchemy"]

@@ -1,5 +1,43 @@
 # Changelog
 
+## 0.12.0 (2026-12-29)
+
+The loop closes after the release: production results are compared with
+the brief, and a gap becomes a proposed change. A new Python project can
+start from a pipeline that already works.
+
+- New workflow `measure`: a person brings the figures and confirms the
+  readings; each measure not met gets a follow-up (a draft change, a
+  defect for `fix`, a later reading, or a gap accepted by name). It
+  changes no code, no brief and no target.
+- `ship` opens a record in `docs/outcomes/`, from an installed template,
+  with the date the results are to be read.
+- The brief's success measure is a table: today, target, where it is read
+  and how long after a release. `frame` asks for them; `spec` adds a
+  criterion for a measure the system must record itself.
+- `status.py` shows the outcomes and lists, under `Waiting for you`, a
+  reading that is due, one to confirm, and a gap with no follow-up.
+- Profiles can carry an `At measure` section; `delivery/staged-release`
+  and `rigor/regulated` do.
+- A starter with a working pipeline, `python-fastapi-postgresql`: a small
+  FastAPI service on PostgreSQL with every `standard` check of its profiles
+  wired, CI on GitHub Actions, and deployment and rollback on one Docker
+  machine. `scripts/new_project.py` creates a project from it.
+- `skeleton` starts from what a starter brought, when there is one.
+- A workflow creates a fresh project from the starter and takes it through
+  its checks, a deployment and a rollback.
+- First evaluation against a real model, in `evals/results/`: the `build`
+  instructions against a three-line version of them.
+- `evals/claude_agent.py` runs Claude Code for `run.py` with a spending
+  limit and the hidden tests out of sight; `evals/baselines/minimal/` is the
+  version without the instructions.
+- `run.py` counts agent sessions that failed, so that they are not read as
+  poor work.
+- Design records 0021 and 0022.
+
+To update a project, run the installer. A brief written as prose still
+works; add the targets with `amend` when `measure` cannot read them.
+
 ## 0.11.2 (2026-12-24)
 
 Lintel's own scripts meet the documentation standard it sets.

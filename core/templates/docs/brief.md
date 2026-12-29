@@ -13,7 +13,11 @@ Who will use this, and roughly how many.
 
 ## Success measure
 
-What will be observably different when this works.
+What will be observably different when this works. `ship` and `measure`
+use this table after each release.
+
+| Measure | Today | Target | Read from | Read after |
+|---------|-------|--------|-----------|------------|
 
 ## Scope
 

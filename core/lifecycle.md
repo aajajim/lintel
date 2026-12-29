@@ -12,7 +12,14 @@ A stage is done when its exit check passes, not when the agent says so.
 | 5 | Skeleton | Running empty app, CI pipeline, `README.md`, `docs/architecture.md` | Fresh clone passes `check`; CI green; deploy path proven |
 | 6 | Build    | Code and tests for one slice           | Criteria of the slice pass in CI                         |
 | 7 | Ship     | Release                                | Independent review done; scans clean; rollback known     |
-| 8 | Evolve   | `docs/changes/NNN-name.md`             | Change is expressed against the existing spec            |
+| 8 | Evolve   | `docs/outcomes/`, `docs/changes/`      | Results compared with the brief; change expressed against the existing spec |
+
+Evolve starts from production. `ship` opens a record in `docs/outcomes/`
+that says when the brief's success measure will be read; at that date
+`measure` compares the results with the target, a person confirms the
+readings, and each gap becomes a draft change, a defect for `fix`, a later
+reading, or a gap a named person accepts. Nothing is built from a result
+without the approvals any other change needs.
 
 Evolve feeds back into Spec: an extension is a change proposal, then the same
 loop at the size its track requires.
@@ -178,10 +185,11 @@ architecture map lists without being added to it.
 ## Where the project stands
 
 `python .lintel/tools/status.py` reads the artifacts above, the plans, the
-reviews, the lessons, the changes, the releases and the git history, and
-shows the stage reached, the criteria built and proved, each plan's tasks,
-how the work flows (retries, review rounds, days from approval to done),
-and what is waiting for a person: as a page (`status.html`), or as a few lines with `--text`. It
+reviews, the lessons, the changes, the releases, the outcomes and the git
+history, and shows the stage reached, the criteria built and proved, each
+plan's tasks, how the work flows (retries, review rounds, days from
+approval to done), the measures met and missed, and what is waiting for a
+person, an outcome that is due included: as a page (`status.html`), or as a few lines with `--text`. It
 records nothing; to change what it shows, change the documents.
 
 For it to stay true, keep to the forms the templates give: the `Status:`

@@ -108,7 +108,7 @@ def lifecycle():
         ("5 Skeleton", "empty app, CI", "README, architecture"),
         ("6 Build", "code and tests", "one task a session"),
         ("7 Ship", "release", "verified, reversible"),
-        ("8 Evolve", "change proposal", "against the spec"),
+        ("8 Evolve", "results, changes", "against brief, spec"),
     ]
     pw, gap, x0, y0, ph = 124, 20, 34, 64, 48
     cx = []
@@ -131,8 +131,8 @@ def lifecycle():
 
 def daily_loop():
     """Draw and write the figure of the daily loop: plan, run, review, retro, ship."""
-    f = Figure("daily-loop.svg", 222, "Daily loop",
-               "Five steps in a row: plan, run, review, retro, ship. A person approves the plan, approves the merge and triggers production. Below, the amend path for a change of direction: impact analysis, the person chooses an option, documents are updated, a rework plan is written, then run.")
+    f = Figure("daily-loop.svg", 290, "Daily loop",
+               "Five steps in a row: plan, run, review, retro, ship. A person approves the plan, approves the merge and triggers production. Below, the amend path for a change of direction: impact analysis, the person chooses an option, documents are updated, a rework plan is written, then run. Last, the measure path after a release: production results are compared with the brief, the person confirms them, a gap becomes a proposed change, the person approves it, then plan.")
     bw, bh, bg, bx0, by = 184, 64, 54, 34, 24
     loop = [
         ("plan", "tasks, interfaces, size", "you approve the plan"),
@@ -153,6 +153,9 @@ def daily_loop():
     ay = 140
     f.box(32, ay, 1136, 56, "#FFFFFF", "#8C959F", dash=True)
     f.raw(f'<text x="52" y="{ay + 34}" font-size="13.5" fill="{INK}"><tspan font-weight="700" font-size="15">amend</tspan><tspan dx="10" fill="{MUTED}">when the brief or spec changes after building:</tspan><tspan dx="10">impact analysis</tspan><tspan dx="7" fill="{MUTED}">→</tspan><tspan dx="7" font-weight="600" fill="{AMBER}">you choose an option</tspan><tspan dx="7" fill="{MUTED}">→</tspan><tspan dx="7">brief, spec, decisions, plans updated</tspan><tspan dx="7" fill="{MUTED}">→</tspan><tspan dx="7">rework plan</tspan><tspan dx="7" fill="{MUTED}">→</tspan><tspan dx="7">run</tspan></text>')
+    my = ay + 68
+    f.box(32, my, 1136, 56, "#FFFFFF", "#8C959F", dash=True)
+    f.raw(f'<text x="52" y="{my + 34}" font-size="13.5" fill="{INK}"><tspan font-weight="700" font-size="15">measure</tspan><tspan dx="10" fill="{MUTED}">some time after a release:</tspan><tspan dx="10">production results against the brief</tspan><tspan dx="7" fill="{MUTED}">→</tspan><tspan dx="7" font-weight="600" fill="{AMBER}">you confirm them</tspan><tspan dx="7" fill="{MUTED}">→</tspan><tspan dx="7">a gap becomes a proposed change</tspan><tspan dx="7" fill="{MUTED}">→</tspan><tspan dx="7" font-weight="600" fill="{AMBER}">you approve it</tspan><tspan dx="7" fill="{MUTED}">→</tspan><tspan dx="7">plan</tspan></text>')
     f.write()
 
 
@@ -216,14 +219,15 @@ def profiles():
 
 def status():
     """Draw and write the figure of the status page."""
-    f = Figure("status.svg", 300, "Status page",
-               "On the left, the files the lifecycle already writes: brief and domain, spec, decisions and contracts, plans, changes and releases, git history. They go into status.py, which records nothing. On the right, the page it writes: waiting for you, the eight stages, criteria built and proved, plans with the task being built, releases, changes and commits.")
+    f = Figure("status.svg", 342, "Status page",
+               "On the left, the files the lifecycle already writes: brief and domain, spec, decisions and contracts, plans, changes and releases, outcomes, git history. They go into status.py, which records nothing. On the right, the page it writes: waiting for you, the eight stages, criteria built and proved, plans with the task being built, releases, outcomes, changes and commits.")
     sources = [
         ("brief, domain", "Status lines, invariants"),
         ("spec", "criteria, Proved by, slices"),
         ("decisions, contracts", "what is recorded"),
         ("plans", "tasks, Progress notes"),
         ("changes, releases", "status, test results, sign-off"),
+        ("outcomes", "results against the brief"),
         ("git history", "commits citing tasks and criteria"),
     ]
     sx, sw, sh, sg, sy = 32, 330, 36, 6, 40
@@ -250,6 +254,7 @@ def status():
         ("Criteria", "in a plan, built, proved; per slice and area", False),
         ("Plans", "tasks done, the task being built, last note", False),
         ("Releases", "scenarios passed and failed, sign-off", False),
+        ("Outcomes", "measures met and missed, readings due", False),
         ("Changes, commits", "what is proposed, what just happened", False),
     ]
     for i, (name, what, human) in enumerate(rows):

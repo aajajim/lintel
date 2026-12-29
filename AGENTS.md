@@ -30,6 +30,9 @@ it.
 - `design/decisions/`: why the framework itself is the way it is.
 - `scripts/install.py`: installs, adds, removes, updates; translates agents
   per tool and writes each tool's enforced settings.
+- `starters/`: working projects copied by `scripts/new_project.py`. Try a
+  change on a fresh copy: create one, then run its `tools/check.py --full`
+  and `tools/rehearse.py`, as `.github/workflows/starter.yml` does.
 - `evals/`: a reference task and a runner to compare two versions of
   Lintel by what agents produce under each.
 
@@ -40,8 +43,9 @@ it.
   Nothing from any real project goes in this repository at all: no brief,
   spec, plan or manifest of a project that uses the framework. A project
   used to try the framework lives in its own repository. A test fails if
-  such a file appears here. The one exception is the invented reference
-  task under `evals/reference/`, which exists to be built by an agent.
+  such a file appears here. The two exceptions are invented: the reference
+  task under `evals/reference/`, which exists to be built by an agent, and
+  the starters, which hold no brief, spec or plan.
 - In a project, everything the framework owns goes under `.lintel/` or
   in the tool folders, never in the project's `docs/`.
 - A design choice about the framework gets a record in `design/decisions/`.

@@ -31,6 +31,7 @@ wrong twice and no check can express; the `retro` workflow adds and prunes.
   one contract per external system.
 - `docs/plans/`, `docs/reviews/`, `docs/changes/`: work planned, reviewed
   and proposed.
+- `docs/outcomes/`: production results against the brief's success measure.
 - `docs/lessons.md`, `docs/test-changes.md`: what went wrong, and tests
   changed on purpose.
 - `.lintel/`: the framework's files. Read them; never edit them.

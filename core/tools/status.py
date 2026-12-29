@@ -8,7 +8,7 @@ Usage, from anywhere:
 
 The project defaults to the folder that contains `.lintel/`. Nothing is
 recorded here: every figure is read from `docs/` (brief, domain, spec,
-decisions, plans, reviews, lessons, changes, releases), from `AGENTS.md`, `README.md` and the
+decisions, plans, reviews, lessons, changes, releases, outcomes), from `AGENTS.md`, `README.md` and the
 git history, each time the script runs. It writes one file, `status.html`, which
 is self-contained and should be ignored by git, and never changes any other.
 
@@ -83,7 +83,7 @@ def title_of(text: str, fallback: str) -> str:
     match = re.search(r"(?m)^#[ \t]+(.+?)[ \t]*$", text)
     if not match or re.search(r"<(name|short title|version)>|\bNNNN?\b", match.group(1)):
         return fallback  # still the template's placeholder
-    return re.sub(r"^(Brief|Spec|Spec area|Plan|Change|Release)\s*[\w.]*:\s*", "", match.group(1)) or match.group(1)
+    return re.sub(r"^(Brief|Spec|Spec area|Plan|Change|Release|Outcome)\s*[\w.]*:\s*", "", match.group(1)) or match.group(1)
 
 
 def section(text: str, heading: str) -> str:
@@ -441,6 +441,52 @@ def read_releases(docs: Path) -> list[dict]:
     return releases
 
 
+def read_outcomes(project: Path, docs: Path, now: datetime) -> list[dict]:
+    """Read the outcome records: production results against the brief's success measure.
+
+    Args:
+        project: The project's root folder, from which a follow-up's path is resolved.
+        docs: Its `docs` folder.
+        now: The present moment, to tell whether a reading is due.
+
+    Returns:
+        One entry per record in number order: `id`, `name`, `status`, `file`; the counts `met`,
+        `missed` and `other` (too early or not readable) of its readings; `unanswered`, the measures
+        not met that have no follow-up, or one naming a document that does not exist; and `state`:
+        `measured`, `to confirm` (read, not yet confirmed), `due` or `later`.
+    """
+    outcomes = []
+    for path in sorted((docs / "outcomes").glob("*.md")):
+        number = re.match(r"\d+", path.stem)
+        if not number or int(number.group()) == 0:
+            continue
+        text = read(path)
+        status = status_of(text)
+        rows = [r for r in table_rows(section(text, "Readings")) if len(r) >= 5 and r[4]]
+        verdicts = [r[4].lower().strip("`* ") for r in rows]
+        unanswered = []
+        for row, verdict in zip(rows, verdicts):
+            follow_up = row[5].strip("- ") if len(row) > 5 else ""
+            named = re.search(r"docs/(?:changes|outcomes)/[\w.-]+\.md", follow_up)
+            if verdict != "met" and (not follow_up or named and not (project / named.group()).is_file()):
+                unanswered.append(row[0])
+        due = re.match(r"due on (\d{4}-\d{2}-\d{2})", status, re.I)
+        if status.lower().startswith("measured"):
+            state = "measured"
+        elif rows:
+            state = "to confirm"
+        else:
+            state = "later" if due and due.group(1) > now.date().isoformat() else "due"
+        outcomes.append({
+            "id": number.group(), "name": title_of(text, path.stem), "status": status or "no date",
+            "file": f"docs/outcomes/{path.name}", "state": state,
+            "met": verdicts.count("met"), "missed": verdicts.count("missed"),
+            "other": len(verdicts) - verdicts.count("met") - verdicts.count("missed"),
+            "unanswered": unanswered,
+        })
+    return outcomes
+
+
 def open_questions(text: str) -> int:
     """Count the open questions a document lists.
 
@@ -454,7 +500,7 @@ def open_questions(text: str) -> int:
 
 
 def read_stages(project: Path, docs: Path, spec_status: str, criteria: list[dict], plans: list[dict],
-                changes: list[dict], releases: list[dict]) -> list[dict]:
+                changes: list[dict], releases: list[dict], outcomes: list[dict]) -> list[dict]:
     """Work out how far each stage of the lifecycle has got.
 
     Args:
@@ -465,6 +511,7 @@ def read_stages(project: Path, docs: Path, spec_status: str, criteria: list[dict
         plans: Plans as `read_plans` returns them.
         changes: Change documents as `read_numbered` returns them.
         releases: Releases as `read_releases` returns them.
+        outcomes: Outcome records as `read_outcomes` returns them.
 
     Returns:
         The stages in order, each with `n`, `name`, `state` (`empty`, `started` or `done`) and a
@@ -503,7 +550,10 @@ def read_stages(project: Path, docs: Path, spec_status: str, criteria: list[dict
         ("Ship", "empty" if not shipped and not live else "done" if plans and len(shipped) == len(plans) else "started",
          f"{len(shipped)} of {len(plans)} plans marked done"
          + (f", {len(live)} release(s) in production" if releases else "") if plans or releases else "nothing shipped"),
-        ("Evolve", "started" if changes else "empty", f"{len(changes)} change document(s)" if changes else "no change yet"),
+        ("Evolve", "started" if changes or outcomes else "empty",
+         f"{len(changes)} change document(s)"
+         + (f", {sum(o['state'] == 'measured' for o in outcomes)} of {len(outcomes)} outcome(s) measured" if outcomes else "")
+         if changes or outcomes else "no change yet"),
     ]
     stages = [{"n": n, "name": name, "state": state, "detail": detail} for n, (name, state, detail) in enumerate(rows, 1)]
     # Domain, Design and Skeleton have no approval line in their files: they count as done once a later stage has started.
@@ -541,6 +591,7 @@ def collect(project: Path, now: datetime | None = None) -> dict:
     plans = read_plans(docs, commits, now)
     changes = read_numbered(docs / "changes", "changes")
     releases = read_releases(docs)
+    outcomes = read_outcomes(project, docs, now)
     reviews = read_reviews(docs)
     lessons = read_lessons(docs)
     for plan in plans:
@@ -591,6 +642,14 @@ def collect(project: Path, now: datetime | None = None) -> dict:
         status = release["status"].lower()
         if status.startswith(("candidate", "in acceptance")) and not release["signed_off"]:
             waiting.append(f"Release {release['version']}: {release['status']}, not signed off")
+    for outcome in outcomes:
+        label = f"Outcome {outcome['id']} ({outcome['name']})"
+        if outcome["state"] == "due":
+            waiting.append(f"{label}: {outcome['status']}; bring the production figures and run the measure workflow")
+        elif outcome["state"] == "to confirm":
+            waiting.append(f"{label}: readings waiting for your confirmation")
+        elif outcome["unanswered"]:
+            waiting.append(f"{label}: no follow-up for {', '.join(outcome['unanswered'])}")
     questions = open_questions(brief) + sum(c["questions"] for c in changes)
     spec_files = sorted((docs / "spec").glob("*.md")) if (docs / "spec").is_dir() else [docs / "spec.md"]
     questions += sum(open_questions(read(p)) for p in spec_files)
@@ -606,7 +665,7 @@ def collect(project: Path, now: datetime | None = None) -> dict:
         "profiles": [p.get("id", "") for p in manifest.get("profiles", []) if isinstance(p, dict)],
         "git": {"branch": history["branch"],
                 "recent": [{k: c[k] for k in ("hash", "ago", "ref", "subject")} for c in commits[:12]]} if history else None,
-        "stages": read_stages(project, docs, spec_status, criteria, plans, changes, releases),
+        "stages": read_stages(project, docs, spec_status, criteria, plans, changes, releases, outcomes),
         "criteria": {**count(criteria),
                      "areas": [{"prefix": a, **count([c for c in criteria if c["area"] == a])} for a in areas],
                      "slices": [{"n": s["n"], "what": s["what"], **count([by_id[i] for i in s["ids"] if i in by_id])}
@@ -619,6 +678,7 @@ def collect(project: Path, now: datetime | None = None) -> dict:
                  "review_rounds": sum(p["review_rounds"] for p in plans),
                  "second_reviews": sum(1 for p in plans if p["review_rounds"] > 1)},
         "releases": releases,
+        "outcomes": outcomes,
         "waiting": waiting,
     }
 
@@ -657,6 +717,9 @@ def as_text(data: dict) -> str:
             s = release["scenarios"]
             line += f"; {s['pass']} pass, {s['fail']} fail, of {s['total']} scenarios"
         lines.append(line)
+    for outcome in data["outcomes"]:
+        lines.append(f"Outcome {outcome['id']} {outcome['name']}: {outcome['status']}; "
+                     f"{outcome['met']} met, {outcome['missed']} missed, {outcome['other']} undecided")
     if data["git"] and data["git"]["recent"]:
         last = data["git"]["recent"][0]
         lines.append(f"Last commit: {last['ago']}, {last['subject'][:70]}")
@@ -828,6 +891,15 @@ def as_html(data: dict, refresh: int = 0) -> str:
                        + "".join(f'<td class="num">{c}</td>' for c in cells)
                        + f'<td>{"yes" if release["signed_off"] else "no"}</td></tr>')
         out.append("</table></div></section>")
+
+    if data["outcomes"]:
+        out.append('<section><h2>Outcomes</h2><div class="scroll"><table><tr><th>#</th><th>Outcome</th><th>Status</th>'
+                   '<th class="num">Met</th><th class="num">Missed</th><th class="num">Undecided</th></tr>')
+        for outcome in data["outcomes"]:
+            out.append(f'<tr><td>{e(outcome["id"])}</td><td>{e(outcome["name"])}</td><td>{e(outcome["status"])}</td>'
+                       + "".join(f'<td class="num">{outcome[k]}</td>' for k in ("met", "missed", "other")) + "</tr>")
+        out.append('</table></div><p class="muted">Production results against the success measure of the brief. '
+                   'Undecided: too early to tell, or not readable.</p></section>')
 
     if data["changes"]:
         out.append('<section><h2>Changes</h2><div class="scroll"><table><tr><th>#</th><th>Change</th><th>Kind</th><th>Status</th></tr>')
