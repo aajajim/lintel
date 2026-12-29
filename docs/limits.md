@@ -25,10 +25,10 @@ What Lintel does not do, or has not proved.
 - `/measure` depends on figures a person brings; Lintel connects to no
   monitoring or analytics tool.
 - The evaluation has two `/build` tasks and one each for `/review`, `/plan`
-  and `/spec`, all in one language. Its first comparison with a real model found the `build`
-  instructions kept documentation complete at about half as much again in
-  cost, with no measurable gain in correctness; the task was too easy to
-  show one ([results](../evals/results/2026-12-29-build-instructions.md)).
+  and `/spec`, small and in one language. On them, no workflow made the
+  result more correct than a few lines did, except one step of `/plan`;
+  what `/build` adds is the link from criterion to test
+  ([results](../evals/results/2026-12-29-harder-tasks.md)).
 - Stack profiles describe conventions, structure and required checks. Ready-made
   configuration exists for one combination, the starter
   `python-fastapi-postgresql`; for any other, the skeleton stage creates it

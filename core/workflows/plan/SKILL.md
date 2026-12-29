@@ -48,9 +48,12 @@ Change no code in this workflow. Read and search only.
    Mark a task `[parallel]` only if it shares no file, no migration and no
    shared component with any other unfinished task. When unsure, leave it
    unmarked.
-5. Flag anything that needs the user's agreement before work starts: schema
-   changes, new dependencies, changes to shared components, anything that
-   contradicts a decision record.
+5. Hold each criterion of the work against every business rule, invariant
+   and decision record, and against the older criteria on the same subject.
+   Where doing what it says would break one, even for a good reason, say
+   which two disagree under `Needs agreement`; do not choose silently.
+   Flag there too: schema changes, new dependencies, changes to shared
+   components.
 6. Apply the `At plan` section of every profile in
    `.lintel/profiles/`.
 7. Show the plan and ask for approval or corrections.

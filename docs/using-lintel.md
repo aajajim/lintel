@@ -71,6 +71,9 @@ Then, when that date comes:
    and turns each gap into a proposed change (see
    [After the release](#after-the-release-measure)).
 
+A builder that finds more to do than the plan foresaw adds a task to the
+plan, so `/run` picks it up.
+
 `/run` uses `/build`, `/review` and `/retro` underneath. There are three
 ways to execute a plan:
 

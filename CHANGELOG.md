@@ -17,7 +17,11 @@ instructions are measured.
   a stated reason for none; CI checks it.
 - `claude_agent.py` can be held to the usage a Claude plan includes.
 - `build` is a third shorter; what the project's `AGENTS.md` already says is
-  no longer repeated in it. (Being measured.)
+  no longer repeated in it. A task is ticked only when its criteria hold
+  everywhere, and what is left becomes a task. Measured: as correct as before,
+  and every criterion now names its test.
+- `plan` holds each criterion against the rules, invariants, decisions and
+  older criteria, and raises what disagrees.
 - The README is a short entry page; the details are in guides under `docs/`.
 - Design records 0023 to 0025.
 
