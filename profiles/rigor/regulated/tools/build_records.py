@@ -16,7 +16,7 @@ sha256 of the list and of the build, and its commit must be in this repository
 and, when the version is tagged, be the tagged one.
 
 `--since` leaves out the releases above that version, made before the profile
-was adopted. It needs git, `ssh-keygen` and Python 3.10 or later.
+was adopted. It needs the whole history (in CI, not a shallow clone), git, `ssh-keygen` and Python 3.10 or later.
 
 Exit codes: 0 every release has both; 1 one does not, or no builder is named.
 """
@@ -98,7 +98,7 @@ def problems(project: Path, version: str) -> list[str]:
     if len(digests) < 2:
         found.append("the record names no build beside the component list")
     if not commit_of(project, str(commit)):
-        found.append(f"its commit {str(commit)[:12]} is not in this repository")
+        found.append(f"its commit {str(commit)[:12]} is not in this repository, or this clone is shallow")
     else:
         for tag in (version, f"v{version}"):
             if commit_of(project, f"refs/tags/{tag}") not in ("", commit):

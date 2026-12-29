@@ -20,7 +20,8 @@ To update a project, run the installer. A project with `rigor/regulated` then
 needs what the profile's `When adopted` says about the signing of builds.
 Files copied from the starter are yours and do not change; to have the new
 deployment, copy `deploy/`, `tools/` and `.github/workflows/` from a new
-project.
+project, then stop the application once on each machine (`docker compose
+down`, which keeps the data): the proxy now takes its port.
 
 ## 0.15.0 (2026-12-29)
 
