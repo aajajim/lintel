@@ -16,7 +16,7 @@ works with Claude Code and Kilo Code.
 
 ![The eight stages of the lifecycle, from Frame to Evolve, each with the artifact it produces, and the loop back to Spec for each new change](assets/lifecycle.svg)
 
-Status: version 1.1.0, an early release tested on small projects only.
+Status: version 1.2.0, an early release tested on small projects only.
 
 ## Principles
 
@@ -70,9 +70,9 @@ yours and which are Lintel's.
 
 | When | Run |
 |---|---|
-| A new project, once, in this order | `/frame`, `/domain`, `/spec`, `/integrate` for each external system, `/skeleton` |
+| A new project, once, in this order | `/frame`, `/domain`, `/spec`, `/screens`, `/integrate` for each external system, `/skeleton` |
 | An existing project, once | `/adopt` |
-| Each slice or change | `/plan`, then `/run`, which uses `/build`, `/review` and `/retro`; then `/ship` |
+| Each slice or change | `/plan`, then `/run`, which uses `/build`, `/review` and `/retro`; `/try` what it built; then `/ship` |
 | When a release has had time to work | `/measure` |
 | An alert from production, or an issue you labelled | `/triage` |
 | A defect | `/fix` |
@@ -81,8 +81,8 @@ yours and which are Lintel's.
 | Whenever needed | `/decide`, `/handoff`, `/reprofile` |
 
 A small change does not need all of it: a diff that fits in one sentence is
-`/build` alone. You approve the plan and the merge, and you trigger the
-deployment; between those, agents work without you. Later, a project may let
+`/build` alone. You approve the screens and the plan, try the result, approve the merge,
+and trigger the deployment; between those, agents work without you. Later, a project may let
 the pipeline [merge its smallest changes](docs/using-lintel.md#light-approval). See
 [Using Lintel](docs/using-lintel.md).
 
@@ -91,6 +91,7 @@ the pipeline [merge its smallest changes](docs/using-lintel.md#light-approval). 
 | Practice | In Lintel |
 |---|---|
 | Put human judgment before the code | `/frame`, `/domain`, `/spec`, `/plan` with `Interfaces`, each approved; vertical slices; `/skeleton` before features |
+| Let the person see it and try it | `/screens`: clickable pages approved before the code, which builders match; `/try`: one page per plan with the steps, the expected result and your answer |
 | Keep context small and current | one stage per session, one task per fresh builder, an agent file under 100 lines, `docs/` as the record |
 | Enforce deterministically | tool settings written by the installer, `check` before commit, `check --full` in CI, each rule proved by breaking it |
 | Measure test strength | `test_guard.py`, a mutation tool per language profile, `Proved by:` lines |
@@ -112,6 +113,7 @@ the pipeline [merge its smallest changes](docs/using-lintel.md#light-approval). 
 | [Using Lintel](docs/using-lintel.md) | follow a project from the first idea to the results of a release |
 | [Profiles](docs/profiles.md) | choose a stack, a level of rigor and a way of delivering |
 | [What is enforced, and by what](docs/what-is-enforced.md) | understand the checks, the review and the documents kept true |
+| [Screens and test books](docs/screens-and-test-books.md) | approve the screens before the code, and try what was built |
 | [Seeing where the project stands](docs/status-page.md) | follow a build while it runs |
 | [Staged releases](docs/staged-releases.md) | have users accept a release before production |
 | [Creating a profile](docs/creating-a-profile.md) | add your own stack, rules or vocabulary |

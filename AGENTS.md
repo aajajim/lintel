@@ -21,8 +21,8 @@ it.
   `on-demand/` go to `.lintel/templates/` for a workflow to copy.
 - `core/tools/`: scripts installed in every project under `.lintel/tools/`,
   standard library only: `check.py`, `status.py`, `docs_check.py`,
-  `spec_check.py`, `test_guard.py`, `stop_check.py`, `change_size.py` and
-  `ready.py`.
+  `spec_check.py`, `test_guard.py`, `stop_check.py`, `change_size.py`,
+  `ready.py`, `screens.py`, `uat_book.py` and `uat_results.py`.
 - Lintel's own scripts are documented to the standard the Python profile
   sets; a test runs `py_docs.py` over them.
 - `profiles/`: stack, rigor, delivery and pattern profiles.

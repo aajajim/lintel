@@ -4,6 +4,7 @@ Status: draft | approved on <date> | needs replanning (change NNN) | done on <da
 Work: slice <n> of the spec | `docs/changes/NNN-name.md`
 Criteria: <identifiers: AC-n, or AC-<AREA>-n in a spec split by area>
 Size: <n> tasks, about <n> lines of logic changed | mechanical: <tool or rule>, no behaviour changed
+Test book: docs/trials/NNN-name/ | none: <why a person has nothing to try>
 
 ## Approach
 

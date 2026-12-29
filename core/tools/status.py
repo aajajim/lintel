@@ -8,7 +8,7 @@ Usage, from anywhere:
 
 The project defaults to the folder that contains `.lintel/`. Nothing is
 recorded here: every figure is read from `docs/` (brief, domain, spec,
-decisions, plans, reviews, lessons, changes, releases, outcomes, alerts, the release log), from `AGENTS.md`, `README.md` and the
+decisions, plans, reviews, test books, screens, lessons, changes, releases, outcomes, alerts, the release log), from `AGENTS.md`, `README.md` and the
 git history, each time the script runs. It writes one file, `status.html`, which
 is self-contained and should be ignored by git, and never changes any other.
 
@@ -32,6 +32,11 @@ import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from statistics import median
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.dont_write_bytecode = True  # no __pycache__ in the installed tools folder
+
+import uat_results  # noqa: E402
 
 AC = r"AC-(?:[A-Z][A-Z0-9]{1,7}-)?\d+"
 STAGES = ("Frame", "Domain", "Spec", "Design", "Skeleton", "Build", "Ship", "Evolve")
@@ -283,6 +288,59 @@ def read_criteria(docs: Path) -> tuple[list[dict], str, list[dict]]:
     return criteria, status_of(index), slices
 
 
+def read_book(project: Path, plan: str) -> dict | None:
+    """Read what the person has tried of a plan, from the folder its `Test book:` line names.
+
+    Args:
+        project: The project's root folder.
+        plan: The plan's content.
+
+    Returns:
+        None when the plan names no folder. Otherwise `folder`; the `page` to open; `state`:
+        `to prepare`, `to try`, `to sort` (answers came back with a failure) or `accepted`; the
+        counts `pass`, `fail`, `blocked`, `not-run` and `total`; `ids`, the criteria tried or left
+        out with a reason; and `error`, why its files cannot be read, or ''.
+    """
+    line = re.search(r"(?m)^Test book:[ \t]*`?(docs/trials/[\w.-]+)/?`?(.*)$", plan)
+    if not line or "|" in line.group(2):
+        return None
+    folder = project / line.group(1)
+    book = {"folder": line.group(1), "page": "", "state": "to prepare", "total": 0, "ids": set(), "error": "",
+            **dict.fromkeys(uat_results.STATUSES, 0)}
+    if (folder / "scenarios.json").is_file():
+        try:
+            got = uat_results.collect(folder, extract=False)
+            results = list(uat_results.by_scenario(got).values())
+            book["ids"] = cited(" ".join([*got["book"].get("not_tried", {}), *(c for s in got["scenarios"].values() for c in s.get("criteria", []))]))
+        except (AttributeError, KeyError, TypeError, ValueError, OSError, uat_results.ResultsError) as exc:
+            return {**book, "error": f"cannot be read ({type(exc).__name__}: {exc})"}
+        book.update({status: results.count(status) for status in uat_results.STATUSES}, total=len(results))
+        rounds = {int(n.group(1)) if (n := re.search(r"-round-(\d+)$", p.stem)) else 1: p for p in folder.glob("uat-test-book*.html")}
+        answered = max((a["round"] for a in got["latest"].values()), default=0)
+        if rounds:
+            book["page"] = f"{line.group(1)}/{rounds[max(rounds)].name}"
+            if results and book["pass"] == len(results):
+                book["state"] = "accepted"
+            else:
+                book["state"] = "to sort" if max(rounds) <= answered and book["fail"] + book["blocked"] else "to try"
+    if re.match(r"\W*accepted\b", line.group(2)):
+        book["state"] = "accepted"
+    return book
+
+
+def read_screens(docs: Path) -> dict | None:
+    """Read how far the screens drawn before the code have got.
+
+    Args:
+        docs: The project's `docs` folder.
+
+    Returns:
+        `status` and the number of screens, `total`; None when none were drawn.
+    """
+    text = read(docs / "screens" / "README.md")
+    return {"status": status_of(text) or "draft", "total": len(table_rows(section(text, "Screens")))} if text else None
+
+
 def read_plans(docs: Path, commits: list[dict], now: datetime) -> list[dict]:
     """Read every plan and what its Progress section records.
 
@@ -295,8 +353,8 @@ def read_plans(docs: Path, commits: list[dict], now: datetime) -> list[dict]:
         One entry per plan in number order, the template left out: `id`, `name`, `file`, `status`,
         tasks `done` and `total`, the task `current` and the `next` one, whether it is `blocked`,
         the last `note`, counts `retried` and `stopped`, `days`, `started` (the day of its first task),
-        `cost` as `cost.py` wrote it, `last_commit`, and the criteria
-        its tasks cite (`planned_ids`) and its finished tasks cite (`built_ids`).
+        `cost` as `cost.py` wrote it, `last_commit`, its test `book` as
+        `read_book` gives it, and the criteria its tasks cite (`planned_ids`) and its finished tasks cite (`built_ids`).
     """
     plans = []
     for path in sorted((docs / "plans").glob("*.md")):
@@ -353,6 +411,7 @@ def read_plans(docs: Path, commits: list[dict], now: datetime) -> list[dict]:
             "last_commit": {k: mine[0][k] for k in ("hash", "ago", "subject")} if mine else None,
             "built_ids": sorted({i for t in tasks if t["done"] for i in t["ids"]}),
             "planned_ids": sorted({i for t in tasks for i in t["ids"]}),
+            "book": {k: v for k, v in book.items() if k != "ids"} if (book := read_book(docs.parent, text)) else None,
         })
     return plans
 
@@ -664,7 +723,7 @@ def read_stages(project: Path, docs: Path, spec_status: str, criteria: list[dict
 
 
 def next_step(stages: list[dict], plans: list[dict], criteria: list[dict], slices: list[dict],
-              brief_status: str, spec_status: str) -> dict:
+              brief_status: str, spec_status: str, screens: dict | None = None, front_end: bool = False) -> dict:
     """Say what to do next, as one step of the lifecycle.
 
     Args:
@@ -674,6 +733,8 @@ def next_step(stages: list[dict], plans: list[dict], criteria: list[dict], slice
         slices: Slices as `read_criteria` returns them.
         brief_status: The status of the brief.
         spec_status: The status of the spec index.
+        screens: What `read_screens` returns.
+        front_end: Whether the project has a front-end profile.
 
     Returns:
         `do`, the step, naming the workflow to run; and `why`, one sentence.
@@ -696,6 +757,18 @@ def next_step(stages: list[dict], plans: list[dict], criteria: list[dict], slice
             return {"do": f"/review, for {label}", "why": "Every task is done and no review is recorded."}
         if plan["verdict"].lower().startswith("not ready"):
             return {"do": f"/run, for {label}", "why": "The review left findings that block the merge."}
+        book = plan["book"]
+        if book and book["error"]:
+            return {"do": f"/try, for {label}", "why": f"{book['folder']}/scenarios.json {book['error']}."}
+        if book and book["state"] == "to prepare":
+            return {"do": f"/try, for {label}", "why": "It is built and reviewed; this prepares the page on which you try it."}
+        if book and book["state"] == "to try":
+            return {"do": f"Open {book['page']} and try {label}", "why": f"{book['not-run'] or book['total']} scenario(s) to try. "
+                    f"Put the file it exports in {book['folder']}/results/, then /try"}
+        if book and book["state"] == "to sort":
+            return {"do": f"/try, for {label}", "why": f"{book['fail'] + book['blocked']} scenario(s) did not pass."}
+        if book:
+            return {"do": f"Approve the merge of {label}, then /ship", "why": "It is built, reviewed and tried."}
         return {"do": f"Try what {label} built, approve the merge, then /ship", "why": "It is built and reviewed."}
     if not criteria:
         if state["Frame"] == "empty":
@@ -709,6 +782,11 @@ def next_step(stages: list[dict], plans: list[dict], criteria: list[dict], slice
     if not spec_status.lower().startswith("approved"):
         return {"do": "Read the spec and approve it", "why": "Nothing is built from a draft."}
     if not plans:
+        if screens and not screens["status"].lower().startswith("approved"):
+            return {"do": "Open screens.html (python .lintel/tools/screens.py writes it) and approve the screens",
+                    "why": "Builders match them, so a change is cheap now."}
+        if state["Skeleton"] == "empty" and front_end and not screens:
+            return {"do": "/screens, or /skeleton to go without", "why": "You see and approve the screens before any code."}
         if state["Skeleton"] == "empty":
             return {"do": "/integrate for each external system, then /skeleton",
                     "why": "The empty application comes first, with its checks and its deployment."}
@@ -754,7 +832,8 @@ def collect(project: Path, now: datetime | None = None) -> dict:
     outcomes = read_outcomes(project, docs, now)
     alerts, delivery = read_alerts(docs), read_delivery(docs, plans, now)
     reviews = read_reviews(docs)
-    lessons = read_lessons(docs)
+    lessons, screens = read_lessons(docs), read_screens(docs)
+    profiles = [p.get("id", "") for p in manifest.get("profiles", []) if isinstance(p, dict)]
     for plan in plans:
         review = reviews.get(str(int(plan["id"])), {"rounds": 0, "verdict": ""})
         plan["review_rounds"], plan["verdict"] = review["rounds"], review["verdict"]
@@ -780,6 +859,8 @@ def collect(project: Path, now: datetime | None = None) -> dict:
         waiting.append("Brief is a draft: read it and approve it (docs/brief.md)")
     if criteria and not spec_status.lower().startswith("approved"):
         waiting.append("Spec is not approved yet")
+    if screens and not screens["status"].lower().startswith("approved"):
+        waiting.append("Screens are a draft: look at screens.html and approve them (docs/screens/)")
     for plan in plans:
         label = f"Plan {plan['id']} ({plan['name']})"
         status = plan["status"].lower()
@@ -794,6 +875,10 @@ def collect(project: Path, now: datetime | None = None) -> dict:
                 waiting.append(f"{label}: every task is done; no review record in docs/reviews/ yet")
             elif plan["verdict"].lower().startswith("not ready"):
                 waiting.append(f"{label}: reviewed, not ready; blocking findings remain")
+            elif plan["book"] and plan["book"]["state"] == "to try":
+                waiting.append(f"{label}: reviewed; try it with {plan['book']['page']} before you approve the merge")
+            elif plan["book"] and plan["book"]["state"] != "accepted":
+                waiting.append(f"{label}: reviewed; its test book is {plan['book']['state']} with the try workflow")
             else:
                 waiting.append(f"{label}: reviewed, {plan['verdict'] or 'no verdict'}; read the record, then approve the merge")
     for change in changes:
@@ -832,10 +917,11 @@ def collect(project: Path, now: datetime | None = None) -> dict:
     stages = read_stages(project, docs, spec_status, criteria, plans, changes, releases, outcomes)
     return {
         "project": title_of(brief, project.name),
-        "next": next_step(stages, plans, criteria, slices, brief_status, spec_status),
+        "next": next_step(stages, plans, criteria, slices, brief_status, spec_status,
+                          screens, any(p.startswith("frontend/") for p in profiles)),
         "generated": now.isoformat(timespec="minutes"),
         "lintel": manifest.get("framework_version", ""),
-        "profiles": [p.get("id", "") for p in manifest.get("profiles", []) if isinstance(p, dict)],
+        "profiles": profiles,
         "git": {"branch": history["branch"],
                 "recent": [{k: c[k] for k in ("hash", "ago", "ref", "subject")} for c in commits[:12]]} if history else None,
         "stages": stages,
@@ -844,6 +930,7 @@ def collect(project: Path, now: datetime | None = None) -> dict:
                      "slices": [{"n": s["n"], "what": s["what"], **count([by_id[i] for i in s["ids"] if i in by_id])}
                                 for s in slices]},
         "plans": [{k: v for k, v in p.items() if k not in ("built_ids", "planned_ids")} for p in plans],
+        "screens": screens,
         "changes": [{k: c[k] for k in ("id", "name", "status", "kind")} for c in changes],
         "documents": read_documents(project, now),
         "lessons": lessons,
@@ -882,6 +969,8 @@ def as_text(data: dict) -> str:
             line += f"; next is task {plan['next']['n']}"
         if plan["cost"]:
             line += f"; cost {plan['cost']}"
+        if plan["book"]:
+            line += f"; test book {plan['book']['state']}" + (f", {plan['book']['pass']} of {plan['book']['total']} pass" if plan["book"]["total"] else "")
         lines.append(line)
     flow = data["flow"]
     if data["plans"]:
@@ -941,7 +1030,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:now
 .plan{border-top:1px solid var(--line);padding:12px 0}.plan:first-of-type{border-top:0;padding-top:0}
 .plan .head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .muted{color:var(--muted);font-size:13px}.now{font-weight:600}
-.scroll{overflow-x:auto}code{font-size:12.5px}
+.scroll{overflow-x:auto}a{color:var(--fill)}code{font-size:12.5px}
 footer{color:var(--muted);font-size:12.5px;margin-top:18px}
 """
 
@@ -1048,6 +1137,23 @@ def as_html(data: dict, refresh: int = 0) -> str:
             out.append(f'<div class="muted">Last note: {e(plan["note"])}</div>')
         out.append("</div>")
     out.append("</section>")
+
+    books = [p for p in data["plans"] if p["book"]]
+    if books or data["screens"]:
+        out.append("<section><h2>Yours to try</h2>")
+        if data["screens"]:
+            out.append(f'<p><a href="screens.html">Screens</a> <span class="muted">{data["screens"]["total"]} drawn, '
+                       f'{e(data["screens"]["status"])}; <code>python .lintel/tools/screens.py</code> writes the page</span></p>')
+        if books:
+            out.append('<div class="scroll"><table><tr><th>Plan</th><th>Test book</th><th class="num">Works</th>'
+                       '<th class="num">Does not</th><th class="num">Not tried</th></tr>')
+            for plan in books:
+                book = plan["book"]
+                name = f'<a href="{e(book["page"])}">{e(book["state"])}</a>' if book["page"] else e(book["state"])
+                out.append(f'<tr><td>{e(plan["id"])} {e(plan["name"])}</td><td>{name}</td><td class="num">{book["pass"]}</td>'
+                           f'<td class="num">{book["fail"] + book["blocked"]}</td><td class="num">{book["not-run"]}</td></tr>')
+            out.append("</table></div>")
+        out.append("</section>")
 
     if data["plans"]:
         out.append('<section><h2>Flow</h2><div class="scroll"><table><tr><th>Plan</th><th class="num">Retried</th>'

@@ -75,9 +75,11 @@ main session.
    findings remaining, stop and report.
 12. Do the `retro` workflow for this plan: it is short, and you hold the
     facts it needs.
-13. Report to the user: tasks done with their commits, the path of the
-    review record, findings by rank, the verdict and the lessons recorded,
-    then the output of `python .lintel/tools/status.py --text`. Do not
+13. If the plan's `Test book:` line names a folder, prepare the page with
+    the first part of the `try` workflow.
+14. Report to the user: the page to open and how to start the application,
+    tasks done with their commits, the path of the review record, findings by
+    rank, the verdict and the lessons recorded, then the output of `python .lintel/tools/status.py --text`. Do not
     merge and do not ship.
 
 ## Building tasks in parallel

@@ -8,6 +8,11 @@ What Lintel does not do, or has not proved.
   on Linux. macOS and WSL2 are not tried. Kilo Code gets no stop hook, and
   with `--auto` it answers yes to every rule that asks. The commands it runs
   without asking include the check command, which runs the project's code.
+- A screen in `docs/screens/` imitates the design system with HTML and CSS;
+  the real components may differ. Whether the built screen matches is judged by
+  `ux-verifier`, an agent, and by you: no tool compares them.
+- A test book proves what you answered, not that you tried. `spec_check.py` sees
+  that each criterion has a scenario, not that the scenario is a good one.
 - `ready.py` checks commands and addresses, not your rights: it cannot see
   whether the coding tool reaches its model or what you may deploy.
 - Permission rules match a tool's own calls. Outside a session opened with

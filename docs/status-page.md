@@ -19,7 +19,8 @@ The page shows, top to bottom:
 | Section | What it tells you | Read from |
 |---|---|---|
 | Next step | the workflow to run now, or what to approve, and why | everything below |
-| Waiting for you | drafts to approve, plans blocked, plans reviewed and waiting for the merge, releases not signed off, production results due or to confirm, gaps with no follow-up, alerts with no proposal or with one to decide, failed releases not restored, open questions, lessons with an action not done | `Status:` lines, plans, `docs/reviews/`, `docs/outcomes/`, `docs/alerts/`, `docs/lessons.md` |
+| Waiting for you | drafts and screens to approve, plans to try, plans blocked, plans reviewed and waiting for the merge, releases not signed off, production results due or to confirm, gaps with no follow-up, alerts with no proposal or with one to decide, failed releases not restored, open questions, lessons with an action not done | `Status:` lines, plans, `docs/reviews/`, `docs/outcomes/`, `docs/alerts/`, `docs/lessons.md` |
+| Yours to try | the drawn screens, and per plan its test book: to try, to sort or accepted, with a link to the page | `docs/screens/`, `docs/trials/` |
 | Lifecycle | each of the eight stages: done, in progress or not started | brief, domain, spec, decisions, `AGENTS.md`, plans |
 | Acceptance criteria | how many are in a plan, built, and proved by a test, in total, per slice and per area | the spec, plan tasks, commit messages, `Proved by:` lines |
 | Plans | tasks done out of total, the task being built and since when, the last note and commit | `docs/plans/` and git |

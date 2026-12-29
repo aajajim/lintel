@@ -67,7 +67,7 @@ Start with a level-one title. Then use the sections that apply:
 | `## At <stage>` | What to do in addition during that workflow. |
 | `## When adopted` | What to do when the profile is added to a project that is already running: baselines, migrations of existing data, what cannot be recovered. Applied by the `reprofile` workflow. |
 
-The stages that have a hook are: `domain`, `spec`, `integrate`, `skeleton`,
+The stages that have a hook are: `domain`, `spec`, `screens`, `integrate`, `skeleton`,
 `plan`, `build`, `review`, `ship`, `triage`, `measure`, `amend`, and `release` under staged
 delivery. A hook adds to a workflow; it
 cannot remove a step. The test suite rejects a hook for a stage that no

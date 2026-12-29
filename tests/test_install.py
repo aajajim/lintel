@@ -37,7 +37,7 @@ trailers = load(
     ROOT / "profiles/rigor/regulated/tools/check_commit_trailers.py",
 )
 
-UAT = ROOT / "profiles/delivery/staged-release/tools"
+UAT = ROOT / "core/tools"
 uat_book = load("uat_book", UAT / "uat_book.py")
 uat_results = load("uat_results", UAT / "uat_results.py")
 
@@ -122,7 +122,6 @@ class InstallerTests(unittest.TestCase):
         self.assertIn("rigor/standard", ids)
         self.assertIn("delivery/continuous", ids)
         self.assertFalse((self.project / ".claude/skills/release").exists())
-        self.assertFalse((self.project / ".lintel/tools/uat_book.py").exists())
         self.assertFalse((self.project / ".claude/skills/compliance").exists())
         self.assertFalse((self.project / "docs/compliance").exists())
 
@@ -173,7 +172,7 @@ class InstallerTests(unittest.TestCase):
         run(self.project)
         self.assertNotEqual(tool.read_text(), "edited", "framework tools are restored on update")
         run(self.project, "--remove", "delivery/staged-release")
-        self.assertFalse(tool.exists())
+        self.assertTrue(tool.is_file(), "every project has it")
         self.assertFalse((self.project / ".claude/skills/accept").exists())
         self.assertTrue((self.project / "docs/environments.md").is_file(), "project files are kept")
 
@@ -450,7 +449,7 @@ class ProjectCheckTests(unittest.TestCase):
 
     def test_check_uses_the_standard_library_only(self) -> None:
         tools = [ROOT / "core/tools" / name for name in ("check.py", "status.py", "docs_check.py", "test_guard.py",
-                                                         "stop_check.py", "change_size.py", "spec_check.py", "ready.py")]
+                                                         "stop_check.py", "change_size.py", "spec_check.py", "ready.py", "screens.py", "uat_book.py", "uat_results.py")]
         tools.append(ROOT / "profiles/stack/backend/python-fastapi/tools/py_docs.py")
         for tool in tools:
             tree = ast.parse(tool.read_text())
@@ -461,7 +460,7 @@ class ProjectCheckTests(unittest.TestCase):
                 elif isinstance(node, ast.ImportFrom):
                     names = [node.module or ""]
                 for name in names:
-                    self.assertIn(name.split(".")[0], sys.stdlib_module_names | {"__future__", "status", "docs_check"},
+                    self.assertIn(name.split(".")[0], sys.stdlib_module_names | {"__future__", "status", "docs_check", "screens", "uat_results"},
                                   f"{tool.name}: {name}")
 
 
@@ -1598,7 +1597,7 @@ class ShippedFilesTests(unittest.TestCase):
             for stage in re.findall(r"^## At (\w+)$", text, flags=re.M):
                 self.assertIn(
                     stage,
-                    {"domain", "spec", "integrate", "skeleton", "plan", "build", "review", "ship", "measure", "triage", "amend", "release"},
+                    {"domain", "spec", "screens", "integrate", "skeleton", "plan", "build", "review", "ship", "measure", "triage", "amend", "release"},
                     f"{profile.id}: no workflow applies 'At {stage}'",
                 )
 
@@ -1752,7 +1751,7 @@ class ShippedFilesTests(unittest.TestCase):
                 self.assertIn(f"](docs/{guide.name})", readme)
         self.assertIn("What good practice asks", readme)
         self.assertLessEqual(len(readme.splitlines()), 160, "the README is an entry page; details go in docs/")
-        self.assertEqual(len(list(ROOT.glob("design/decisions/00*.md"))) - 1, 37, "one record per design choice, 0001 to 0037")
+        self.assertEqual(len(list(ROOT.glob("design/decisions/00*.md"))) - 1, 38, "one record per design choice, 0001 to 0038")
 
     def test_sqlite_skeleton_can_prove_a_foreign_key(self) -> None:
         text = (ROOT / "profiles/stack/database/sqlite/PROFILE.md").read_text()

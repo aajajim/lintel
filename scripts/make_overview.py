@@ -104,7 +104,7 @@ def lifecycle():
         ("1 Frame", "brief", "problem, users"),
         ("2 Domain", "glossary, rules", "invariants, actors"),
         ("3 Spec", "spec", "testable criteria"),
-        ("4 Design", "decisions", "contracts"),
+        ("4 Design", "screens", "decisions, contracts"),
         ("5 Skeleton", "empty app, CI", "README, architecture"),
         ("6 Build", "code and tests", "one task a session"),
         ("7 Ship", "release", "verified, reversible"),
@@ -132,12 +132,12 @@ def lifecycle():
 def daily_loop():
     """Draw and write the figure of the daily loop: plan, run, review, retro, ship."""
     f = Figure("daily-loop.svg", 290, "Daily loop",
-               "Five steps in a row: plan, run, review, retro, ship. A person approves the plan, approves the merge and triggers production. Below, the amend path for a change of direction: impact analysis, the person chooses an option, documents are updated, a rework plan is written, then run. Last, the measure path after a release: production results are compared with the brief, the person confirms them, a gap becomes a proposed change, the person approves it, then plan.")
+               "Five steps in a row: plan, run, review, retro, ship. A person approves the plan, tries what was built, approves the merge and triggers production. Below, the amend path for a change of direction: impact analysis, the person chooses an option, documents are updated, a rework plan is written, then run. Last, the measure path after a release: production results are compared with the brief, the person confirms them, a gap becomes a proposed change, the person approves it, then plan.")
     bw, bh, bg, bx0, by = 184, 64, 54, 34, 24
     loop = [
         ("plan", "tasks, interfaces, size", "you approve the plan"),
         ("run", "fresh agent per task, check", "stops after two failures"),
-        ("review", "tests, security, a record", "you approve the merge"),
+        ("review", "tests, security, a record", "you try it, then approve"),
         ("retro", "repeated problem, new check", "lessons recorded"),
         ("ship", "full check, scans, pipeline", "you trigger production"),
     ]

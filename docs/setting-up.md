@@ -23,9 +23,9 @@ nothing and applies the file. Once code exists, use `/reprofile` instead,
 which also plans the work the change causes.
 
 Some answers are only recorded, for you and for the agents: the design system,
-other systems, code host, CI, hosting and images. `/spec` and `/skeleton` read
-them. Lintel has a ready-made pipeline for GitHub and one Linux machine only;
-for anything else `/skeleton` writes it.
+which `/screens` draws with, other systems, code host, CI, hosting and images.
+`/spec` and `/skeleton` read the rest. Lintel has a ready-made pipeline for
+GitHub and one Linux machine only; for anything else `/skeleton` writes it.
 
 ## A company's answers, once
 
@@ -66,8 +66,8 @@ the package mirror and the repository, and says what to do about each thing
 missing. It installs and changes nothing. A line marked `look` is something it
 cannot see for you, such as your rights on the hosting platform.
 
-In an editor that reads `.vscode/tasks.json`, this check and the project's
-status are in the `Run Task` menu. The file is written for projects that use
+In an editor that reads `.vscode/tasks.json`, this check, the
+screens and the project's status are in the `Run Task` menu. The file is written for projects that use
 Kilo Code, and is yours.
 
 ## Which model does what

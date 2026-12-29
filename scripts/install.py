@@ -38,7 +38,7 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-FRAMEWORK_VERSION = "1.1.0"
+FRAMEWORK_VERSION = "1.2.0"
 ROOT = Path(__file__).resolve().parent.parent
 CORE = ROOT / "core"
 BUILTIN_PROFILES = ROOT / "profiles"
@@ -256,6 +256,9 @@ that are out of date against that version.
 the project stands: stages, criteria built and proved, each plan's tasks,
 and what is waiting for a person. It reads `docs/` and the git history and
 records nothing. Keep `status.html` out of git.
+
+`python .lintel/tools/screens.py` writes `screens.html`, the screens drawn
+before the code, to click through.
 
 `python .lintel/tools/ready.py` says what a machine still lacks to work on
 this project.

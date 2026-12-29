@@ -19,7 +19,10 @@ The project defaults to the folder that contains `.lintel/`. It reads
 - a `Proved by:` line naming a test file, or a test in it, that does not
   exist;
 - a plan or a change that cites a criterion no document defines or that was
-  removed, and a criterion a plan claims that none of its tasks covers.
+  removed, and a criterion a plan claims that none of its tasks covers;
+- what `screens.py` finds wrong in `docs/screens/`;
+- a criterion a plan claims that its test book neither tries nor leaves out
+  with a reason.
 
 A plan that is done is history and is not judged. A document still in draft
 is judged with `--drafts` only, so that work in progress can be committed.
@@ -41,7 +44,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.dont_write_bytecode = True  # no __pycache__ in the installed tools folder
 
 from docs_check import without_code_blocks  # noqa: E402
-from status import AC, cited, read, section, status_of, table_rows  # noqa: E402
+from screens import problems as screen_problems  # noqa: E402
+from status import AC, cited, read, read_book, section, status_of, table_rows  # noqa: E402
 
 RULE = r"\bBR-\d+\b"
 TEST_FILE = r"[\w@./\\-]+\.(?:py|tsx?|jsx?|mjs|cjs|java|kt|cs|go|rb|rs|php|swift|scala|sql|feature|sh)\b"
@@ -236,7 +240,7 @@ def spec_problems(project: Path, drafts: bool) -> tuple[list[str], set[str], set
 
 
 def work_problems(project: Path, drafts: bool, defined: set[str], removed: set[str]) -> list[str]:
-    """Check the plans and the changes against the criteria.
+    """Check the plans, their test books, the changes and the screens against the criteria.
 
     Args:
         project: The project's root folder.
@@ -271,6 +275,15 @@ def work_problems(project: Path, drafts: bool, defined: set[str], removed: set[s
         # A rework plan names a removed criterion to remove its code; only claiming to satisfy one is wrong.
         problems += [f"{name}: claims {i}, which was removed" for i in sorted(claimed & removed)]
         problems += [f"{name}: claims {i}, which no task covers" for i in sorted((claimed & known) - removed - tasks)]
+        book = read_book(project, text)
+        if book and book["error"]:
+            problems.append(f"{book['folder']}/scenarios.json: {book['error']}")
+        elif book and book["total"]:
+            problems += [f"{book['folder']}/scenarios.json: {i} is neither tried nor under `not_tried`"
+                         for i in sorted((claimed & known) - removed - book["ids"])]
+    screens = project / "docs" / "screens" / "README.md"
+    if screens.is_file() and (drafts or approved(read(screens))):
+        problems += screen_problems(project, known)
     return problems
 
 

@@ -93,7 +93,7 @@ with `python .lintel/tools/confined.py start <tool> --scenarios`. If they
 want them, add a line saying so to `AGENTS.md`.
 
 Stop. For a new project, tell the user to start a fresh session and run the
-`integrate` workflow for each external system, then the `skeleton`
-workflow. For an extension of an existing system, the spec change
+`screens` workflow if the spec has screens, then the `integrate` workflow for
+each external system, then the `skeleton` workflow. For an extension of an existing system, the spec change
 goes in `docs/changes/NNN-name.md` and states which criteria it adds, changes
 or removes.

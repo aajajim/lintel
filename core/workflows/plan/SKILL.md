@@ -40,6 +40,9 @@ Change no code in this workflow. Read and search only.
      mechanical change the work needs goes in a plan of its own, first:
      it has no size limit, changes no behaviour, and names the tool or
      the single rule that produces it;
+   - the `Test book:` line: the folder of the page on which the person will
+     try the result before the merge, or `none` with the reason;
+   - for a task with a screen, its file in `docs/screens/` if there is one;
    - the paths marked `Human reads` in `docs/architecture.md` that the
      work will touch;
    - what is out of scope.

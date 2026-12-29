@@ -56,6 +56,8 @@ Change no code in this workflow. Change no document before step 5.
       rewritten and marked `changed by change NNN`; new ones take the next
       free numbers, in their area for a split spec. A new area is declared
       in the index first. Update the slices.
+      Then the drawings in `docs/screens/` it affects, with the `screens`
+      workflow.
    4. Decision records: supersede with the `decide` workflow. Integration
       contracts: update the affected ones.
    5. `AGENTS.md`, only if commands change. A change of profile is made

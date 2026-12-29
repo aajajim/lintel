@@ -8,9 +8,9 @@ A stage is done when its exit check passes, not when the agent says so.
 | 1 | Frame    | `docs/brief.md`                        | Success measure is observable; non-goals listed; approved |
 | 2 | Domain   | `docs/domain/`                         | Terms defined once; every invariant is checkable; approved |
 | 3 | Spec     | `docs/spec.md` or `docs/spec/`         | Every criterion is testable; every screen has its states |
-| 4 | Design   | `docs/decisions/`, `docs/integrations/` | Rules exist as machine-checked config; contracts written |
+| 4 | Design   | `docs/screens/`, `docs/decisions/`, `docs/integrations/` | Screens approved; rules exist as machine-checked config; contracts written |
 | 5 | Skeleton | Running empty app, CI pipeline, `README.md`, `docs/architecture.md` | Fresh clone passes `check`; CI green; deploy path proven |
-| 6 | Build    | Code and tests for one slice           | Criteria of the slice pass in CI                         |
+| 6 | Build    | Code and tests for one slice, `docs/trials/` | Criteria of the slice pass in CI; a person tried it     |
 | 7 | Ship     | Release                                | Independent review done; scans clean; rollback known     |
 | 8 | Evolve   | `docs/outcomes/`, `docs/alerts/`, `docs/changes/` | Results compared with the brief; each alert has one proposal; change expressed against the existing spec |
 
@@ -153,6 +153,21 @@ run by a person or by CI before the review:
 `python .lintel/tools/scenarios.py`. Whoever builds learns only which
 criterion failed. When code and scenario both agree with the spec, the
 spec is unclear: a person decides, and the spec is corrected.
+
+## What a person sees and tries
+
+A person who answers for an application judges it by what it shows, not by
+its tests. Two moments are theirs:
+
+- **Before the code.** `screens` draws the screens of the approved spec as
+  pages to click through, with sample data and the chosen design system.
+  Once approved, builders match them and `ux-verifier` compares.
+- **Before the merge.** `try` prepares a page per plan: what to do, what
+  should happen, and a place to say whether it does. A failure goes back as
+  a task. A plan with nothing to see says so on its `Test book:` line, which
+  the person approves with the plan.
+
+`spec_check.py` holds both against the criteria.
 
 ## Review a person can do
 

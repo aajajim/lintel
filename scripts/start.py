@@ -44,9 +44,10 @@ NONE = "none"
 SAME = "same as the session"
 OWN_QUESTION = {"frontend": "Front end", "backend": "Back end", "database": "Main database"}
 TOOLS = {"claude": "Claude Code", "kilo": "Kilo Code"}
-# Two entries for the editor's `Run Task` menu.
+# Entries for the editor's `Run Task` menu.
 TASKS = {"version": "2.0.0", "tasks": [
     {"label": "Lintel: where the project stands", "type": "shell", "command": "python .lintel/tools/status.py --text", "problemMatcher": []},
+    {"label": "Lintel: show the screens", "type": "shell", "command": "python .lintel/tools/screens.py", "problemMatcher": []},
     {"label": "Lintel: check this machine", "type": "shell", "command": "python .lintel/tools/ready.py", "problemMatcher": []},
 ]}
 HEAD = """# Setup

@@ -18,6 +18,8 @@ New project, in order, each in a fresh session:
    read the invariants and the glossary at the start of every session.
 3. `/spec` turns brief and domain into the spec: `docs/spec.md`, or
    `docs/spec/` for a spec split by area (see below).
+   Then `/screens` draws them as pages you click through and approve, before
+   any code (see [Screens and test books](screens-and-test-books.md)).
 4. `/integrate`, once per external system, writes its contract: interface,
    mapping, error handling, idempotency, reconciliation.
 5. `/skeleton` builds the deployable empty shell with every check of the
@@ -61,7 +63,9 @@ For each slice or change:
    lines of logic is split; a rename or a move gets a plan of its own.
 7. `/run` builds every task of the plan, each in a fresh agent, verifies
    each result, calls the reviewers, saves their record in `docs/reviews/`
-   and does the `/retro`. You do not open a session per task.
+   and does the `/retro`. You do not open a session per task. It ends with a
+   page on which you try the result; put your answers back and `/try` sorts
+   them, before you approve the merge.
 8. `/ship` releases the change through the pipeline, verifies it, and
    notes the date on which its results are to be read.
 
@@ -293,7 +297,7 @@ it. The limit, the evidence and your reading afterwards are what catches that.
 ## Where a person is needed
 
 The loop runs without you between three points: you approve the plan
-(reading its interfaces), you approve the merge (reading the review record
+(reading its interfaces), you try the result and approve the merge (reading the review record
 and the paths marked `Human reads`; see [Light approval](#light-approval) for
 the one exception), and you trigger the production
 deployment. An agent that needs a decision stops and asks instead of
