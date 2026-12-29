@@ -91,6 +91,13 @@ single change.
 - After promotion: tag the version, merge the release branch back to
   `main`, and list in the record the removals deferred to a later release.
 
+## At measure
+
+The record names the version in PROD, and figures from UAT are never used
+as results. A proposed change waits for the next release; it never enters
+one already in acceptance. A defect found in PROD goes through `hotfix`
+or the next release, as the user decides.
+
 ## At amend
 
 State which releases in progress the amendment touches. An amendment never

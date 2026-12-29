@@ -38,7 +38,8 @@ Change no code in this workflow. Change no document before step 5.
    Apply the `At amend` section of every profile in
    `.lintel/profiles/`. If a criterion cannot be traced to code,
    say so; do not guess.
-4. Write the impact report as `docs/changes/NNN-name.md`, from the template.
+4. Write the impact report as `docs/changes/NNN-name.md`, from the template,
+   or in the draft the `measure` workflow left there for this amendment.
    Include the cost in plain terms (how much built work is reworked or
    thrown away) and at least two options, for example the full amendment,
    a reduced one, or deferring it, with a recommendation. Ask the user to

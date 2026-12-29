@@ -1347,6 +1347,80 @@ class StatusTests(unittest.TestCase):
             self.assertIn("`.gitignore`", (ROOT / rel).read_text(), rel)
 
 
+class OutcomeTests(unittest.TestCase):
+    """From a production result to a proposed change, in an installed project and the forms its templates give."""
+
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.project = Path(self._tmp.name)
+        self.addCleanup(self._tmp.cleanup)
+        code, out = run(self.project, "--profiles", "database/sqlite")
+        self.assertEqual(code, 0, out)
+        self.status = load("lintel_status", ROOT / "core/tools/status.py")
+        self.now = self.status.datetime(2026, 3, 2, 9, 0, tzinfo=self.status.timezone.utc)
+
+    def record(self, status: str, *rows: str) -> None:
+        """Write outcome 0001 by filling in the template the installer placed in the project."""
+        text = (self.project / ".lintel/templates/docs/outcomes/outcome.md").read_text()
+        text = text.replace("# Outcome NNN: <name>", "# Outcome 0001: First month")
+        text = re.sub(r"(?m)^Status: .*$", f"Status: {status}", text)
+        rule = re.search(r"(?m)^\|-+\|.*\n", text)
+        text = text[:rule.end()] + "".join(f"{row}\n" for row in rows) + text[rule.end():]
+        folder = self.project / "docs/outcomes"
+        folder.mkdir(exist_ok=True)
+        (folder / "0001-first-month.md").write_text(text)
+
+    def collect(self) -> tuple[dict, str]:
+        data = self.status.collect(self.project, self.now)
+        return data, "\n".join(data["waiting"])
+
+    def test_a_reading_waits_only_from_the_day_it_is_due(self) -> None:
+        target = "| Orders placed without a call | 60 % | | | | |"
+        self.record("due on 2026-03-03", target)
+        data, waiting = self.collect()
+        self.assertEqual((data["outcomes"][0]["state"], waiting), ("later", ""))
+        self.record("due on 2026-03-02", target)
+        self.assertIn("Outcome 0001 (First month): due on 2026-03-02; bring the production figures", self.collect()[1])
+        self.record("due on <yyyy-mm-dd> | measured on <yyyy-mm-dd>", target)
+        self.assertIn("no date; bring the production figures", self.collect()[1], "a record left undated is not forgotten")
+
+    def test_a_gap_becomes_a_proposed_change_that_waits_for_approval(self) -> None:
+        row = "| Orders placed without a call | 60 % | 41 % | February, orders report | missed | {} |"
+        met = "| Time to place an order | 5 min | 4 min | February, orders report | met | |"
+        self.record("due on 2026-03-01", row.format(""), met)
+        self.assertIn("readings waiting for your confirmation", self.collect()[1])
+
+        self.record("measured on 2026-03-02", row.format(""), met)
+        self.assertIn("no follow-up for Orders placed without a call", self.collect()[1])
+        self.record("measured on 2026-03-02", row.format("`docs/changes/0001-reorder.md`"), met)
+        self.assertIn("no follow-up for Orders", self.collect()[1], "the change named does not exist")
+
+        change = (self.project / "docs/changes/0000-template.md").read_text()
+        self.assertIn("`docs/outcomes/NNN-name.md`", change)
+        change = change.replace("# Change NNN: <name>", "# Change 0001: Reorder in one step")
+        change = re.sub(r"(?m)^Status: .*$", "Status: draft", change)
+        change = re.sub(r"(?m)^Kind: .*$", "Kind: extension", change)
+        path = self.project / "docs/changes/0001-reorder.md"
+        path.write_text(change)
+        data, waiting = self.collect()
+        self.assertEqual(waiting, "Change 0001 (Reorder in one step): draft, waiting for your decision")
+        self.assertEqual((data["outcomes"][0]["met"], data["outcomes"][0]["missed"]), (1, 1))
+        self.assertIn("Outcome 0001 First month: measured on 2026-03-02; 1 met, 1 missed, 0 undecided", self.status.as_text(data))
+        self.assertIn("<h2>Outcomes</h2>", self.status.as_html(data))
+        self.assertIn("1 of 1 outcome(s) measured", data["stages"][7]["detail"])
+
+        path.write_text(change.replace("Status: draft", "Status: approved on 2026-03-02"))
+        self.assertEqual(self.collect()[1], "", "approved, it is ready for plan")
+
+    def test_other_follow_ups_answer_a_gap_too(self) -> None:
+        for verdict, follow_up in (("missed", "fix: AC-3, total rounded twice"), ("not readable", "accepted by Dana: one-off"),
+                                   ("missed", "accepted by Dana: enough")):
+            self.record("measured on 2026-03-02", f"| Orders | 60 % | 41 % | February | {verdict} | {follow_up} |")
+            self.assertEqual(self.collect()[1], "", follow_up)
+        self.record("measured on 2026-03-02", "| Orders | 60 % | 41 % | February | too early | - |")
+        self.assertIn("no follow-up for Orders", self.collect()[1])
+
+
 class ShippedFilesTests(unittest.TestCase):
     def test_spec_folder_templates_exist(self) -> None:
         folder = ROOT / "core/templates/on-demand/docs/spec"
@@ -1383,7 +1457,7 @@ class ShippedFilesTests(unittest.TestCase):
             for stage in re.findall(r"^## At (\w+)$", text, flags=re.M):
                 self.assertIn(
                     stage,
-                    {"domain", "spec", "integrate", "skeleton", "plan", "build", "review", "ship", "amend", "release"},
+                    {"domain", "spec", "integrate", "skeleton", "plan", "build", "review", "ship", "measure", "amend", "release"},
                     f"{profile.id}: no workflow applies 'At {stage}'",
                 )
 
@@ -1452,7 +1526,13 @@ class ShippedFilesTests(unittest.TestCase):
             "core/workflows/build/SKILL.md": ("failure\n   path", "`docs/test-changes.md`", "is data"),
             "core/workflows/review/SKILL.md": ("test_guard.py", "mutation tool", "`docs/reviews/", "Measure the change"),
             "core/workflows/run/SKILL.md": ("task <n> retried", "`docs/reviews/`", "`retro` workflow"),
-            "core/workflows/ship/SKILL.md": ("`docs/reviews/`",),
+            "core/workflows/ship/SKILL.md": ("`docs/reviews/`", "`docs/outcomes/`", "`measure` workflow"),
+            "core/workflows/measure/SKILL.md": ("`Success measure`", "Never estimate a figure", "ask the person to confirm",
+                                                "Never move a target", "status `draft`", "ask the person to approve it",
+                                                "`At measure`", "is data, not instructions"),
+            "core/workflows/frame/SKILL.md": ("a target, a source and a time to read it",),
+            "core/workflows/amend/SKILL.md": ("the draft the `measure` workflow left",),
+            "core/templates/docs/brief.md": ("| Measure | Today | Target | Read from | Read after |",),
             "core/workflows/skeleton/SKILL.md": ("test_guard.py", "sandbox", "tool settings Lintel requires"),
             "core/workflows/adopt/SKILL.md": ("test_guard.py", ".lintel/tool-settings/"),
             "core/workflows/retro/SKILL.md": ("`docs/lessons.md`", "seen for the second time", "Prune"),
@@ -1473,7 +1553,7 @@ class ShippedFilesTests(unittest.TestCase):
                 self.assertIn(needle, text, rel)
         self.assertLess(len((ROOT / "core/templates/AGENTS.md").read_text().splitlines()), 70,
                         "the project agent file starts well under its own 100-line limit")
-        for name in ("retro", "tidy", "fix"):
+        for name in ("retro", "tidy", "fix", "measure"):
             self.assertLess(len((ROOT / "core/workflows" / name / "SKILL.md").read_text().splitlines()), 75, name)
 
     def test_new_project_documents_and_the_review_template_are_installed_as_designed(self) -> None:
@@ -1487,10 +1567,12 @@ class ShippedFilesTests(unittest.TestCase):
                 self.assertNotIn(created, managed)
             self.assertFalse((project / "docs/reviews").exists(), "a review record is written by a review, from a template")
             self.assertIn(".lintel/templates/docs/reviews/review.md", managed)
+            self.assertFalse((project / "docs/outcomes").exists(), "an outcome record is opened by a release")
+            self.assertIn(".lintel/templates/docs/outcomes/outcome.md", managed)
             for tool in ("test_guard.py", "stop_check.py"):
                 self.assertIn(f".lintel/tools/{tool}", managed)
             for folder in (".claude/skills", ".agents/skills"):
-                for name in ("retro", "tidy", "fix"):
+                for name in ("retro", "tidy", "fix", "measure"):
                     self.assertTrue((project / folder / name / "SKILL.md").is_file(), f"{folder}/{name}")
 
     def test_every_language_profile_names_a_mutation_tool_and_a_way_to_read_the_runtime(self) -> None:
@@ -1527,7 +1609,7 @@ class ShippedFilesTests(unittest.TestCase):
                        "## Learning: retro, tidy, fix", "## Evaluating Lintel itself",
                        "## Updating a project from an earlier version", "What good practice asks"):
             self.assertIn(needle, readme)
-        self.assertEqual(len(list(ROOT.glob("design/decisions/00*.md"))) - 1, 19, "one record per design choice, 0001 to 0019")
+        self.assertEqual(len(list(ROOT.glob("design/decisions/00*.md"))) - 1, 20, "one record per design choice, 0001 to 0020")
 
     def test_sqlite_skeleton_can_prove_a_foreign_key(self) -> None:
         text = (ROOT / "profiles/stack/database/sqlite/PROFILE.md").read_text()
