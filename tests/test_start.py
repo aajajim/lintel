@@ -122,6 +122,24 @@ class SetupTests(StartCase):
             done = subprocess.run([sys.executable, f".lintel/tools/{tool}"], cwd=self.project, capture_output=True, text=True)
             self.assertEqual(done.returncode, 0, tool + done.stdout + done.stderr)
 
+    def test_a_company_gets_its_starter_with_its_own_files(self) -> None:
+        answers = {"Front end": "frontend/angular", "Back end": "backend/python-fastapi", "Main database": "database/postgresql",
+                   "Code host": "Bitbucket Data Center", "CI": "Jenkins", "Hosting": "OpenShift"}
+        folder = self.company(answers)
+        mine = Path(folder) / "files/deploy/company.json"
+        mine.parent.mkdir(parents=True)
+        mine.write_text('{"registry": "registry.example.com/team"}\n')
+        code, out = self.run_it("--company", folder, "--yes")
+        self.assertEqual(code, 0, out)
+        self.assertIn("angular-fastapi-openshift", out)
+        self.assertTrue((self.project / "Jenkinsfile").is_file())
+        self.assertFalse((self.project / ".github").exists())
+        self.assertEqual((self.project / "deploy/company.json").read_text(), mine.read_text())
+        # Later runs apply answers; they never put the company's files back.
+        (self.project / "deploy/company.json").write_text("{}\n")
+        self.assertEqual(self.run_it("--company", folder)[0], 0)
+        self.assertEqual((self.project / "deploy/company.json").read_text(), "{}\n")
+
     def test_an_older_project_proposes_what_it_has(self) -> None:
         self.project.mkdir()
         start.install.main([str(self.project), "--profiles", "database/oracle,storage/s3,rigor/regulated", "--tools", "claude"])

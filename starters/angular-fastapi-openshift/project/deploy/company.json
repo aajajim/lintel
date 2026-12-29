@@ -1,0 +1,15 @@
+{
+  "images": {
+    "node": "docker.io/library/node:24-slim",
+    "python": "docker.io/library/python:3.13-slim",
+    "postgres": "docker.io/library/postgres:18-alpine"
+  },
+  "packages": {
+    "npm": "",
+    "python": ""
+  },
+  "certificates": "",
+  "registry": "",
+  "scan": [],
+  "audit": true
+}

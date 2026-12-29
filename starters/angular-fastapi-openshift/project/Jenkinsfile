@@ -1,0 +1,64 @@
+// Runs on each branch and pull request. Every step is a command you can run
+// yourself; what is particular to the company is in deploy/company.json, in
+// deploy/environments.json and in the four lines below. docs/company.md
+// explains the credentials.
+//
+// If your company has a mandatory library, load it here:
+// @Library('its-name') _
+
+pipeline {
+  agent any // or: { label 'a machine with Podman, Python, uv and Node.js' }
+
+  options {
+    disableConcurrentBuilds()
+    timeout(time: 45, unit: 'MINUTES')
+    buildDiscarder(logRotator(numToKeepStr: '30'))
+  }
+
+  environment {
+    CONTAINERS = 'podman'
+  }
+
+  stages {
+    stage('Install') {
+      steps {
+        sh 'python3 tools/install.py'
+      }
+    }
+    stage('Check') {
+      steps {
+        sh 'python3 tools/check.py --full'
+      }
+    }
+    stage('Image') {
+      steps {
+        sh 'python3 tools/image.py build'
+        sh 'python3 tools/image.py scan'
+      }
+    }
+    stage('Push') {
+      when { branch 'main' }
+      steps {
+        withCredentials([usernamePassword(credentialsId: 'registry', usernameVariable: 'WHO', passwordVariable: 'WORD')]) {  // pragma: allowlist secret
+          sh 'echo "$WORD" | podman login --username "$WHO" --password-stdin "$(python3 tools/image.py name | cut -d/ -f1)"'
+        }
+        sh 'python3 tools/image.py push'
+      }
+    }
+    stage('Test environment') {
+      when { branch 'main' }
+      steps {
+        withCredentials([file(credentialsId: 'openshift-test', variable: 'KUBECONFIG')]) {
+          sh 'python3 tools/deploy.py up test'
+        }
+      }
+    }
+    stage('Package for production') {
+      when { branch 'main' }
+      steps {
+        sh 'python3 tools/deploy.py package production'
+        archiveArtifacts artifacts: 'var/package/**', fingerprint: true
+      }
+    }
+  }
+}

@@ -1,14 +1,17 @@
 name: Starter
 
 # Creates a fresh project from the starter and takes it through the commands of
-# its own CI: check --full, one image, a deployment, a rollback.
+# its own CI: check --full, one image, a deployment, a rollback. The starter for
+# a company's platforms also goes through Podman and through a real cluster.
 on:
   pull_request:
     paths: &paths
       - "starters/**"
       - "scripts/**"
       - "core/**"
+      - "tests/cluster/**"
       - "profiles/stack/backend/python-fastapi/**"
+      - "profiles/stack/frontend/angular/**"
       - "profiles/stack/database/postgresql/**"
       - ".github/workflows/starter.yml"
   push:
@@ -62,3 +65,101 @@ jobs:
           docker save "sample-shop:$GITHUB_SHA" | gzip > image.tar.gz
           python3 tools/build_record.py describe image.tar.gz "$GITHUB_SHA"
           python3 tools/rehearse.py image.tar.gz "$GITHUB_SHA"
+
+  company:
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [check, laptop, cluster]
+    name: Fresh company project (${{ matrix.part }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      CONTAINERS: podman
+      GIT_AUTHOR_NAME: ci
+      GIT_AUTHOR_EMAIL: ci@localhost
+      GIT_COMMITTER_NAME: ci
+      GIT_COMMITTER_EMAIL: ci@localhost
+    defaults:
+      run:
+        working-directory: ${{ runner.temp }}/corner-shop
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Create the project
+        working-directory: ${{ github.workspace }}
+        run: |
+          python3 scripts/new_project.py "$RUNNER_TEMP/corner-shop" --starter angular-fastapi-openshift
+          cd "$RUNNER_TEMP/corner-shop"
+          git add --all
+          git -c core.hooksPath=/dev/null commit --quiet --message "Create from starter"
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        if: matrix.part != 'cluster'
+        with:
+          version: 0.11.32
+          enable-cache: false
+      - name: Install, and run check --full
+        if: matrix.part == 'check'
+        run: |
+          python3 tools/install.py
+          python3 tools/check.py --full
+      - name: DEV, UAT and pre-production, with an upgrade, the tests in a browser and a rollback
+        if: matrix.part == 'laptop'
+        run: |
+          (cd frontend && npm ci --no-audit --no-fund && npx playwright install chromium) &
+          python3 tools/deploy.py up dev
+          python3 tools/deploy.py up uat
+          python3 tools/deploy.py rehearse
+          git -c core.hooksPath=/dev/null commit --quiet --allow-empty --message "The next version"
+          python3 tools/deploy.py up dev
+          python3 tools/deploy.py up uat
+          python3 tools/deploy.py rehearse
+          wait
+          python3 tools/deploy.py try uat
+          python3 tools/deploy.py rollback uat
+          python3 tools/deploy.py status
+          python3 tools/deploy.py reset uat
+      - name: A cluster that enforces OpenShift's rules for pods, with a database
+        if: matrix.part == 'cluster'
+        run: |
+          kind create cluster --name company --wait 120s
+          kubectl apply --filename "$GITHUB_WORKSPACE/tests/cluster/route.yaml"
+          kubectl create namespace shop-test
+          kubectl label namespace shop-test pod-security.kubernetes.io/enforce=restricted
+          kubectl create namespace databases
+          kubectl --namespace databases create configmap init --from-file=deploy/init-db.sh
+          kubectl apply --filename "$GITHUB_WORKSPACE/tests/cluster/database.yaml"
+          kubectl --namespace databases wait pod/db --for=condition=ready --timeout=180s
+      - name: Deploy, upgrade, survive a broken version, and roll back
+        if: matrix.part == 'cluster'
+        run: |
+          at=db.databases.svc.cluster.local:5432/app
+          sed -i '0,/"project": ""/s//"project": "shop-test"/; s/"copies": 1/"copies": 2/' deploy/environments.json
+          DATABASE_URL="postgresql+psycopg://app:for-this-run@$at" \
+            MIGRATION_DATABASE_URL="postgresql+psycopg://owner:for-this-run@$at" \
+            python3 tools/deploy.py secrets test
+          version() {
+            python3 tools/image.py build > /dev/null
+            podman tag "$(python3 tools/image.py name)" "registry.example.com/team/corner-shop:$1"
+            podman save --output image.tar "registry.example.com/team/corner-shop:$1"
+            kind load image-archive image.tar --name company
+            rm image.tar
+          }
+          up() { python3 tools/deploy.py up test --image "registry.example.com/team/corner-shop:$1"; }
+          runs() { python3 tools/deploy.py status | tee /dev/stderr | grep -q "^test  *$1\$"; }
+          version one && up one && runs one
+          version two && up two && runs two
+          python3 tools/deploy.py rollback test && runs one
+          sed -i 's/^    return with_screens/    raise SystemExit("broken")\n&/' backend/app/web.py
+          sed -i 's/^SECONDS = .*/SECONDS = 60/' tools/openshift.py
+          version three
+          if up three; then exit 1; fi
+          kubectl --namespace shop-test rollout status deployment/corner-shop --timeout=60s && runs one
+          kubectl --namespace shop-test run ask --rm --attach --restart=Never --image=registry.example.com/team/corner-shop:one \
+            --overrides='{"spec":{"securityContext":{"runAsNonRoot":true,"seccompProfile":{"type":"RuntimeDefault"}},"containers":[{"name":"ask","image":"registry.example.com/team/corner-shop:one","command":["python","-c","import urllib.request as u; print(u.urlopen(\"http://corner-shop:8000/health\").read())"],"securityContext":{"allowPrivilegeEscalation":false,"capabilities":{"drop":["ALL"]}}}]}}'
+      - name: What the cluster says
+        if: failure() && matrix.part == 'cluster'
+        run: |
+          kubectl --namespace shop-test get all
+          kubectl --namespace shop-test describe pods | tail -60

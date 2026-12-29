@@ -1,0 +1,9 @@
+.name {
+  flex: 1;
+}
+
+main {
+  max-width: var(--page-width);
+  margin: 0 auto;
+  padding: var(--space-4);
+}

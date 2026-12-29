@@ -28,7 +28,8 @@ docs/                     guides for people who use the framework
   architecture-example.md a filled-in architecture page
 starters/
   <name>/                 starter.json, and project/: files copied once into a
-                          new project, with its CI, deployment and rollback
+                          new project, with its CI, deployment and rollback;
+                          `from` in starter.json takes files of another starter
 evals/
   run.py  fake_agent.py   compare two versions of Lintel by what agents produce
   claude_agent.py         runs Claude Code for it, with a spending limit
@@ -56,12 +57,13 @@ tests/
   test_build_records.py   the signed record rigor/regulated asks of each release
   test_starter.py         starters, creating a project from one, alerts to issues,
                           the queue for triage, merges under light approval
+  cluster/                what a plain Kubernetes needs to stand in for OpenShift
   test_approval.py        when the pipeline may merge without waiting for a person
   test_stability.py       what docs/stability.md promises, against stable.json
   test_production.py      service targets, alert records, delivery figures, cost
 .github/workflows/
   tests.yml  release.yml  the tests on each pull request; a release per tag
-  starter.yml             a fresh project from the starter, deployed and rolled back
+  starter.yml             a fresh project from each starter, deployed and rolled back
 assets/
   *.svg                   generated diagrams; do not edit by hand
 AGENTS.md                 rules for working on Lintel itself

@@ -551,6 +551,16 @@ class DocsCheckTests(unittest.TestCase):
         self.assertNotIn("old/path", out, "code blocks are not judged")
         self.assertNotIn("brief.md", out, "a link is resolved from the document's own folder")
 
+    def test_a_file_that_git_ignores_need_not_be_there(self) -> None:
+        self.true_documents()
+        self.git("init", "--quiet")
+        self.write("var/environments/dev.json", "{}")
+        self.write("README.md", (self.project / "README.md").read_text() + "\nThe log is `var/log/app.log`.\n")
+        self.assertIn("`var/log/app.log` does not exist", self.tool()[1])
+        self.write(".gitignore", "var/\n")
+        code, out = self.tool()
+        self.assertEqual(code, 0, out)
+
     def test_architecture_page_needs_a_diagram_and_a_map(self) -> None:
         self.true_documents()
         self.write("docs/architecture.md", "# Architecture: Sample shop\n\n## Map\n\n| Path | What |\n|---|---|\n")
@@ -1751,7 +1761,7 @@ class ShippedFilesTests(unittest.TestCase):
                 self.assertIn(f"](docs/{guide.name})", readme)
         self.assertIn("What good practice asks", readme)
         self.assertLessEqual(len(readme.splitlines()), 160, "the README is an entry page; details go in docs/")
-        self.assertEqual(len(list(ROOT.glob("design/decisions/00*.md"))) - 1, 38, "one record per design choice, 0001 to 0038")
+        self.assertEqual(len(list(ROOT.glob("design/decisions/00*.md"))) - 1, 39, "one record per design choice, 0001 to 0039")
 
     def test_sqlite_skeleton_can_prove_a_foreign_key(self) -> None:
         text = (ROOT / "profiles/stack/database/sqlite/PROFILE.md").read_text()

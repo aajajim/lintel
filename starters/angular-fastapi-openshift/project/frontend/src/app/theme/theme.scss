@@ -1,0 +1,33 @@
+// The only place where a colour, a space or a type size is written.
+// To use another design system, replace this file and the components from
+// @angular/material; docs/decisions/0001-starter.md says what else names it.
+@use '@angular/material' as mat;
+
+html {
+  color-scheme: light;
+
+  @include mat.theme(
+    (
+      color: mat.$azure-palette,
+      typography: 'system-ui, "Segoe UI", Roboto, sans-serif',
+      density: 0,
+    )
+  );
+
+  --space-2: 0.5rem;
+  --space-4: 1rem;
+  --radius: 0.5rem;
+  --field-width: 20rem;
+  --page-width: 60rem;
+}
+
+body {
+  margin: 0;
+  background: var(--mat-sys-surface);
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-large);
+}
+
+h1 {
+  font: var(--mat-sys-headline-medium);
+}

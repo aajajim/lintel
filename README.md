@@ -16,7 +16,7 @@ works with Claude Code and Kilo Code.
 
 ![The eight stages of the lifecycle, from Frame to Evolve, each with the artifact it produces, and the loop back to Spec for each new change](assets/lifecycle.svg)
 
-Status: version 1.2.0, an early release tested on small projects only.
+Status: version 1.3.0, an early release tested on small projects only.
 
 ## Principles
 
@@ -58,7 +58,8 @@ It asks about fifteen questions (screens, design system, services, database,
 hosting), writes the answers in `docs/setup.md`, installs what fits, says
 what your machine lacks and what to do next. A new Python service on
 PostgreSQL, kept on GitHub, starts from a small application that already
-passes its checks, deploys and rolls back. [Setting up a
+passes its checks, deploys and rolls back; so does an Angular application for
+Bitbucket, Jenkins and OpenShift. [Setting up a
 project](docs/setting-up.md) shows how a company answers most of it once.
 
 Then open the project in your coding tool and run `/frame` for a new
@@ -109,6 +110,7 @@ the pipeline [merge its smallest changes](docs/using-lintel.md#light-approval). 
 | Guide | Read it to |
 |---|---|
 | [Setting up a project](docs/setting-up.md) | answer the questions, share a company's answers, check a machine |
+| [Starting inside a company](docs/company-starter.md) | build on Bitbucket, Jenkins and OpenShift, and try each version on a laptop first |
 | [Installing and updating](docs/installing.md) | install, add a profile, update; know what belongs to whom; see what each coding tool enforces |
 | [Using Lintel](docs/using-lintel.md) | follow a project from the first idea to the results of a release |
 | [Profiles](docs/profiles.md) | choose a stack, a level of rigor and a way of delivering |

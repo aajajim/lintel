@@ -34,7 +34,7 @@ it.
   per tool and writes each tool's enforced settings.
 - `starters/`: working projects copied by `scripts/new_project.py`. Try a
   change on a fresh copy: create one, then run its `tools/check.py --full`
-  and `tools/rehearse.py`, as `.github/workflows/starter.yml` does.
+  and `tools/rehearse.py`, or `tools/deploy.py` for the company starter, as `.github/workflows/starter.yml` does.
 - `evals/`: reference tasks and a runner to compare two versions of
   Lintel by what agents produce under each.
 

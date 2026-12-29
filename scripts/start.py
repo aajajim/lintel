@@ -13,8 +13,9 @@ otherwise Lintel alone is installed and `/skeleton` builds the rest. Then it
 says what the machine lacks (`.lintel/tools/ready.py`) and what to do next.
 
 A company's folder holds a `setup.md` with the same table and only the rows
-it decides, and may hold `profiles/`, used as `install.py --profile-dir`.
-Never write a password or a key in either file.
+it decides, and may hold `profiles/`, used as `install.py --profile-dir`, and
+`files/`, copied into a new project over what the starter brings. Never write
+a password or a key in any of them.
 
 Exit codes: 0 set up, whatever the machine lacks; 2 the request cannot be carried out.
 """
@@ -25,6 +26,7 @@ import argparse
 import contextlib
 import io
 import json
+import shutil
 import subprocess
 import sys
 from collections.abc import Callable
@@ -386,6 +388,9 @@ def set_up(project: Path, company: Path | None, ask: Callable[[Question], str]) 
             raise install.InstallError("Lintel could not be installed")
         if ready.ask("git", "rev-parse", "--git-dir", cwd=project)[0] not in (0, 127):
             subprocess.run(["git", "-C", str(project), "init", "--quiet", "--initial-branch", "main"], check=True)
+    if fresh and company and (company / "files").is_dir():
+        shutil.copytree(company / "files", project, dirs_exist_ok=True)
+        print("Added the company's own files.")
     if not written:
         rows = "".join(f"| {label} | {answer} |\n" for label, answer in answers.items())
         (project / SETUP).write_text(HEAD + rows, encoding="utf-8", newline="\n")
@@ -413,7 +418,7 @@ def main(argv: list[str] | None = None) -> int:
     """
     parser = argparse.ArgumentParser(description="Set a project up: ask once, write the answers down, install what fits.")
     parser.add_argument("project", type=Path, help="the project's folder; it is created when missing")
-    parser.add_argument("--company", type=Path, metavar="FOLDER", help="a folder with the company's setup.md, and perhaps profiles/")
+    parser.add_argument("--company", type=Path, metavar="FOLDER", help="a folder with the company's setup.md, and perhaps profiles/ and files/")
     parser.add_argument("--yes", action="store_true", help="ask nothing; take the usual answers")
     args = parser.parse_args(argv)
     try:

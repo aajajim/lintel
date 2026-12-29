@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.3.0 (2026-12-29)
+
+A starter for people who build inside a company.
+
+- **`angular-fastapi-openshift`**: Angular screens and a Python service on
+  PostgreSQL, in one image. `start.py` proposes it for Bitbucket Data Center,
+  Jenkins and OpenShift. See `docs/company-starter.md`.
+- **Environments on a laptop.** `tools/deploy.py` runs `dev`, `uat` and
+  `preprod` with Podman, each with its own data. One image goes through all
+  three; `rehearse` tries the upgrade and the way back.
+- **The company's details are settings**: mirrors, certificate, base images,
+  registry and scans in `deploy/company.json`. Empty ones use public sources.
+- **OpenShift.** The same tool deploys to a test project, goes back, and writes
+  the package that a company's deployment tool applies to production.
+- **A company's folder may hold `files/`**, copied into each new project.
+- **The first starter** runs with Podman too.
+- **`docs_check.py`** no longer reports a file that git ignores.
+- Design record 0039.
+
+To update a project, run the installer. Nothing else is needed.
+
 ## 1.2.0 (2026-12-29)
 
 What a person sees before the code, and tries before the merge.

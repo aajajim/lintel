@@ -1,0 +1,79 @@
+# The application, as it runs everywhere: Podman on a laptop, and OpenShift.
+# tools/deploy.py fills in the names in capitals; deploy/environments.json has their values.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ${NAME}
+  labels:
+    app: ${NAME}
+  annotations:
+    kubernetes.io/change-cause: version ${VERSION}
+spec:
+  replicas: ${COPIES}
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      app: ${NAME}
+  strategy:
+    rollingUpdate:
+      # The old version answers until the new one is ready.
+      maxUnavailable: 0
+      maxSurge: 1
+  template:
+    metadata:
+      labels:
+        app: ${NAME}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        # OpenShift chooses a user number of its own; the image works with any.
+        runAsNonRoot: true${RUN_AS}
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: app
+          image: ${IMAGE}
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: METRICS_PORT
+              value: "9100" # for the platform's monitoring only: no route leads to it
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: ${NAME}
+                  key: DATABASE_URL
+            - name: API_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: ${NAME}
+                  key: API_TOKEN
+          ports:
+            - name: http
+              containerPort: 8000
+            - name: metrics
+              containerPort: 9100
+          # No liveness probe: /health also asks the database, and starting the
+          # application again does not repair a database.
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            periodSeconds: 5
+            timeoutSeconds: 4
+          resources:
+            requests:
+              cpu: ${CPU}
+              memory: ${MEMORY}
+            limits:
+              memory: ${MEMORY}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
