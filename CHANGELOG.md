@@ -11,6 +11,10 @@ Lintel's own scripts meet the documentation standard it sets.
   version number).
 - A test runs the Python profile's `py_docs.py` over those scripts, so
   they stay documented.
+- Lintel's tests run in CI on every pull request and on `main`, and a
+  pushed version tag publishes a GitHub release, verified by the new
+  `scripts/release.py`. Nothing changes in what is installed in a project.
+- Design record 0020.
 
 ## 0.11.1 (2026-12-24)
 

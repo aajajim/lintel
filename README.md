@@ -687,8 +687,12 @@ scripts/
   install.py              installs, adds, removes, updates; writes each
                           tool's agents and settings
   make_overview.py        regenerates the diagrams in assets/
+  release.py              verifies that a version can be released
 tests/
   test_install.py         installer, shipped files and project tools
+  test_release.py         the release verification
+.github/workflows/
+  tests.yml  release.yml  the tests on each pull request; a release per tag
 assets/
   *.svg                   generated diagrams; do not edit by hand
 AGENTS.md                 rules for working on Lintel itself
@@ -713,6 +717,28 @@ profile's `py_docs.py` on documented and undocumented code;
 harness end to end with a stand-in agent; exercise the acceptance test
 book; fail if a diagram is out of date; and fail if one of Lintel's own
 scripts is not documented to the standard the Python profile sets.
+
+GitHub Actions runs them on every pull request and on `main`, with the
+oldest supported Python and the newest. `Tests passed` is the check to
+require on `main`.
+
+### Releasing a version
+
+1. In a pull request, set `FRAMEWORK_VERSION` in `scripts/install.py`, the
+   status line of this README, and a dated section in `CHANGELOG.md`.
+   `python scripts/release.py` says whether the three agree.
+2. Once it is merged and `main` is green, tag that commit:
+
+   ```
+   git switch main && git pull
+   python scripts/release.py
+   git tag -a vX.Y.Z -m "Lintel X.Y.Z"
+   git push origin vX.Y.Z
+   ```
+
+The tag starts the release workflow, which runs the tests again, refuses a
+tag that is not on `main` or does not match the version, and publishes a
+GitHub release with that version's section of the changelog.
 
 ## Limits
 

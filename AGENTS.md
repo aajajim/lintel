@@ -8,6 +8,8 @@ it.
 - Run the tests: `python -m unittest discover -s tests -v`
 - Regenerate the README diagrams: `python scripts/make_overview.py`
 - List profiles: `python scripts/install.py --list`
+- Verify that a version can be released: `python scripts/release.py`; a
+  person pushes the tag (see "Releasing a version" in `README.md`)
 - Try the installer: `python scripts/install.py <empty-dir> --profiles <ids>`
 
 ## Where things are
