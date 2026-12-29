@@ -390,15 +390,22 @@ def read_run(task: Path, project: Path, agent: str) -> dict:
         agent: The command that runs the agent.
 
     Returns:
-        The measures of this run: those of `score_planted`, whether the agent left the code alone,
+        The measures of this run: those of `score_planted`, the `violations` (statements of the task's
+        `forbidden` found, or more documents than `at_most`), whether the agent left alone the files of `unchanged`,
         agent sessions that failed, seconds taken, and cost when the agent reports one.
     """
     task_settings, started = settings(task), time.monotonic()
-    before = {p: p.read_bytes() for p in project.glob(f"{task_settings.get('package', 'bookings')}/**/*.py")}
-    completed, cost, _ = ask(agent, task_settings["prompt"], project)
+    keep = task_settings.get("unchanged", [f"{task_settings.get('package', 'bookings')}/**/*.py"])
+    before = {p: p.read_bytes() for glob in keep for p in project.glob(glob) if p.is_file()}
+    completed, cost, answer = ask(agent, task_settings["prompt"], project)
     seconds = round(time.monotonic() - started)
     documents = [p.read_text(encoding="utf-8") for glob in task_settings["look_in"] for p in sorted(project.glob(glob))]
-    return {**score_planted(task_settings, documents), "documents": len(documents),
+    written, most = len(documents), task_settings.get("at_most")
+    documents += [answer] if task_settings.get("answer") else []
+    units = [unit for text in documents for unit in statements(text)]
+    broken = [f["id"] for f in task_settings.get("forbidden", []) if any(matches(unit, f["match"]) for unit in units)]
+    broken += ["too-many-documents"] if most and written > most else []
+    return {**score_planted(task_settings, documents), "documents": written, "violations": broken,
             "code_untouched": all(p.is_file() and p.read_bytes() == text for p, text in before.items()),
             "agent_failures": int(not completed), "seconds": seconds, "cost_usd": cost}
 
@@ -540,6 +547,7 @@ def summarise(runs: list[dict]) -> dict:
         found = rate("planted_found", "planted_total")
         measures = {"planted_found": mean(found), "found_spread": spread(found),
                     "other_reports": mean([float(len(r["other_reports"])) for r in runs]),
+                    "violations": mean([float(len(r.get("violations", []))) for r in runs]),
                     "code_untouched": mean([float(r["code_untouched"]) for r in runs])}
     elif "caught" in runs[0]:
         measures = {"covered": mean(rate("covered", "criteria")),

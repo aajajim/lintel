@@ -35,14 +35,15 @@ person, or the alert itself, brings the evidence.
    Write `Evidence`, then `Cause`: `shown` only if the evidence or the
    reproduction proves it, else `guess`.
 7. Write one proposal, the first that fits:
-   - the evidence cannot tell: `wait: <what is needed>`;
    - the alert was wrong and the service kept its target:
      `rule: <file>, <what>`;
    - the code breaks a criterion, a rule or a target:
-     `fix: <AC-n or ST-n>, <what>`;
+     `fix: <AC-n or ST-n>, <what>`. A failure you reproduced that fits the
+     evidence is enough, even while `Cause` says `guess`;
    - what happened was never specified, or the target or the design has to
      change: a draft `docs/changes/NNN-name.md` from the template, whose
-     `Why` names the record.
+     `Why` names the record;
+   - the evidence cannot tell: `wait: <what is needed>`.
    Set the status to `proposed on <date>`.
 8. If a release caused it, complete that release's row in
    `docs/release-log.md`: `failed`, when it failed and, once it is known,

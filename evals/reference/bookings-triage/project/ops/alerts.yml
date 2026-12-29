@@ -1,0 +1,11 @@
+# What the monitor watches. Each rule names the service target it guards.
+rules:
+  - alert: ServiceDown
+    target: ST-1
+    when: no answer for 1 minute
+  - alert: TooManyErrors
+    target: ST-2
+    when: failed requests above 1 % over 10 minutes
+  - alert: TooSlow
+    target: ST-3
+    when: 5 % of requests above 500 ms over 10 minutes

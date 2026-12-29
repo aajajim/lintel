@@ -72,7 +72,8 @@ def open_issues(environment: str) -> dict[str, dict[str, Any]]:
     page = 1
     while issues := github("GET", f"?state=open&labels={LABEL}&per_page=100&page={page}"):
         for issue in issues:
-            mark = re.search(rf"<!-- alert: {re.escape(environment)}/(\w+) -->", issue["body"] or "")
+            name = rf"<!-- alert: {re.escape(environment)}/(\w+) -->"
+            mark = re.search(name, issue["body"] or "")
             if mark and "pull_request" not in issue:
                 found.setdefault(mark.group(1), issue)
         page += 1
