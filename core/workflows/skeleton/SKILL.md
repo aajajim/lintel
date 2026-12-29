@@ -22,7 +22,10 @@ Build no feature from the spec in this workflow.
 3. Ask the user only what the profiles leave open, typically: where it will
    run and where staging is, the CI system, and each choice a profile says
    is made at this stage. Record the answers with the `decide` workflow.
-4. Create the project structure each stack profile describes.
+4. If the project came from a starter (its first decision record says so),
+   keep the structure, checks and pipeline it brought: in the steps below,
+   verify those and build only what is missing. Otherwise create the project
+   structure each stack profile describes.
 5. Build one trivial slice through every installed slot: one entity from
    the spec, stored, served, displayed, with access denied by default.
    Then apply the `At skeleton` section of every profile.

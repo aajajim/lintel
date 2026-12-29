@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- A starter with a working pipeline, `python-fastapi-postgresql`: a small
+  FastAPI service on PostgreSQL with every `standard` check of its profiles
+  wired, CI on GitHub Actions, and deployment and rollback on one Docker
+  machine. `scripts/new_project.py` creates a project from it.
+- `skeleton` starts from what a starter brought, when there is one.
+- A workflow creates a fresh project from the starter and takes it through
+  its checks, a deployment and a rollback.
+- Design record 0020.
+
 ## 0.11.2 (2026-12-24)
 
 Lintel's own scripts meet the documentation standard it sets.

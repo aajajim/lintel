@@ -1,0 +1,50 @@
+# One environment on one machine. Run it through release.py, which sets
+# APP_IMAGE and writes the secrets to .env beside this file.
+name: ${COMPOSE_PROJECT:-starter-app}
+
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: owner
+      POSTGRES_DB: app
+      POSTGRES_PASSWORD: ${OWNER_DB_PASSWORD:?}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?}
+    volumes:
+      - data:/var/lib/postgresql
+      - ./init-db.sh:/docker-entrypoint-initdb.d/init-db.sh:ro
+    healthcheck:
+      # Over TCP: while the database is first created it listens on its socket only.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "owner", "-d", "app"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  migrate:
+    image: ${APP_IMAGE:?}
+    profiles: [migrate]
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      MIGRATION_DATABASE_URL: postgresql+psycopg://owner:${OWNER_DB_PASSWORD:?}@db:5432/app
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  app:
+    image: ${APP_IMAGE:?}
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+psycopg://app:${APP_DB_PASSWORD:?}@db:5432/app
+      API_TOKEN: ${API_TOKEN:?}
+    ports:
+      # This machine only. Put a reverse proxy with TLS in front to open it.
+      - "127.0.0.1:${PORT:-8000}:8000"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      options: { max-size: 10m, max-file: "3" }
+
+volumes:
+  data:

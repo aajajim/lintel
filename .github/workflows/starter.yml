@@ -1,0 +1,63 @@
+name: Starter
+
+# Creates a fresh project from the starter and takes it through the commands of
+# its own CI: check --full, one image, a deployment, a rollback.
+on:
+  pull_request:
+    paths: &paths
+      - "starters/**"
+      - "scripts/**"
+      - "core/**"
+      - "profiles/stack/backend/python-fastapi/**"
+      - "profiles/stack/database/postgresql/**"
+      - ".github/workflows/starter.yml"
+  push:
+    branches: [main]
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: starter-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sample:
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [check, image]
+    name: Fresh sample project (${{ matrix.part }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Create the project
+        run: |
+          python3 scripts/new_project.py "$RUNNER_TEMP/sample-shop"
+          cd "$RUNNER_TEMP/sample-shop"
+          git add --all
+          git -c user.name=ci -c user.email=ci@localhost -c core.hooksPath=/dev/null commit --quiet --message "Create from starter"
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        if: matrix.part == 'check'
+        with:
+          version: 0.11.32
+          enable-cache: false
+      - name: Run check --full, then check through the commit hook
+        if: matrix.part == 'check'
+        working-directory: ${{ runner.temp }}/sample-shop
+        run: |
+          uv sync --locked --directory backend
+          python3 tools/check.py --full
+          git -c user.name=ci -c user.email=ci@localhost commit --allow-empty --message "Through the hook"
+      - name: Build the image, deploy it and roll back
+        if: matrix.part == 'image'
+        working-directory: ${{ runner.temp }}/sample-shop
+        run: |
+          docker build --build-arg "APP_VERSION=$GITHUB_SHA" --tag "sample-shop:$GITHUB_SHA" .
+          docker save "sample-shop:$GITHUB_SHA" | gzip > image.tar.gz
+          python3 tools/rehearse.py image.tar.gz "$GITHUB_SHA"

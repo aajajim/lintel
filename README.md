@@ -68,6 +68,26 @@ Status: version 0.11.2, an early release tested on small projects only.
 | Keep documents true | code documentation checked, `README.md` and `docs/architecture.md` updated with the change, `docs_check.py` |
 | Measure delivery, and evaluate the instructions | `status.py` flow measures; `evals/` to compare two versions of Lintel |
 
+## Start from a working pipeline
+
+For a new Python service, begin with a project that already passes its checks,
+deploys and rolls back:
+
+```
+python scripts/new_project.py ../my-shop
+```
+
+It copies the starter `python-fastapi-postgresql`, installs Lintel with
+`backend/python-fastapi` and `database/postgresql`, and creates a git
+repository. You get a small FastAPI service on PostgreSQL, the check command
+in a pre-commit hook, CI on GitHub Actions, and a script that deploys to one
+Linux machine with Docker and rolls back. CI rehearses a deployment, a
+rollback and a failed deployment on every push, with no hosting account.
+Deployment to a real staging machine stays off until you follow the steps in
+the project's README. Then `/frame`, `/domain` and `/spec` as usual;
+`/skeleton` keeps what works and finishes the rest. For any other stack,
+install Lintel as below and `/skeleton` builds the pipeline.
+
 ## Install into a project
 
 Get Lintel (Python 3.10 or later, no dependency to install):
@@ -678,6 +698,9 @@ profiles/
 docs/
   creating-a-profile.md   guides for people who use the framework
   architecture-example.md a filled-in architecture page
+starters/
+  <name>/                 starter.json, and project/: files copied once into a
+                          new project, with its CI, deployment and rollback
 evals/
   run.py  fake_agent.py   compare two versions of Lintel by what agents produce
   reference/ledger/       the reference task and its hidden tests
@@ -686,9 +709,11 @@ design/
 scripts/
   install.py              installs, adds, removes, updates; writes each
                           tool's agents and settings
+  new_project.py          creates a project from a starter
   make_overview.py        regenerates the diagrams in assets/
 tests/
   test_install.py         installer, shipped files and project tools
+  test_starter.py         starters, and creating a project from one
 assets/
   *.svg                   generated diagrams; do not edit by hand
 AGENTS.md                 rules for working on Lintel itself
@@ -738,9 +763,12 @@ scripts is not documented to the standard the Python profile sets.
   useful. Examples and comments on critical passages rest on review.
 - The evaluation has one small task in one language and exercises `/build`
   only. Its harness is tested with a stand-in agent, not with a model.
-- Stack profiles describe conventions, structure and required checks. They
-  do not ship ready-made configuration files; the skeleton stage creates
-  those and proves each rule by breaking it once.
+- Stack profiles describe conventions, structure and required checks. Ready-made
+  configuration exists for one combination, the starter
+  `python-fastapi-postgresql`; for any other, the skeleton stage creates it
+  and proves each rule by breaking it once.
+- The starter's deployment and rollback are proved on a CI machine. The step
+  that reaches a staging machine over SSH has not been run yet.
 - One back-end profile and two tool adapters so far.
 - `docs_check.py` verifies links, paths and the architecture Map, not
   meaning. The status page reads documents in the forms the templates

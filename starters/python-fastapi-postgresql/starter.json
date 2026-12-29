@@ -1,0 +1,12 @@
+{
+  "name": "python-fastapi-postgresql",
+  "summary": "Python and FastAPI service on PostgreSQL, with CI on GitHub Actions and staging on one Docker machine",
+  "profiles": ["backend/python-fastapi", "database/postgresql"],
+  "commands": {
+    "Check, no network needed (before each commit)": "python3 tools/check.py",
+    "Check, full (what CI runs)": "python3 tools/check.py --full",
+    "Run the tests": "python3 tools/check.py",
+    "Run the app locally": "PORT=8000 python3 tools/run.py",
+    "Read the app's logs": "tail var/log/app.log"
+  }
+}
