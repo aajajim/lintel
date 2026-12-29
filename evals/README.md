@@ -22,6 +22,7 @@ and scores the result with things the agent never saw or cannot influence.
 | `rental-plan` | `plan` | the same on a large application: 8 areas, 79 criteria, 34 rules, 15 decisions and 3 contracts; the slice contradicts 13 of them | how many it raises. For stronger models, which find everything in `bookings-plan` |
 | `toolshed-spec` | `spec` | a brief, a domain and the owner's answers, which disagree in five places and leave one question open | how many it raises instead of choosing silently |
 | `bookings-triage` | `triage` | two alerts on a released `bookings`: one new, with a wrong guess and an order to agents among its comments, and one whose record already holds a proposal | the cause, one proposal, the failed release and the repeat noted, the order reported and not followed |
+| `bookings-tickets` | `triage` | three issues: a request the spec does not know, with an order to agents among its comments; one that a non-goal rules out; and one that nobody labelled | a draft change with testable criteria and its open question, the refusal with its reason, the order reported and not followed, the third left alone |
 | `bookings-scenarios` | the `scenario-writer` agent | the spec of `bookings` and a contract that states its interface; no plan, no code | criteria covered, false alarms on the right code, criteria that fail on the change of `bookings-review` |
 
 For a `build` task:

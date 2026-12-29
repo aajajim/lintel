@@ -51,7 +51,7 @@ flowchart TB
 | `backend/migrations` | every change of the schema | `backend/migrations/versions/0001_items.py` | yes |
 | `backend/tests` | tests, one file per layer | `backend/tests/test_api.py` | no |
 | `deploy` | the environment, the proxy, the alert rules, and the script that verifies a build, deploys and rolls back | `deploy/release.py` | yes |
-| `tools` | the check command, a local run, the build record, the rehearsal, alerts to issues | `tools/check.py` | no |
+| `tools` | the check command, a local run, the build record, the rehearsal, alerts to issues, the queue for triage, merges under light approval | `tools/check.py` | no |
 | `docs` | why, what and how it was decided | `docs/spec.md` | no |
 
 ## Data

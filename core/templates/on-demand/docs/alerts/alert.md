@@ -1,4 +1,4 @@
-# Alert NNN: <environment/name>
+# Alert NNN: <environment/name, or ticket/number>
 
 Status: open | proposed on <yyyy-mm-dd> | accepted on <yyyy-mm-dd> | closed on <yyyy-mm-dd>
 Target: <ST-n, or none>
@@ -23,5 +23,5 @@ Say `shown` when the evidence proves it, `guess` when it does not.
 ## Proposal
 
 One line, one of: `fix: <AC-n or ST-n>, <what>`; `docs/changes/NNN-name.md`;
-`rule: <file>, <what>`; `wait: <the evidence needed>`. Then the decision:
+`rule: <file>, <what>`; `none: <why nothing is needed>`; `wait: <the evidence needed>`. Then the decision:
 `accepted by <name>` or `rejected by <name>: <reason>`.

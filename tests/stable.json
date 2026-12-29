@@ -1,0 +1,375 @@
+{
+ "commands": {
+  "core/tools/alerts.py": [
+   "--project",
+   "--seen",
+   "--source",
+   "--target",
+   "alert",
+   "list",
+   "record"
+  ],
+  "core/tools/approval.py": [
+   "--base",
+   "--evidence",
+   "project"
+  ],
+  "core/tools/change_size.py": [
+   "--base",
+   "--limit",
+   "project"
+  ],
+  "core/tools/check.py": [],
+  "core/tools/confined.py": [
+   "--allow-host",
+   "--container",
+   "--network",
+   "--pass-env",
+   "--scenarios",
+   "start",
+   "tool"
+  ],
+  "core/tools/cost.py": [
+   "--write",
+   "project"
+  ],
+  "core/tools/docs_check.py": [
+   "project"
+  ],
+  "core/tools/risk.py": [
+   "--base",
+   "project"
+  ],
+  "core/tools/scenarios.py": [
+   "--detail",
+   "--from",
+   "project"
+  ],
+  "core/tools/spec_check.py": [
+   "--drafts",
+   "project"
+  ],
+  "core/tools/status.py": [
+   "--json",
+   "--out",
+   "--text",
+   "--watch",
+   "project"
+  ],
+  "core/tools/stop_check.py": [],
+  "core/tools/test_guard.py": [
+   "--base",
+   "project"
+  ],
+  "profiles/delivery/staged-release/tools/uat_book.py": [
+   "--only",
+   "--round",
+   "folder"
+  ],
+  "profiles/delivery/staged-release/tools/uat_results.py": [
+   "--require-complete",
+   "folder"
+  ],
+  "profiles/rigor/regulated/tools/build_records.py": [
+   "--since",
+   "project"
+  ],
+  "profiles/rigor/regulated/tools/check_commit_trailers.py": [],
+  "scripts/install.py": [
+   "--add",
+   "--check",
+   "--list",
+   "--profile-dir",
+   "--profiles",
+   "--remove",
+   "--tools",
+   "project"
+  ],
+  "scripts/new_project.py": [
+   "--list",
+   "--starter",
+   "--tools",
+   "project"
+  ]
+ },
+ "documents": {
+  "docs/architecture.md": [
+   "## Building blocks",
+   "## Context",
+   "## Data",
+   "## Decisions that shape it",
+   "## In one paragraph",
+   "## Main flows",
+   "## Map",
+   "## Where to start reading",
+   "| Decision record | What it explains |",
+   "| Path | What lives there | Open first | Human reads |"
+  ],
+  "docs/brief.md": [
+   "## Amendments",
+   "## Constraints",
+   "## Non-goals",
+   "## Problem",
+   "## Riskiest assumption",
+   "## Scope",
+   "## Success measure",
+   "## Users",
+   "Status:",
+   "Track:",
+   "| Measure | Today | Target | Read from | Read after |"
+  ],
+  "docs/changes/0000-template.md": [
+   "## Built work affected",
+   "## Criteria",
+   "## Decisions superseded",
+   "## Impact",
+   "## Non-goals",
+   "## Open questions",
+   "## Options",
+   "## Plans affected",
+   "## Why",
+   "Kind:",
+   "Status:",
+   "Track:",
+   "| Criterion | Code and tests | Keep, rework or remove | Size |",
+   "| Question | Assumption until answered |"
+  ],
+  "docs/decisions/0000-template.md": [
+   "## Alternatives considered",
+   "## Consequences",
+   "## Context",
+   "## Decision",
+   "Date:",
+   "Status:"
+  ],
+  "docs/domain/actors.md": [
+   "| Actor | Responsible for | May see | May do | Must never be able to |"
+  ],
+  "docs/domain/glossary.md": [
+   "| Term | Definition | Example | Not to be confused with | Synonyms to avoid |"
+  ],
+  "docs/domain/invariants.md": [
+   "| # | Invariant | Enforced by |"
+  ],
+  "docs/domain/rules.md": [],
+  "docs/integrations/0000-template.md": [
+   "## Acceptance criteria",
+   "## Errors",
+   "## Idempotency",
+   "## Interface contract",
+   "## Mapping",
+   "## Purpose and direction",
+   "## Reconciliation",
+   "## Security",
+   "Owner on our side:",
+   "Status:",
+   "| Failure | What the system does | What the user sees | Who is alerted | Retry |",
+   "| Their field | Our term (glossary) | Type and unit | Transformation | Required |",
+   "| What is compared | How | How often | On a difference |"
+  ],
+  "docs/lessons.md": [
+   "Action is one of:",
+   "| Date | From | What happened | Seen before | Action | Done |"
+  ],
+  "docs/plans/0000-template.md": [
+   "## Approach",
+   "## Files",
+   "## Interfaces",
+   "## Needs agreement",
+   "## Out of scope",
+   "## Progress",
+   "## Reuses",
+   "## Tasks",
+   "Criteria:",
+   "Dated notes:",
+   "Size:",
+   "Status:",
+   "Work:"
+  ],
+  "docs/spec.md": [
+   "## Acceptance criteria",
+   "## Boundaries",
+   "## Business rules",
+   "## Data",
+   "## Data patterns",
+   "## Files",
+   "## Flows",
+   "## Non-goals",
+   "## Open questions",
+   "## Quality",
+   "## Screens",
+   "## Security",
+   "## Service targets",
+   "## Slices",
+   "## Users and roles",
+   "Brief:",
+   "For each screen:",
+   "Status:",
+   "| # | What the user can do | Criteria |",
+   "| Direction | Format | Size limit | On a bad file |",
+   "| Entity | Pattern | Why this entity needs it | Decision record |",
+   "| Entity | Source | Volume | Retention |",
+   "| ID | What is promised | Target | Alert |",
+   "| Question | Assumption until answered |",
+   "| Role | Can see | Can do |"
+  ],
+  "docs/test-changes.md": [
+   "| Test file | What was removed, skipped or loosened | Why | Plan or change |"
+  ],
+  "on-demand/docs/alerts/alert.md": [
+   "## Cause",
+   "## Evidence",
+   "## Proposal",
+   "## Seen",
+   "Before:",
+   "Status:",
+   "Target:",
+   "| Raised at | Reported in |"
+  ],
+  "on-demand/docs/light-approval.md": [
+   "Because:",
+   "Limit:",
+   "Status:",
+   "Turned on by:"
+  ],
+  "on-demand/docs/outcomes/outcome.md": [
+   "## Gaps",
+   "## Readings",
+   "Release:",
+   "Status:",
+   "| Measure | Target | Result | Period and source | Verdict | Follow-up |"
+  ],
+  "on-demand/docs/release-log.md": [
+   "| Version | Released | Plans | Result: ok or failed | Failed at | Restored at |"
+  ],
+  "on-demand/docs/reviews/review.md": [
+   "## Checks run by the reviewer",
+   "## Criteria",
+   "## Findings",
+   "## Not verified",
+   "## Read these yourself",
+   "## What changed",
+   "Date:",
+   "Risk:",
+   "Verdict:",
+   "| Check | Command | Result |",
+   "| Criterion | Test | Would it fail without the behaviour | Failure path tested |",
+   "| Rank | File and line | What is wrong | When it fails |"
+  ],
+  "on-demand/docs/spec/README.md": [
+   "## Areas",
+   "## Boundaries",
+   "## Data patterns",
+   "## Non-goals",
+   "## Open questions",
+   "## Quality",
+   "## Security",
+   "## Service targets",
+   "## Slices",
+   "## Users and roles",
+   "Brief:",
+   "Status:",
+   "| # | What the user can do | Criteria |",
+   "| Area | File | Prefix | Status | What it covers |",
+   "| Entity | Area | Pattern | Why this entity needs it | Decision record |",
+   "| ID | What is promised | Target | Alert |",
+   "| Question | Assumption until answered |",
+   "| Role | Can see | Can do |"
+  ],
+  "on-demand/docs/spec/area.md": [
+   "## Acceptance criteria",
+   "## Business rules",
+   "## Data",
+   "## Files",
+   "## Flows",
+   "## Open questions",
+   "## Scope",
+   "## Screens",
+   "For each screen:",
+   "Index:",
+   "Prefix:",
+   "Status:",
+   "| Direction | Format | Size limit | On a bad file |",
+   "| Entity | Source | Volume | Retention |",
+   "| Question | Assumption until answered |"
+  ]
+ },
+ "names": {
+  "workflows": [
+   "accept",
+   "adopt",
+   "amend",
+   "build",
+   "compliance",
+   "decide",
+   "domain",
+   "fix",
+   "frame",
+   "handoff",
+   "hotfix",
+   "integrate",
+   "measure",
+   "plan",
+   "release",
+   "reprofile",
+   "retro",
+   "review",
+   "run",
+   "ship",
+   "skeleton",
+   "spec",
+   "tidy",
+   "triage"
+  ],
+  "agents": [
+   "builder",
+   "reviewer",
+   "scenario-writer",
+   "security-reviewer",
+   "ux-verifier"
+  ],
+  "profiles": [
+   "delivery/continuous",
+   "delivery/progressive",
+   "delivery/staged-release",
+   "pattern/append-only",
+   "pattern/bitemporal",
+   "pattern/dynamic-fields",
+   "pattern/outbox",
+   "pattern/row-level-security",
+   "rigor/regulated",
+   "rigor/standard",
+   "stack/auth/oidc",
+   "stack/backend/python-fastapi",
+   "stack/database/oracle",
+   "stack/database/postgresql",
+   "stack/database/sqlite",
+   "stack/frontend/angular",
+   "stack/frontend/react-ts",
+   "stack/reporting/power-bi",
+   "stack/storage/s3"
+  ],
+  "profile fields": [
+   "conflicts",
+   "kind",
+   "name",
+   "requires",
+   "summary",
+   "use_when",
+   "version"
+  ],
+  "profile sections": [
+   "At amend",
+   "At build",
+   "At domain",
+   "At integrate",
+   "At measure",
+   "At plan",
+   "At review",
+   "At ship",
+   "At skeleton",
+   "At spec",
+   "At triage"
+  ]
+ }
+}

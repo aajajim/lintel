@@ -1700,7 +1700,7 @@ class ShippedFilesTests(unittest.TestCase):
                 self.assertIn(f"](docs/{guide.name})", readme)
         self.assertIn("What good practice asks", readme)
         self.assertLessEqual(len(readme.splitlines()), 160, "the README is an entry page; details go in docs/")
-        self.assertEqual(len(list(ROOT.glob("design/decisions/00*.md"))) - 1, 33, "one record per design choice, 0001 to 0033")
+        self.assertEqual(len(list(ROOT.glob("design/decisions/00*.md"))) - 1, 36, "one record per design choice, 0001 to 0036")
 
     def test_sqlite_skeleton_can_prove_a_foreign_key(self) -> None:
         text = (ROOT / "profiles/stack/database/sqlite/PROFILE.md").read_text()

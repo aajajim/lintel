@@ -34,7 +34,7 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-FRAMEWORK_VERSION = "0.16.0"
+FRAMEWORK_VERSION = "1.0.0"
 ROOT = Path(__file__).resolve().parent.parent
 CORE = ROOT / "core"
 BUILTIN_PROFILES = ROOT / "profiles"
@@ -250,6 +250,9 @@ Put all three in the project's check command.
 `python .lintel/tools/change_size.py` measures a change in lines of logic,
 leaving out tests, documents, comments and docstrings; reviews use it, and
 `python .lintel/tools/risk.py`, which rates a change low, medium or high.
+`python .lintel/tools/approval.py` says whether the pipeline may merge a
+change without waiting for a person: never, until a person turns it on in
+`docs/light-approval.md`.
 
 `python .lintel/tools/confined.py start <tool>` opens a coding tool that
 cannot write outside the project, read its secret files or reach a host
@@ -257,7 +260,7 @@ nobody allowed; `python .lintel/tools/confined.py` tells an agent whether it
 is in such a session. `python .lintel/tools/scenarios.py` runs the hidden
 scenarios, kept outside the project, and names the criteria that fail.
 
-`python .lintel/tools/alerts.py` keeps one record per alert in
+`python .lintel/tools/alerts.py` keeps one record per alert or ticket in
 `docs/alerts/`; the `triage` workflow runs it. `python .lintel/tools/cost.py`
 adds up what each plan cost, from the sessions the coding tool kept.
 

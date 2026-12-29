@@ -1,4 +1,4 @@
-"""Keep one record per alert in `docs/alerts/`, however often it is raised.
+"""Keep one record per alert or ticket in `docs/alerts/`, however often it is raised.
 
 Usage, from anywhere:
     python .lintel/tools/alerts.py record <environment/name> --seen <time>
@@ -10,6 +10,9 @@ alert is not closed, adds a line to its `Seen` table and creates nothing. The
 same time reported twice is written once. It prints `new` or `known`, the
 file, and whether a proposal is waiting there. After a record is closed, the
 same alert opens a new one that names it.
+
+A ticket, such as an issue a person labelled for triage, is recorded the same
+way under the name `ticket/<number>`.
 
 The `triage` workflow runs this first and fills in the rest. It takes only
 names, times and an address, never the text of an alert, so nothing written by
@@ -91,7 +94,7 @@ def record(project: Path, alert: str, seen: str, target: str, source: str) -> st
     number = max((int(r["id"]) for r in records(project)), default=0) + 1
     slug = re.sub(r"[^a-z0-9]+", "-", alert.lower()).strip("-")[:60]
     path = project / "docs" / "alerts" / f"{number:03d}-{slug}.md"
-    text = read(TEMPLATE).replace("NNN: <environment/name>", f"{number:03d}: {alert}")
+    text = read(TEMPLATE).replace("NNN: <environment/name, or ticket/number>", f"{number:03d}: {alert}")
     text = re.sub(r"(?m)^Status: .*$", "Status: open", text)
     text = re.sub(r"(?m)^Target: .*$", f"Target: {target or 'none'}", text)
     text = re.sub(r"(?m)^Before: .*$", f"Before: {before[-1]['file'] if before else 'none'}", text)

@@ -16,7 +16,7 @@ core/
   templates/              files created once in a project; on-demand/ ones
                           go to .lintel/templates/ for a workflow to copy
   tools/                  check.py, docs_check.py, spec_check.py, test_guard.py, stop_check.py,
-                          change_size.py, risk.py, confined.py, scenarios.py,
+                          change_size.py, risk.py, approval.py, confined.py, scenarios.py,
                           alerts.py, cost.py, status.py: installed in every project
 profiles/
   stack/<slot>/<name>/    profile.json, PROFILE.md
@@ -51,7 +51,10 @@ tests/
   real_tools.py           the real coding tools against Lintel's settings; run on its own
   test_upgrade.py         projects made with each released version, updated to this one
   test_build_records.py   the signed record rigor/regulated asks of each release
-  test_starter.py         starters, creating a project from one, alerts to issues
+  test_starter.py         starters, creating a project from one, alerts to issues,
+                          the queue for triage, merges under light approval
+  test_approval.py        when the pipeline may merge without waiting for a person
+  test_stability.py       what docs/stability.md promises, against stable.json
   test_production.py      service targets, alert records, delivery figures, cost
 .github/workflows/
   tests.yml  release.yml  the tests on each pull request; a release per tag

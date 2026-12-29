@@ -70,7 +70,7 @@ my-project/
     lifecycle.md  catalogue.md  profiles/  templates/  tool-settings/
     LICENSE          Lintel's MIT licence, which travels with the vendored files
     tools/           check.py, docs_check.py, spec_check.py, test_guard.py, stop_check.py,
-                     change_size.py, risk.py, confined.py, scenarios.py, status.py,
+                     change_size.py, risk.py, approval.py, confined.py, scenarios.py, status.py,
                      and the scripts profiles provide
   status.html        written by status.py; keep it out of git
   .claude/  .agents/  .kilo/    workflows and agents, where each tool reads them

@@ -25,7 +25,12 @@ project knows why it was not caught.
 6. Add the test to the criterion's `Proved by:` line.
 7. Commit: `fix: <what> (AC-n)`.
 8. If a record in `docs/alerts/` asked for this fix, name the commit there.
-9. Add a row to `docs/lessons.md`: how the defect escaped (no test, a test
+9. Find the change that brought the defect in (`git blame`, `git log -S`)
+   and the plan it built. In that plan's first record in `docs/reviews/`,
+   add under `Risk:` the line
+   `Found later: <blocking | minor>, <yyyy-mm-dd>, <what>`. Blocking means
+   that it should have stopped the merge. If no record covers it, go on.
+10. Add a row to `docs/lessons.md`: how the defect escaped (no test, a test
    that could not fail, a gap in the spec, a rule not enforced). The
    `retro` workflow acts on it if it is the second of its kind.
 

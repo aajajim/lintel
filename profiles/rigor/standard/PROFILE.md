@@ -11,7 +11,8 @@ are optional.
   network, before each commit; `check --full` adds the checks marked
   `Needs network: yes` and runs in CI.
 - CI must be green, with `check --full`, before a merge.
-- A person approves every merge to the main branch.
+- A person approves every merge to the main branch, unless the project
+  turned on light approval (`.lintel/lifecycle.md`).
 - No secret in the repository; a secret scan runs before commit and in CI.
 - Decisions between real alternatives are recorded.
 - Documentation in the code, so that a caller need not open a function:

@@ -16,7 +16,7 @@ works with Claude Code and Kilo Code.
 
 ![The eight stages of the lifecycle, from Frame to Evolve, each with the artifact it produces, and the loop back to Spec for each new change](assets/lifecycle.svg)
 
-Status: version 0.16.0, an early release tested on small projects only.
+Status: version 1.0.0, an early release tested on small projects only.
 
 ## Principles
 
@@ -76,7 +76,7 @@ yours and which are Lintel's.
 | An existing project, once | `/adopt` |
 | Each slice or change | `/plan`, then `/run`, which uses `/build`, `/review` and `/retro`; then `/ship` |
 | When a release has had time to work | `/measure` |
-| An alert from production | `/triage` |
+| An alert from production, or an issue you labelled | `/triage` |
 | A defect | `/fix` |
 | A change of direction | `/amend` |
 | Every few plans | `/tidy` |
@@ -84,7 +84,8 @@ yours and which are Lintel's.
 
 A small change does not need all of it: a diff that fits in one sentence is
 `/build` alone. You approve the plan and the merge, and you trigger the
-deployment; between those, agents work without you. See
+deployment; between those, agents work without you. Later, a project may let
+the pipeline [merge its smallest changes](docs/using-lintel.md#light-approval). See
 [Using Lintel](docs/using-lintel.md).
 
 ## What good practice asks, and where Lintel answers
@@ -98,7 +99,7 @@ deployment; between those, agents work without you. See
 | Review independently, in amounts a person can read | fresh-context reviewers, hidden scenarios the builder cannot read, a size limit per plan, a risk level, a review record |
 | Secure the agent as well as the application | least access, confined sessions for work nobody watches (`confined.py`), vetting of anything added, content read treated as data |
 | Release safely | in the starter: a component list and a signed record per build, verified before it is deployed; a new version tried beside the old one and taken back by itself; required by `rigor/regulated` and `delivery/progressive` |
-| Learn whether it worked | `/measure`, `docs/outcomes/`: production results against the brief's success measure, each gap a proposed change; `/triage`: one proposal per alert |
+| Learn whether it worked | `/measure`, `docs/outcomes/`: production results against the brief's success measure, each gap a proposed change; `/triage`: one proposal per alert or labelled issue |
 | Fight entropy and learn | `/retro`, `/tidy`, `/fix`, `docs/lessons.md` |
 | Keep spec, plans and tests in step | `spec_check.py`: every criterion defined once, planned, and proved by a test that exists |
 | Keep documents true | code documentation checked, `README.md` and `docs/architecture.md` updated with the change, `docs_check.py` |
@@ -115,6 +116,7 @@ deployment; between those, agents work without you. See
 | [Seeing where the project stands](docs/status-page.md) | follow a build while it runs |
 | [Staged releases](docs/staged-releases.md) | have users accept a release before production |
 | [Creating a profile](docs/creating-a-profile.md) | add your own stack, rules or vocabulary |
+| [What stays stable](docs/stability.md) | know what an update will not break |
 | [Limits](docs/limits.md) | know what is not covered or not proved |
 | [Developing Lintel](docs/developing-lintel.md) | change Lintel itself, evaluate a change, release a version |
 

@@ -65,6 +65,10 @@ What Lintel does not do, or has not proved.
   traffic, not on a service with real users. Under about 200 requests an hour
   there is too little to judge by.
 - Updating is tested on small projects, from version 0.11.2 on.
+- Light approval has not been used by a real project: none has 50 reviewed
+  plans yet. The step that merges was tried against a stand-in for GitHub.
+  `approval.py` trusts the review record an agent wrote, and `risk.py` reads
+  names, so mark sensitive paths `Human reads` before turning it on.
 - One back-end profile and two tool adapters so far.
 - `spec_check.py` compares identifiers and names. Two criteria that
   contradict each other in words still need a reader.

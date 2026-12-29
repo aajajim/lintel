@@ -139,6 +139,31 @@ of your plan: about 1,440 a month. GitHub may start a scheduled run late; for a
 production people depend on, have the monitor call someone as well
 (Prometheus Alertmanager).
 
+## Requests: from an issue to a draft change
+
+Put the label `triage` on an issue you want taken up, then run `/triage`. It
+writes a draft in `docs/changes/` that you approve or not, or proposes a fix,
+or says why nothing is needed. `python3 tools/tickets.py` lists the queue, the
+alerts included; `python3 tools/tickets.py <number>` prints one issue. An issue
+without the label is never taken: anyone can open one.
+
+## Light approval
+
+You approve every merge. Once this project has 50 reviewed plans behind it, you
+may let the pipeline merge the smallest changes, and read them afterwards.
+Sign-in, money, migrations, deployment, the checks, agent files and every
+document you approve always wait for you. To turn it on:
+
+1. `python3 .lintel/tools/approval.py --evidence` says whether there is enough.
+2. Copy `.lintel/templates/docs/light-approval.md` to `docs/`, fill it in, set
+   `Status: on`, and merge that yourself.
+3. In the repository's settings, set the variable `LIGHT_APPROVAL` to `on`.
+
+The workflow **Light approval** then merges what `approval.py` accepts, within
+the limit you wrote, or prints why it did not. Set the variable to anything
+else to stop at once. If a rule on `main` asks for a review by a person, that
+rule wins and nothing is merged this way.
+
 ## Roll back
 
 Run the workflow **Staging** by hand with the action `rollback`, or on the

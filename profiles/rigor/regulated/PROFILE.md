@@ -40,6 +40,7 @@ stack profile marks `regulated` is mandatory, and the rules below hold.
 - **Reviews on record.** A merge is approved only with a review record in
   `docs/reviews/` whose verdict is ready to merge, and the person
   approving reads every file under a `Human reads` path.
+- Light approval: not allowed. A person approves every merge.
 - **Sensitive data known.** Every entity and field is classified in
   `docs/compliance/data-classification.md`.
 - **Human approval before production.** A named person approves each

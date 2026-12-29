@@ -16,8 +16,8 @@ production by hand.
 
 1. Confirm the preconditions: the plan is complete, its record in
    `docs/reviews/` has the verdict ready to merge, and a person has
-   approved the merge. If any is missing,
-   stop.
+   approved the merge, or the pipeline made it under light approval (its
+   commit says `Light-approval: yes`). If any is missing, stop.
 2. Confirm CI, which runs `check --full`, is green on the merged main
    branch, from a clean checkout. Use that checkout to follow `README.md`
    step by step: install, check, run. A step that fails or is missing is

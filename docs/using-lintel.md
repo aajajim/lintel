@@ -229,6 +229,16 @@ a stranger; the agent reads it as data. Nothing starts `/triage` by itself:
 an agent started by a machine would need an account of its own, and a
 budget.
 
+### Tickets take the same way
+
+A request that arrives as an issue goes through `/triage` too, once you have
+put the label for it: `triage` in a project made from the Python starter,
+where `python3 tools/tickets.py` lists what waits. The proposal is a draft
+change with testable criteria and the questions the issue leaves open, a fix,
+or the criterion or non-goal that says nothing is needed. An issue without the
+label is left alone, since anyone may have written it. The label says that you
+want it looked at; you still approve the change.
+
 ## How often, how well, at what cost
 
 `/ship` adds a row to `docs/release-log.md` for each release, and says there
@@ -251,18 +261,48 @@ tokens, and money when the coding tool recorded it.
 A correction is made once: what a person had to say twice ends as a check,
 and a note in `AGENTS.md` is removed once a check enforces it.
 
+## Light approval
+
+You approve every merge. A project with enough evidence of its own may let the
+pipeline merge its smallest changes, and you read them afterwards. It is off
+until you turn it on, in three steps:
+
+1. **Evidence.** `python .lintel/tools/approval.py --evidence` counts the plans
+   reviewed so far. It takes 50, with no blocking defect found later in a
+   change rated low. `/fix` writes such a defect in the review record of the
+   change that caused it, and the count starts again. Fifty is a judgement,
+   not a measurement.
+2. **Your decision.** Copy `.lintel/templates/docs/light-approval.md` to
+   `docs/`, write who decided it and a limit, such as `3 in 7 days`, set
+   `Status: on`, and merge that yourself.
+3. **The pipeline.** It runs the main branch's copy of `approval.py` on each
+   change that passed CI, and merges when it says yes. The Python starter has
+   this workflow, and a switch of its own to stop it at once. Elsewhere, add it
+   to your CI. An agent never merges.
+
+It says yes only to a change rated low that builds one plan you approved
+before, was reviewed as ready, and sits on top of the latest main branch.
+Sign-in, money, migrations, secrets, deployment, the checks, dependencies,
+agent files, a path marked `Human reads` and any document you approve (the
+brief, the spec, a decision, a new plan) always wait for you. Settings and
+evidence are read from the main branch, so a change cannot allow itself.
+
+What it cannot know: whether a review record tells the truth. An agent wrote
+it. The limit, the evidence and your reading afterwards are what catches that.
+
 ## Where a person is needed
 
 The loop runs without you between three points: you approve the plan
 (reading its interfaces), you approve the merge (reading the review record
-and the paths marked `Human reads`), and you trigger the production
+and the paths marked `Human reads`; see [Light approval](#light-approval) for
+the one exception), and you trigger the production
 deployment. An agent that needs a decision stops and asks instead of
 guessing; so does a change to CI configuration or to the tool settings. A
 change of direction adds a fourth point: `/amend` shows you the impact and
 the options, and you choose before any document is touched. After a
 release, you confirm the production readings and approve, reject or
 postpone each change `/measure` proposes, and accept or reject what
-`/triage` proposes for an alert. Under the regulated profile, the
+`/triage` proposes for an alert or a ticket. Under the regulated profile, the
 release approval is written down by a named person; an agent never records
 it. With staged delivery, users test each release in UAT and the business
 owner signs it off before promotion.
