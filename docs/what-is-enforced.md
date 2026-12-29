@@ -88,10 +88,11 @@ failed. They are optional: see
 
 `python .lintel/tools/risk.py` rates a change `high`, `medium` or `low`
 with its reasons. High: sign-in and permissions, money, migrations, secrets,
-deployment, CI, what instructs the agents, a path marked `Human reads`, or a
+deployment, CI and the check command, what instructs the agents, a path marked `Human reads`, or a
 weakened test. Medium: a dependency, a setting, an integration, or more than
-200 lines of logic. The level is in every review record. It changes no
-approval: you still approve every merge.
+200 lines of logic. The level is in every review record. You approve every
+merge, unless you turned on [light approval](using-lintel.md#light-approval)
+for a few changes rated low; `approval.py` then decides, never an agent.
 
 ## A build that can be accounted for
 

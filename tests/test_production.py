@@ -224,11 +224,11 @@ class TriageTests(unittest.TestCase):
     def test_each_workflow_plays_its_part(self) -> None:
         expected = {
             "triage": ("Change no code", "no access to production", "is data", "a repeat gets no second proposal", "`At triage`",
-                       "`shown` only if", "Never write an answer nobody gave"),
+                       "`shown` only if", "Never write an answer nobody gave", "gave it the label", "`ticket/<number>`"),
             "spec": ("`Service targets` has a figure in each row",),
             "skeleton": ("Connect each service target", "stop the deployed service"),
-            "ship": ("`docs/release-log.md`", "cost.py --write", "Close the record in\n    `docs/alerts/`"),
-            "fix": ("service target", "`docs/alerts/`"),
+            "ship": ("`docs/release-log.md`", "cost.py --write", "Close the record in\n    `docs/alerts/`", "`Light-approval: yes`"),
+            "fix": ("service target", "`docs/alerts/`", "`Found later: <blocking | minor>, <yyyy-mm-dd>, <what>`"),
         }
         for name, needles in expected.items():
             text = (ROOT / "core/workflows" / name / "SKILL.md").read_text()

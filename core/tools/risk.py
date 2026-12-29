@@ -7,15 +7,16 @@ It compares the working tree with a base commit, chosen as
 `change_size.py` chooses it, and prints a level with every reason for it:
 
 - `high`: the change touches sign-in and permissions, money, a database
-  migration, secrets, deployment or CI, what instructs or limits the
-  agents, a path marked `Human reads` in `docs/architecture.md`, or it
+  migration, secrets, deployment, CI or the check command, what instructs
+  or limits the agents, a path marked `Human reads` in `docs/architecture.md`, or it
   weakens a test, declared or not;
 - `medium`: it adds or changes a dependency or a setting, touches an
   integration, or changes more than 200 lines of logic;
 - `low`: none of these.
 
-The level goes in the review record. Nothing is approved differently
-because of it: a person approves every merge, whatever the level.
+The level goes in the review record. A person approves every merge, whatever
+the level, unless the project turned on light approval for some of those rated
+low: see `approval.py`.
 
 Names are all it reads: money handled in a file called `utils` is not
 seen. That is what the `Human reads` column of the architecture is for.
@@ -50,8 +51,9 @@ HIGH = {
 }
 # A root document in capitals, other than the usual ones, is what one coding tool or another reads first.
 AGENTS = re.compile(r"^(?!(README|CHANGELOG|CONTRIBUTING|SECURITY|LICENSE|NOTICE|SUPPORT|AUTHORS)\.)[A-Z]+\.md$|(^|/)(AGENTS\.md|SKILL\.md)$"
-                    r"|^\.mcp\.json$|^\.lintel/|^\.[a-z]+/(agents?|skills|commands|hooks|settings[^/]*)(/|$)")
-PIPELINE = re.compile(r"^\.github/|^\.gitlab-ci\.yml$|^bitbucket-pipelines\.yml$|^Jenkinsfile$")
+                    r"|^\.mcp\.json$|^\.lintel/|^docs/light-approval\.md$|^\.[a-z]+/(agents?|skills|commands|hooks|settings[^/]*)(/|$)")
+PIPELINE = re.compile(r"^\.github/|^\.gitlab-ci\.yml$|^bitbucket-pipelines\.yml$|^Jenkinsfile$|^\.(githooks|husky)/|(^|/)\.gitattributes$|^\.pre-commit-config\.yaml$"
+                      r"|(^|/)(check|precommit|pre-commit)(\.(py|sh|ps1|m?js|ts))?$|(^|/)([Mm]akefile|[Jj]ustfile|noxfile\.py|tox\.ini)$")
 DEPENDENCY = re.compile(r"(^|/)(requirements[^/]*\.(txt|in)|pyproject\.toml|uv\.lock|poetry\.lock|package(-lock)?\.json|pnpm-lock\.yaml|yarn\.lock"
                         r"|pom\.xml|build\.gradle(\.kts)?|go\.(mod|sum)|Cargo\.(toml|lock)|Gemfile(\.lock)?|composer\.(json|lock)|[^/]+\.csproj)$")
 SETTING = re.compile(r"(^|/)(config|settings)(/|\.[a-z]+$)|(^|/)\.env|\.(ini|cfg|toml|ya?ml)$")
@@ -71,17 +73,19 @@ def words_in(path: str) -> set[str]:
     return words | {w[:-1] for w in words if w.endswith("s")}
 
 
-def read_by_people(project: Path) -> list[str]:
+def read_by_people(project: Path, base: str) -> list[str]:
     """Read the paths whose every change a person reads line by line.
 
     Args:
         project: The project's root folder.
+        base: The commit the change starts from: a change that removes a mark still counts.
 
     Returns:
-        The paths marked `yes` under `Human reads` in the Map of `docs/architecture.md`.
+        The paths marked `yes` under `Human reads` in the Map of `docs/architecture.md`, before or after the change.
     """
     paths, column = [], None
-    for line in without_code_blocks(section(read(project / "docs" / "architecture.md"), "Map")).split("\n"):
+    maps = [read(project / "docs" / "architecture.md"), git(project, "show", f"{base}:docs/architecture.md") or ""]
+    for line in "\n".join(without_code_blocks(section(text, "Map")) for text in maps).split("\n"):
         if not line.strip().startswith("|"):
             continue
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
@@ -104,7 +108,7 @@ def rate(project: Path, base: str) -> tuple[str, list[str]]:
     """
     names = (git(project, "diff", "--name-only", "--no-renames", base) or "").splitlines()
     names += (git(project, "ls-files", "--others", "--exclude-standard") or "").splitlines()
-    marked = read_by_people(project)
+    marked = read_by_people(project, base)
     try:
         tool_settings = set(json.loads(read(project / ".lintel" / "manifest.json"))["required_settings"])
     except (ValueError, KeyError, TypeError):
@@ -115,7 +119,7 @@ def rate(project: Path, base: str) -> tuple[str, list[str]]:
         if AGENTS.search(path) or path in tool_settings:
             high.setdefault("what instructs or limits the agents", []).append(path)
         if PIPELINE.search(path):
-            high.setdefault("the CI pipeline", []).append(path)
+            high.setdefault("the CI pipeline or the check command", []).append(path)
         if any(path == m or path.startswith(m + "/") for m in marked if m):
             high.setdefault("a path marked `Human reads`", []).append(path)
         if path.startswith("docs/") or TEST_PATH.search(path):

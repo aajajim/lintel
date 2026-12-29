@@ -25,7 +25,9 @@ A service also speaks for itself. The spec states its service targets, the
 skeleton connects each to an alert, and `triage` turns an alert into one
 record in `docs/alerts/` with one proposal a person accepts or rejects. An
 alert that comes back while its record is open adds a line, not a second
-proposal (`python .lintel/tools/alerts.py`). `ship` keeps
+proposal (`python .lintel/tools/alerts.py`). A ticket that a person marked for
+it goes the same way: `triage` turns it into a draft change, a fix, or a
+reason why nothing is needed. `ship` keeps
 `docs/release-log.md`, from which `status.py` reads how often releases
 happen, how many fail and how long recovery takes.
 
@@ -135,7 +137,8 @@ secure, apart from the application it builds.
   release reads the diff, the check output and the review record, not an
   agent's account of them.
 - **A stop is always possible.** Agents work on a branch or a worktree.
-  Nothing reaches the main branch or production without a person.
+  Nothing reaches production without a person, nor the main branch, except
+  under light approval (`Review a person can do`).
 
 `rigor/regulated` makes the sandbox and the vetting record mandatory.
 
@@ -165,7 +168,14 @@ spec is unclear: a person decides, and the spec is corrected.
   with its test, the checks run with their output, findings by rank, the
   size of the change, its risk level with the reasons
   (`python .lintel/tools/risk.py`), the `Human reads` files it touches,
-  and what was not verified. The level changes no approval. A merge is approved from that record and the diff.
+  and what was not verified. A merge is approved from that record and the diff.
+- A person approves every merge. A project with enough evidence of its own
+  may turn on light approval in `docs/light-approval.md`: the pipeline then
+  merges a few changes rated low, and a person reads them afterwards.
+  `python .lintel/tools/approval.py` decides, from the main branch's
+  settings, plan and records. Sign-in, money, migrations, deployment, the
+  checks, agent files, and every document a person approves are never
+  eligible. An agent never merges.
 
 ## Learning
 

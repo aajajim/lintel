@@ -1,0 +1,41 @@
+name: Light approval
+
+# Merges a pull request that `.lintel/tools/approval.py` accepts, once CI has
+# passed on it. Off until a person sets it up; see README.md. The script, its
+# settings and its evidence come from main; the change is only read, never run.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions: {}
+
+concurrency:
+  group: light-approval # one at a time, so that the limit counts
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    # The switch: the repository variable LIGHT_APPROVAL. Never for a fork.
+    if: >-
+      vars.LIGHT_APPROVAL == 'on' && github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # merges
+      pull-requests: read
+      actions: write # starts CI on main: a merge made by a workflow does not
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Merge it, or leave it to a person
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: python3 tools/light_merge.py

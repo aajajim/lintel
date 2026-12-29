@@ -4,6 +4,7 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch: # light-approval.yml starts it after a merge
 
 permissions:
   contents: read
@@ -43,7 +44,7 @@ jobs:
       - name: Rehearse deployments and a rollback
         run: python3 tools/rehearse.py image.tar.gz "$GITHUB_SHA"
       - name: Keep the image that was rehearsed
-        if: github.event_name == 'push'
+        if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: image
@@ -56,7 +57,7 @@ jobs:
   # Apart from the job that builds, so that no code of the build is near the key.
   sign:
     # Off until the repository variable STAGING_HOST is set; see README.md.
-    if: github.event_name == 'push' && vars.STAGING_HOST != ''
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.STAGING_HOST != ''
     needs: [check, image]
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -87,7 +88,7 @@ jobs:
 
   staging:
     # Off until the repository variable STAGING_HOST is set; see README.md.
-    if: github.event_name == 'push' && vars.STAGING_HOST != ''
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.STAGING_HOST != ''
     needs: sign
     uses: ./.github/workflows/staging.yml
     with:

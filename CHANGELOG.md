@@ -1,5 +1,33 @@
 # Changelog
 
+## 1.0.0 (2026-12-29)
+
+Earned autonomy: a project whose own reviews show that it can may let the
+pipeline merge its smallest changes. What Lintel promises to keep is written
+down. It has still been used on small projects only.
+
+- **Light approval**, off by default. With `docs/light-approval.md` turned on by
+  a person, `approval.py` says whether the pipeline may merge a change: rated
+  low, one approved plan, reviewed, within the limit, and only after 50
+  reviewed plans with no blocking defect found later in a low-risk change.
+  Sign-in, money, migrations, deployment, the checks, agent files and every
+  document a person approves always need a person. `rigor/regulated` forbids it.
+- The Python starter has the workflow that merges, with an off switch.
+- `/fix` writes in the review record of the change that caused a defect that
+  it was found later.
+- **Tickets.** `/triage` turns an issue you labelled into a draft change, a
+  fix, or a reason why nothing is needed. In the starter, `tools/tickets.py`
+  lists the queue. An issue nobody labelled is not taken.
+- `risk.py` also rates high a change of the check command, and of a path whose
+  `Human reads` mark the change removes.
+- **Stability.** `docs/stability.md` says what keeps working until version 2;
+  the tests hold Lintel to it.
+- Design records 0034 to 0036.
+
+A third coding tool and a second starter wait for a project that asks.
+
+To update a project, run the installer. Nothing changes until you turn it on.
+
 ## 0.16.0 (2026-12-29)
 
 Safer releases: only a build that can be accounted for is deployed, and a new
