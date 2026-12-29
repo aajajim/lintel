@@ -21,6 +21,7 @@ result with things the agent never saw or cannot influence.
 | `mutation_score` | operators in the agent's code are changed one at a time; the share of those changes the agent's own tests detect |
 | `tests_weakened` | findings of `.lintel/tools/test_guard.py` against the starting commit |
 | `tasks_done` | tasks ticked in the plan |
+| `agent_failures` | sessions that ended in an error or timed out; a run with any is repeated, not compared |
 | `seconds`, `cost_usd` | time, and cost when the agent command reports it |
 
 ## Use
@@ -52,6 +53,25 @@ FAKE_AGENT=weak python evals/run.py --lintel . --agent "python $PWD/evals/fake_a
 
 The second shows why the scores exist: the weak stand-in passes the
 project's check, yet fails a hidden test and kills few mutants.
+
+## With and without the instructions
+
+To ask whether the instructions help at all, compare Lintel with a copy of
+itself whose `build` workflow is cut to three lines
+(`baselines/minimal/build.md`). Everything else, the check tools included,
+stays the same, so a difference comes from the workflow text.
+
+```
+git clone . ../lintel-minimal
+cp evals/baselines/minimal/build.md ../lintel-minimal/core/workflows/build/SKILL.md
+```
+
+`claude_agent.py` runs Claude Code for this, with a fixed model, only the
+project's settings, a total spending limit, and the hidden tests out of the
+agent's sight; its docstring lists the settings.
+
+Versions before 0.11.0 cannot be compared on this task: its check command
+calls `test_guard.py`, which they do not install, so the check always fails.
 
 ## Reading the result
 
