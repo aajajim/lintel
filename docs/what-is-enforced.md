@@ -93,6 +93,14 @@ weakened test. Medium: a dependency, a setting, an integration, or more than
 200 lines of logic. The level is in every review record. It changes no
 approval: you still approve every merge.
 
+## A build that can be accounted for
+
+In a project made from the Python starter, CI lists every component of the
+image and signs a record of what was built, from which commit and by which
+run. The deployment refuses an image whose record is missing, altered or
+signed by an unknown key. Under `rigor/regulated`, `check --full` also fails
+when a release has no such list and record in `docs/compliance/builds/`.
+
 ## Review a person can do
 
 Review is where the speed of generated code is lost or kept. Three things

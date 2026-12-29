@@ -24,7 +24,7 @@ concurrency:
 jobs:
   staging:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 90
     environment: staging
     env:
       ACTION: ${{ inputs.action }}
@@ -39,7 +39,7 @@ jobs:
           install -d -m 700 ~/.ssh
           (umask 077 && printf '%s\n' "$SSH_KEY" > ~/.ssh/id_staging)
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
-          printf 'Host *\n  IdentityFile ~/.ssh/id_staging\n  IdentitiesOnly yes\n  BatchMode yes\n  StrictHostKeyChecking yes\n' > ~/.ssh/config
+          printf 'Host *\n  IdentityFile ~/.ssh/id_staging\n  IdentitiesOnly yes\n  BatchMode yes\n  StrictHostKeyChecking yes\n  ServerAliveInterval 30\n' > ~/.ssh/config
       - if: inputs.action == 'deploy'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -48,12 +48,23 @@ jobs:
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: image
+      - if: inputs.action == 'deploy'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: build-record
       - name: Deploy the image CI rehearsed
         if: inputs.action == 'deploy'
+        env:
+          # Both optional: how many callers in 100 try it first, for how many minutes.
+          SHARE: ${{ vars.STAGING_SHARE || '0' }}
+          WATCH: ${{ vars.STAGING_WATCH_MINUTES || '15' }}
         run: |
-          ssh "$TARGET" mkdir -p "$FOLDER"
-          scp deploy/compose.yaml deploy/init-db.sh deploy/monitor.yml deploy/alerts.yml deploy/release.py image.tar.gz "$TARGET:$FOLDER/"
-          ssh "$TARGET" "cd $FOLDER && python3 release.py deploy $GITHUB_SHA --archive image.tar.gz; code=\$?; rm -f image.tar.gz; exit \$code"
+          [[ "$SHARE" =~ ^[0-9]+$ && "$WATCH" =~ ^[0-9]+$ ]]
+          ssh "$TARGET" mkdir -p "$FOLDER/proxy" "$FOLDER/incoming"
+          scp deploy/compose.yaml deploy/init-db.sh deploy/monitor.yml deploy/alerts.yml deploy/release.py "$TARGET:$FOLDER/"
+          scp deploy/proxy/default.conf "$TARGET:$FOLDER/proxy/"
+          scp image.tar.gz components.json record.json record.json.sig "$TARGET:$FOLDER/incoming/"
+          ssh "$TARGET" "cd $FOLDER && python3 release.py deploy $GITHUB_SHA --archive incoming/image.tar.gz --share $SHARE --watch $WATCH; code=\$?; rm -rf incoming; exit \$code"
       - name: Roll back, or say what is in service
         if: inputs.action != 'deploy'
         run: ssh "$TARGET" "python3 $FOLDER/release.py $ACTION"

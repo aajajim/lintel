@@ -11,3 +11,9 @@ var/
 releases.json
 status.html
 .DS_Store
+deploy/builders
+deploy/records/
+deploy/proxy/share.inc
+/image.tar.gz
+/record.json*
+/components.json

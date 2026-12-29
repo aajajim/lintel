@@ -49,6 +49,8 @@ tests/
   test_evals.py           the evaluation harness, its tasks, and when one is asked for
   test_independent_checks.py  confined sessions, hidden scenarios, the risk of a change
   real_tools.py           the real coding tools against Lintel's settings; run on its own
+  test_upgrade.py         projects made with each released version, updated to this one
+  test_build_records.py   the signed record rigor/regulated asks of each release
   test_starter.py         starters, creating a project from one, alerts to issues
   test_production.py      service targets, alert records, delivery figures, cost
 .github/workflows/
@@ -112,12 +114,14 @@ Run it when the settings, `confined.py` or the version of a tool changes.
 CI runs it in the job `Real tools`, at the versions fixed there.
 
 GitHub Actions runs them on every pull request and on `main`, with the
-oldest supported Python and the newest. `Tests passed` is the check to
+oldest supported Python and the newest. `test_upgrade.py` needs the whole
+history, so a shallow clone fails it. `Tests passed` is the check to
 require on `main`.
 
 ### Releasing a version
 
-1. In a pull request, set `FRAMEWORK_VERSION` in `scripts/install.py`, the
+1. In a pull request, add the version before to `RELEASED` in
+   `tests/test_upgrade.py`, with its commit on `main`, and set `FRAMEWORK_VERSION` in `scripts/install.py`, the
    status line of `README.md`, and a dated section in `CHANGELOG.md`.
    `python scripts/release.py` says whether the three agree.
 2. Once it is merged and `main` is green, tag that commit:

@@ -18,7 +18,7 @@ someone decides otherwise. The image that passed CI is the one that runs.
 
 ```mermaid
 flowchart LR
-    caller([A caller with the token]) --> system[starter-app]
+    caller([A caller with the token]) --> proxy[Proxy] --> system[starter-app]
     system --> db[(PostgreSQL)]
     monitor[Monitor] -->|reads figures| system
     issues[GitHub issues] -.->|twice an hour, asks for alerts| monitor
@@ -50,8 +50,8 @@ flowchart TB
 | `backend/app/adapters` | one package per outside system | `backend/app/adapters/db/items.py` | no |
 | `backend/migrations` | every change of the schema | `backend/migrations/versions/0001_items.py` | yes |
 | `backend/tests` | tests, one file per layer | `backend/tests/test_api.py` | no |
-| `deploy` | the environment, the alert rules, and the script that deploys and rolls back | `deploy/release.py` | yes |
-| `tools` | the check command, a local run, the rehearsal, alerts to issues | `tools/check.py` | no |
+| `deploy` | the environment, the proxy, the alert rules, and the script that verifies a build, deploys and rolls back | `deploy/release.py` | yes |
+| `tools` | the check command, a local run, the build record, the rehearsal, alerts to issues | `tools/check.py` | no |
 | `docs` | why, what and how it was decided | `docs/spec.md` | no |
 
 ## Data
@@ -83,11 +83,16 @@ From a merge to staging:
 sequenceDiagram
     actor Person
     Person->>CI: merge
-    CI->>CI: check, build once, rehearse deploy and rollback
-    CI->>Staging: the same image, over SSH
-    Staging->>Staging: migrate, start, wait for its version on /health
+    CI->>CI: check, build once, list components, rehearse deploy and rollback
+    CI->>CI: sign the build record, in a job of its own
+    CI->>Staging: the same image and its record, over SSH
+    Staging->>Staging: verify the record, migrate, start it beside the old version
+    Staging->>Staging: give it a share of the callers, if asked, and watch its alerts
     Staging-->>CI: in service, or the previous version kept
 ```
+
+The proxy (`deploy/proxy/default.conf`) is the only way in. `deploy/release.py`
+tells it which version answers: `app`, in service, or `next`, being tried.
 
 From an alert to work: the monitor compares the application's figures
 (`backend/app/metrics.py`) with `deploy/alerts.yml`; the workflow **Alerts**

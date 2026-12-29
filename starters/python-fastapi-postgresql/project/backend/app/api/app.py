@@ -64,7 +64,8 @@ def create_app(settings: Settings, services: Services) -> FastAPI:
             status = response.status_code
         finally:  # an unexpected error becomes a 500 further out
             if request.url.path != "/health":
-                metrics.record(request.method, status, time.perf_counter() - began)
+                took = time.perf_counter() - began
+                metrics.record(settings.app_version, request.method, status, took)
             log.info("%s %s %s", request.method, request.url.path, status)
         response.headers["X-Request-ID"] = request_id.get()
         return response

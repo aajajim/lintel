@@ -45,7 +45,8 @@ It copies the starter `python-fastapi-postgresql`, installs Lintel with
 `backend/python-fastapi` and `database/postgresql`, and creates a git
 repository. You get a small FastAPI service on PostgreSQL, the check command
 in a pre-commit hook, CI on GitHub Actions, and a script that deploys to one
-Linux machine with Docker and rolls back. CI rehearses a deployment, a
+Linux machine with Docker and rolls back. It refuses a build without a signed
+record, and can let a few callers try a version first. CI rehearses a deployment, a
 rollback and a failed deployment on every push, with no hosting account.
 Deployment to a real staging machine stays off until you follow the steps in
 the project's README. Then `/frame`, `/domain` and `/spec` as usual;

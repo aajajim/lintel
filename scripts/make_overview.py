@@ -204,7 +204,7 @@ def profiles():
     items = [
         ("Stack, one per slot", "front end, back end, database,", "file storage, sign-in, reporting"),
         ("Rigor, one", "standard", "enterprise and regulated"),
-        ("Delivery, one", "continuous", "DEV, UAT, PROD with sign-off"),
+        ("Delivery, one", "continuous, or progressive", "DEV, UAT, PROD with sign-off"),
         ("Data patterns, per entity", "bitemporal, append-only, outbox,", "row-level security, dynamic fields"),
         ("Domain, optional", "shared vocabulary and rules", "for a field"),
     ]

@@ -64,10 +64,11 @@ def test_health_fails_when_the_database_does_not_answer() -> None:
     assert answer.status_code == 503
 
 
+LABELS = {"version": "v1", "method": "GET"}
+
+
 def answered(status: str) -> float:
-    return (
-        REGISTRY.get_sample_value("http_requests_total", {"method": "GET", "status": status}) or 0
-    )
+    return REGISTRY.get_sample_value("http_requests_total", LABELS | {"status": status}) or 0
 
 
 def test_the_monitor_sees_requests_failures_included_but_not_health_checks() -> None:

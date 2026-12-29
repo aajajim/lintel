@@ -45,6 +45,11 @@ stack profile marks `regulated` is mandatory, and the rules below hold.
 - **Human approval before production.** A named person approves each
   release; the approval is recorded in
   `docs/compliance/release-approvals.md` before deployment.
+- **Every build accounted for.** Each release has a list of everything in it
+  and a record, signed by the pipeline, of what was built, from which commit
+  and by which run. The deployment refuses a build without a valid record.
+  Both files are kept in `docs/compliance/builds/<version>/`; without them
+  `check --full` fails (`.lintel/tools/build_records.py`).
 - **Audit trail of agent actions.** Every commit states the workflow, the
   plan or change, the task and the agent that produced it, as trailers at
   the end of the commit message:
@@ -76,6 +81,7 @@ stack profile marks `regulated` is mandatory, and the rules below hold.
 | Test changes declared          | `.lintel/tools/test_guard.py`              |
 | Tool settings in place         | `.lintel/tools/check.py`                   |
 | Commit trailers                | `.lintel/tools/check_commit_trailers.py`   |
+| Component list and signed build record | `.lintel/tools/build_records.py`, in `check --full`; the deployment refuses a build without them |
 | Release approval present       | pipeline step reading the approvals file     |
 
 ## At domain
@@ -116,10 +122,20 @@ Have the user open a session of each coding tool in use with
 what `python .lintel/tools/confined.py` answers inside it. Record, in a decision, the mutation threshold, the allowed hosts,
 and how agents are kept away from production credentials.
 
+Have the pipeline list the components of each build and sign its record,
+with a key no agent and no build step can read. A person makes the key and
+writes its public half in `docs/compliance/builders`. Add
+`python .lintel/tools/build_records.py` to `check --full`. Then offer the
+deployment a build without a record, and one altered after it was signed:
+both must be refused.
+
 ## At ship
 
 Run the `compliance` workflow in its release mode. Do not ask for the
-production deployment until the approval is recorded.
+production deployment until the approval is recorded. Copy the build's
+`components.json`, `record.json` and `record.json.sig` from the pipeline to
+`docs/compliance/builds/<version>/`, unchanged, and commit them with the
+release's row in `docs/release-log.md`.
 
 ## At triage
 
@@ -154,5 +170,8 @@ For a project that started under the standard profile:
 - Write decision records for the architecture choices already made, marked
   as recorded after the fact.
 - Protect the main branch.
+- Set up the signing of builds as `At skeleton` says. Give the first release
+  that has a record to `build_records.py` as `--since`: earlier ones cannot
+  be signed after the fact.
 - Open unattended agent runs with `python .lintel/tools/confined.py start`, and measure the mutation
   score of the existing code before choosing the threshold.
