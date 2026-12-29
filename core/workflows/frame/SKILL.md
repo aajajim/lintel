@@ -18,7 +18,8 @@ Write no code and choose no technology in this workflow.
    be written, at most ten questions. Cover:
    - Who has the problem, and what do they do today instead?
    - What will be observably different when this works? Push for something
-     that can be counted or seen.
+     that can be counted or seen, with its value today, a target, where
+     it will be read in production and how long after a release.
    - What is explicitly out of scope?
    - Constraints: data sensitivity, where it must run, number of users,
      deadline, systems it must talk to.
@@ -36,7 +37,8 @@ Write no code and choose no technology in this workflow.
 ## Exit check
 
 - No heading in the brief is empty, apart from Amendments.
-- The success measure can be observed without asking anyone's opinion.
+- The success measure can be observed without asking anyone's opinion, and
+  each row has a target, a source and a time to read it.
 - At least one non-goal is listed.
 - The user has approved the brief.
 

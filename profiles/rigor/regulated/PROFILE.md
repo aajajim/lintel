@@ -121,6 +121,13 @@ and how agents are kept away from production credentials.
 Run the `compliance` workflow in its release mode. Do not ask for the
 production deployment until the approval is recorded.
 
+## At measure
+
+Check each figure against `docs/compliance/data-classification.md` before
+writing it down: a total over so few people that one could be recognised
+is left out. The record names the person who supplied the figures and the
+person who confirmed them.
+
 ## At amend
 
 The impact report states the effect on data classification, on retention

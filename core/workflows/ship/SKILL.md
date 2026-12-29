@@ -42,6 +42,12 @@ production by hand.
     real pass through the main flow the change affects.
 12. Mark the plan as done, and update the status of the spec (or of its
     area files) or of the change document.
+13. If the project has a brief and no record in `docs/outcomes/` is still
+    due, open the next one from
+    `.lintel/templates/docs/outcomes/outcome.md`: one row per success
+    measure with its target, and the status `due on <date>`, from the
+    brief's earliest `Read after`. Agree the date with the person if the
+    brief gives none. Tell them to run the `measure` workflow then.
 
 ## Exit check
 
@@ -53,6 +59,8 @@ Show the evidence for each line.
 - Staging end-to-end tests pass.
 - Production verification done after deployment.
 - The rollback command or procedure is written in the release notes.
+- If there is a brief, a record in `docs/outcomes/` says when the results
+  will be read.
 
 ## If production verification fails
 

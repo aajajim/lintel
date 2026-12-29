@@ -6,7 +6,8 @@ Track: Quick | Feature | Product
 
 ## Why
 
-The problem or request behind the change.
+The problem or request behind the change, or the outcome record
+(`docs/outcomes/NNN-name.md`) that shows the gap, with target and result.
 
 ## Criteria
 
