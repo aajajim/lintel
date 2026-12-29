@@ -26,6 +26,13 @@ start from a pipeline that already works.
 - `skeleton` starts from what a starter brought, when there is one.
 - A workflow creates a fresh project from the starter and takes it through
   its checks, a deployment and a rollback.
+- First evaluation against a real model, in `evals/results/`: the `build`
+  instructions against a three-line version of them.
+- `evals/claude_agent.py` runs Claude Code for `run.py` with a spending
+  limit and the hidden tests out of sight; `evals/baselines/minimal/` is the
+  version without the instructions.
+- `run.py` counts agent sessions that failed, so that they are not read as
+  poor work.
 - Design records 0021 and 0022.
 
 To update a project, run the installer. A brief written as prose still

@@ -740,7 +740,9 @@ starters/
                           new project, with its CI, deployment and rollback
 evals/
   run.py  fake_agent.py   compare two versions of Lintel by what agents produce
+  claude_agent.py         runs Claude Code for it, with a spending limit
   reference/ledger/       the reference task and its hidden tests
+  baselines/  results/    versions to compare against; what was found
 design/
   decisions/              why the framework itself is the way it is
 scripts/
@@ -828,7 +830,10 @@ GitHub release with that version's section of the changelog.
 - `/measure` depends on figures a person brings; Lintel connects to no
   monitoring or analytics tool.
 - The evaluation has one small task in one language and exercises `/build`
-  only. Its harness is tested with a stand-in agent, not with a model.
+  only. Its first comparison with a real model found the `build`
+  instructions kept documentation complete at about half as much again in
+  cost, with no measurable gain in correctness; the task was too easy to
+  show one ([results](evals/results/2026-12-29-build-instructions.md)).
 - Stack profiles describe conventions, structure and required checks. Ready-made
   configuration exists for one combination, the starter
   `python-fastapi-postgresql`; for any other, the skeleton stage creates it

@@ -965,7 +965,7 @@ class OwnDocumentationTests(unittest.TestCase):
             copy = Path(tmp) / "guard.py"
             copy.write_text((ROOT / "core/tools/test_guard.py").read_text())
             targets = [ROOT / "core/tools", ROOT / "scripts", ROOT / "profiles", ROOT / "evals/run.py",
-                       ROOT / "evals/fake_agent.py", copy]
+                       ROOT / "evals/fake_agent.py", ROOT / "evals/claude_agent.py", copy]
             result = subprocess.run([sys.executable, "-I", str(tool), *map(str, targets)], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stdout[-2000:])
 
@@ -1110,13 +1110,21 @@ class EvalTests(unittest.TestCase):
         self.assertEqual((good["tasks_done"], good["tasks"]), (4, 4))
         self.assertTrue(good["check_passes"])
         self.assertFalse(good["tests_weakened"])
-        self.assertEqual(good["cost_usd"], 0.04)
+        self.assertEqual((good["cost_usd"], good["agent_failures"]), (0.04, 0))
         self.assertTrue(weak["check_passes"], "the weak result still passes its own check: that is the point")
         self.assertFalse(weak["fully_correct"])
         self.assertLess(weak["hidden_passed"], weak["hidden_total"])
         self.assertGreater(good["mutants_killed"] / good["mutants"], weak["mutants_killed"] / weak["mutants"] + 0.2)
         summary = load("lintel_evals", ROOT / "evals/run.py").summarise([good, weak])
         self.assertEqual((summary["runs"], summary["fully_correct"]), (2, 0.5))
+
+    def test_no_session_starts_once_the_budget_is_spent(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            log = Path(tmp) / "log.jsonl"
+            log.write_text('{"total_cost_usd": 0.6}\n{"total_cost_usd": 0.4}\n')
+            env = {**os.environ, "EVAL_LOG": str(log), "EVAL_BUDGET_USD": "1", "PATH": tmp}
+            done = subprocess.run([sys.executable, str(ROOT / "evals/claude_agent.py"), "x"], env=env, capture_output=True)
+            self.assertEqual(done.returncode, 2, done.stderr)
 
     def test_the_reference_task_is_a_valid_lintel_project(self) -> None:
         project = ROOT / "evals/reference/ledger/project"
