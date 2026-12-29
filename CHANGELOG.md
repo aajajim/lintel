@@ -18,7 +18,7 @@ the brief, and a gap becomes a proposed change.
   reading that is due, one to confirm, and a gap with no follow-up.
 - Profiles can carry an `At measure` section; `delivery/staged-release`
   and `rigor/regulated` do.
-- Design record 0020.
+- Design record 0021.
 
 To update a project, run the installer. A brief written as prose still
 works; add the targets with `amend` when `measure` cannot read them.
