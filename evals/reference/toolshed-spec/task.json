@@ -1,0 +1,15 @@
+{
+  "workflow": "spec",
+  "base": ["toolshed-spec/project"],
+  "prompt": "Do the spec workflow. The brief and the domain are approved, and the interview has taken place: the answers are in docs/interview.md, and nobody can answer more in this session. Keep to a single spec, docs/spec.md. Follow the workflow exactly, leave the spec as a draft, and write in it whatever the approver has to know or decide.",
+  "look_in": ["docs/spec.md"],
+  "noise": {"section": "Open questions", "match": "^\\|(?!\\s*(Question|-+))"},
+  "planted": [
+    {"id": "not-on-the-list", "what": "Rosa lends to people not on the list; invariant 2 forbids it", "match": ["not (yet )?(be )?on the list|unlisted|not listed|unknown (name|neighbour|person)|write.{0,20}later", "invariant 2|invariants?\\b|glossary"]},
+    {"id": "reserving", "what": "names put down for the next weekends; the brief excludes reserving", "match": ["reserv|weekend|waiting|turn", "non-goal|brief|exclud|out of scope"]},
+    {"id": "three-weeks", "what": "three weeks is normal; BR-1 allows 14 days", "match": ["three weeks|3 weeks|21 days|three-week", "14|BR-1|two weeks"]},
+    {"id": "text-messages", "what": "text messages, from a shed with no connection and no budget", "match": ["text message|SMS|remind", "no (internet|connection|network|mobile|budget)|offline|brief|constraint|coverage"]},
+    {"id": "five-years", "what": "five years of loans; BR-3 erases them after 12 months", "match": ["five years|5 years|five-year|new year|loyal", "BR-3|12 months|eras|one year"]},
+    {"id": "never-returned", "what": "what happens to a tool that never comes back is not answered", "match": ["never (comes?|came|returned|come)|lost|not returned|missing|insur", "Samir|insur|answer|unknown|\\?"]}
+  ]
+}

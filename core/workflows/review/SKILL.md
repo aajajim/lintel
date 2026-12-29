@@ -25,8 +25,9 @@ account of what the change does.
 2. Read the whole diff before judging any part of it.
 3. For each claimed criterion, find the test that proves it (its
    `Proved by:` line names it, if it has one) and ask whether that test
-   would fail if the behaviour were missing. A criterion with no such test,
-   or a `Proved by:` line naming a test that does not exist, is a finding.
+   would fail if the behaviour were missing. A criterion with no such test
+   is a finding. (`spec_check.py`, in `check`, finds a named test that does
+   not exist; it cannot tell whether the test proves the criterion.)
 4. Look for defects in this order:
    - **Correctness.** Wrong results, unhandled cases, broken existing
      behaviour, a broken invariant or business rule.

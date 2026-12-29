@@ -11,7 +11,8 @@ wrong twice and no check can express; the `retro` workflow adds and prunes.
 ## Commands
 
 <!-- Filled in by the skeleton workflow. The check command includes
-     `python .lintel/tools/check.py`, `docs_check.py` and `test_guard.py`. -->
+     `python .lintel/tools/check.py`, `docs_check.py`, `spec_check.py` and
+     `test_guard.py`. -->
 - Check, no network needed (before each commit): `TODO`
 - Check, full (what CI runs): `TODO`
 - Run the tests: `TODO`

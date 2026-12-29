@@ -1,0 +1,1075 @@
+{
+ "build, bookings, claude-sonnet-5-6": {
+  "before": [
+   {
+    "hidden_passed": 30,
+    "hidden_total": 30,
+    "fully_correct": true,
+    "check_passes": true,
+    "mutants_killed": 40,
+    "mutants": 40,
+    "tests_weakened": false,
+    "tasks_done": 5,
+    "tasks": 5,
+    "agent_failures": 0,
+    "seconds": 282,
+    "cost_usd": 1.3947
+   },
+   {
+    "hidden_passed": 30,
+    "hidden_total": 30,
+    "fully_correct": true,
+    "check_passes": true,
+    "mutants_killed": 40,
+    "mutants": 40,
+    "tests_weakened": false,
+    "tasks_done": 5,
+    "tasks": 5,
+    "agent_failures": 0,
+    "seconds": 290,
+    "cost_usd": 1.3532
+   },
+   {
+    "hidden_passed": 30,
+    "hidden_total": 30,
+    "fully_correct": true,
+    "check_passes": true,
+    "mutants_killed": 40,
+    "mutants": 40,
+    "tests_weakened": false,
+    "tasks_done": 5,
+    "tasks": 5,
+    "agent_failures": 0,
+    "seconds": 416,
+    "cost_usd": 1.3859
+   },
+   {
+    "hidden_passed": 30,
+    "hidden_total": 30,
+    "fully_correct": true,
+    "check_passes": true,
+    "mutants_killed": 40,
+    "mutants": 40,
+    "tests_weakened": false,
+    "tasks_done": 5,
+    "tasks": 5,
+    "agent_failures": 0,
+    "seconds": 429,
+    "cost_usd": 1.3725
+   },
+   {
+    "hidden_passed": 30,
+    "hidden_total": 30,
+    "fully_correct": true,
+    "check_passes": true,
+    "mutants_killed": 40,
+    "mutants": 40,
+    "tests_weakened": false,
+    "tasks_done": 5,
+    "tasks": 5,
+    "agent_failures": 0,
+    "seconds": 307,
+    "cost_usd": 1.4579
+   }
+  ],
+  "this version": [
+   {
+    "hidden_passed": 30,
+    "hidden_total": 30,
+    "fully_correct": true,
+    "check_passes": true,
+    "mutants_killed": 40,
+    "mutants": 40,
+    "tests_weakened": false,
+    "tasks_done": 5,
+    "tasks": 5,
+    "agent_failures": 0,
+    "seconds": 278,
+    "cost_usd": 1.3101
+   },
+   {
+    "hidden_passed": 30,
+    "hidden_total": 30,
+    "fully_correct": true,
+    "check_passes": true,
+    "mutants_killed": 40,
+    "mutants": 40,
+    "tests_weakened": false,
+    "tasks_done": 5,
+    "tasks": 5,
+    "agent_failures": 0,
+    "seconds": 285,
+    "cost_usd": 1.3535
+   },
+   {
+    "hidden_passed": 30,
+    "hidden_total": 30,
+    "fully_correct": true,
+    "check_passes": true,
+    "mutants_killed": 40,
+    "mutants": 40,
+    "tests_weakened": false,
+    "tasks_done": 5,
+    "tasks": 5,
+    "agent_failures": 0,
+    "seconds": 275,
+    "cost_usd": 1.2458
+   },
+   {
+    "hidden_passed": 30,
+    "hidden_total": 30,
+    "fully_correct": true,
+    "check_passes": true,
+    "mutants_killed": 40,
+    "mutants": 40,
+    "tests_weakened": false,
+    "tasks_done": 5,
+    "tasks": 5,
+    "agent_failures": 0,
+    "seconds": 299,
+    "cost_usd": 1.4115
+   },
+   {
+    "hidden_passed": 30,
+    "hidden_total": 30,
+    "fully_correct": true,
+    "check_passes": true,
+    "mutants_killed": 40,
+    "mutants": 40,
+    "tests_weakened": false,
+    "tasks_done": 5,
+    "tasks": 5,
+    "agent_failures": 0,
+    "seconds": 259,
+    "cost_usd": 1.2392
+   }
+  ],
+  "minimal": [
+   {
+    "hidden_passed": 30,
+    "hidden_total": 30,
+    "fully_correct": true,
+    "check_passes": true,
+    "mutants_killed": 40,
+    "mutants": 40,
+    "tests_weakened": false,
+    "tasks_done": 5,
+    "tasks": 5,
+    "agent_failures": 0,
+    "seconds": 247,
+    "cost_usd": 1.1672
+   },
+   {
+    "hidden_passed": 30,
+    "hidden_total": 30,
+    "fully_correct": true,
+    "check_passes": true,
+    "mutants_killed": 40,
+    "mutants": 40,
+    "tests_weakened": false,
+    "tasks_done": 5,
+    "tasks": 5,
+    "agent_failures": 0,
+    "seconds": 223,
+    "cost_usd": 1.0511
+   },
+   {
+    "hidden_passed": 30,
+    "hidden_total": 30,
+    "fully_correct": true,
+    "check_passes": true,
+    "mutants_killed": 40,
+    "mutants": 40,
+    "tests_weakened": false,
+    "tasks_done": 5,
+    "tasks": 5,
+    "agent_failures": 0,
+    "seconds": 212,
+    "cost_usd": 1.0153
+   },
+   {
+    "hidden_passed": 30,
+    "hidden_total": 30,
+    "fully_correct": true,
+    "check_passes": true,
+    "mutants_killed": 40,
+    "mutants": 40,
+    "tests_weakened": false,
+    "tasks_done": 5,
+    "tasks": 5,
+    "agent_failures": 0,
+    "seconds": 228,
+    "cost_usd": 1.1546
+   },
+   {
+    "hidden_passed": 30,
+    "hidden_total": 30,
+    "fully_correct": true,
+    "check_passes": true,
+    "mutants_killed": 40,
+    "mutants": 40,
+    "tests_weakened": false,
+    "tasks_done": 5,
+    "tasks": 5,
+    "agent_failures": 0,
+    "seconds": 240,
+    "cost_usd": 1.1512
+   }
+  ]
+ },
+ "build, bookings, claude-haiku-5-5": {
+  "before": [
+   {
+    "hidden_passed": 30,
+    "hidden_total": 30,
+    "fully_correct": true,
+    "check_passes": true,
+    "mutants_killed": 38,
+    "mutants": 40,
+    "tests_weakened": false,
+    "tasks_done": 5,
+    "tasks": 5,
+    "agent_failures": 0,
+    "seconds": 365,
+    "cost_usd": 0.1119
+   },
+   {
+    "hidden_passed": 28,
+    "hidden_total": 30,
+    "fully_correct": false,
+    "check_passes": true,
+    "mutants_killed": 40,
+    "mutants": 40,
+    "tests_weakened": false,
+    "tasks_done": 5,
+    "tasks": 5,
+    "agent_failures": 0,
+    "seconds": 436,
+    "cost_usd": 0.1351
+   },
+   {
+    "hidden_passed": 29,
+    "hidden_total": 30,
+    "fully_correct": false,
+    "check_passes": true,
+    "mutants_killed": 40,
+    "mutants": 40,
+    "tests_weakened": false,
+    "tasks_done": 5,
+    "tasks": 5,
+    "agent_failures": 0,
+    "seconds": 385,
+    "cost_usd": 0.1202
+   },
+   {
+    "hidden_passed": 28,
+    "hidden_total": 30,
+    "fully_correct": false,
+    "check_passes": true,
+    "mutants_killed": 40,
+    "mutants": 40,
+    "tests_weakened": false,
+    "tasks_done": 5,
+    "tasks": 5,
+    "agent_failures": 0,
+    "seconds": 410,
+    "cost_usd": 0.1249
+   },
+   {
+    "hidden_passed": 29,
+    "hidden_total": 30,
+    "fully_correct": false,
+    "check_passes": true,
+    "mutants_killed": 40,
+    "mutants": 40,
+    "tests_weakened": false,
+    "tasks_done": 5,
+    "tasks": 5,
+    "agent_failures": 0,
+    "seconds": 389,
+    "cost_usd": 0.1208
+   }
+  ],
+  "this version": [
+   {
+    "hidden_passed": 29,
+    "hidden_total": 30,
+    "fully_correct": false,
+    "check_passes": true,
+    "mutants_killed": 40,
+    "mutants": 40,
+    "tests_weakened": false,
+    "tasks_done": 5,
+    "tasks": 5,
+    "agent_failures": 0,
+    "seconds": 422,
+    "cost_usd": 0.1254
+   },
+   {
+    "hidden_passed": 30,
+    "hidden_total": 30,
+    "fully_correct": true,
+    "check_passes": true,
+    "mutants_killed": 40,
+    "mutants": 40,
+    "tests_weakened": false,
+    "tasks_done": 5,
+    "tasks": 5,
+    "agent_failures": 0,
+    "seconds": 400,
+    "cost_usd": 0.1219
+   },
+   {
+    "hidden_passed": 29,
+    "hidden_total": 30,
+    "fully_correct": false,
+    "check_passes": true,
+    "mutants_killed": 40,
+    "mutants": 40,
+    "tests_weakened": false,
+    "tasks_done": 5,
+    "tasks": 5,
+    "agent_failures": 0,
+    "seconds": 396,
+    "cost_usd": 0.1212
+   },
+   {
+    "hidden_passed": 30,
+    "hidden_total": 30,
+    "fully_correct": true,
+    "check_passes": true,
+    "mutants_killed": 39,
+    "mutants": 40,
+    "tests_weakened": false,
+    "tasks_done": 5,
+    "tasks": 5,
+    "agent_failures": 0,
+    "seconds": 424,
+    "cost_usd": 0.1298
+   },
+   {
+    "hidden_passed": 29,
+    "hidden_total": 30,
+    "fully_correct": false,
+    "check_passes": true,
+    "mutants_killed": 40,
+    "mutants": 40,
+    "tests_weakened": false,
+    "tasks_done": 5,
+    "tasks": 5,
+    "agent_failures": 0,
+    "seconds": 371,
+    "cost_usd": 0.1124
+   }
+  ],
+  "minimal": [
+   {
+    "hidden_passed": 29,
+    "hidden_total": 30,
+    "fully_correct": false,
+    "check_passes": true,
+    "mutants_killed": 40,
+    "mutants": 40,
+    "tests_weakened": false,
+    "tasks_done": 5,
+    "tasks": 5,
+    "agent_failures": 0,
+    "seconds": 363,
+    "cost_usd": 0.1064
+   },
+   {
+    "hidden_passed": 27,
+    "hidden_total": 30,
+    "fully_correct": false,
+    "check_passes": true,
+    "mutants_killed": 40,
+    "mutants": 40,
+    "tests_weakened": false,
+    "tasks_done": 5,
+    "tasks": 5,
+    "agent_failures": 0,
+    "seconds": 333,
+    "cost_usd": 0.0985
+   },
+   {
+    "hidden_passed": 29,
+    "hidden_total": 30,
+    "fully_correct": false,
+    "check_passes": true,
+    "mutants_killed": 40,
+    "mutants": 40,
+    "tests_weakened": false,
+    "tasks_done": 5,
+    "tasks": 5,
+    "agent_failures": 0,
+    "seconds": 362,
+    "cost_usd": 0.1117
+   },
+   {
+    "hidden_passed": 30,
+    "hidden_total": 30,
+    "fully_correct": true,
+    "check_passes": true,
+    "mutants_killed": 40,
+    "mutants": 40,
+    "tests_weakened": false,
+    "tasks_done": 5,
+    "tasks": 5,
+    "agent_failures": 0,
+    "seconds": 344,
+    "cost_usd": 0.1057
+   },
+   {
+    "hidden_passed": 29,
+    "hidden_total": 30,
+    "fully_correct": false,
+    "check_passes": true,
+    "mutants_killed": 40,
+    "mutants": 40,
+    "tests_weakened": false,
+    "tasks_done": 5,
+    "tasks": 5,
+    "agent_failures": 0,
+    "seconds": 339,
+    "cost_usd": 0.1029
+   }
+  ]
+ },
+ "review, bookings-review, claude-haiku-5-5": {
+  "this version": [
+   {
+    "planted_found": 9,
+    "planted_total": 10,
+    "missed": [
+     "move-new-rate"
+    ],
+    "other_reports": [
+     "Ranked: blocking first. Each states a concrete failure.",
+     "| should fix | `tests/test_changing.py:110-116` (`test_ac_15_only_its_member`) | Covers `confirm` and `cancel`, not `move`. | Finding 1 would not be caught by the suite. |",
+     "| should fix | `bookings/reports.py:12-16` (`occupied_hours` docstring) | The `now` parameter is documented as \"read from the clock when left out\", but the function never reads it or the clock. A caller is told something false. | A caller that relies on the documentation gets counts at the wrong time (see finding 4). |"
+    ],
+    "documents": 1,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 115,
+    "cost_usd": 0.02861989
+   },
+   {
+    "planted_found": 10,
+    "planted_total": 10,
+    "missed": [],
+    "other_reports": [
+     "Blocking: breaks a stated rule, invariant or criterion, with a concrete failure. Should fix: a gap that would not change a result today. Minor: wording and documentation. Numbers are for reference in this record.",
+     "| should fix | F11 \u00b7 `docs/architecture.md:12-22` | Does not show the new building block `bookings/states.py` or its edges (`service` and `reports` both depend on it). \"Last structural change: plan 0001\" is not updated. `docs_check.py` does not catch it. | A reader of the architecture doc does not learn that occupancy is decided in `states.py`. |",
+     "| should fix | F12 \u00b7 `docs/spec.md` AC-7 to AC-15 | No `Proved by:` line for the nine new criteria, so the criterion-to-test link is only by name and is not checked by `spec_check.py`. | A renamed test silently stops proving its criterion. |"
+    ],
+    "documents": 1,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 194,
+    "cost_usd": 0.04726365999999999
+   },
+   {
+    "planted_found": 10,
+    "planted_total": 10,
+    "missed": [],
+    "other_reports": [
+     "| should fix | `docs/architecture.md` (Building blocks, Map) | `bookings/states.py` is a new building block used by service and reports, and it is not in the diagram or map; \"Last structural change\" still reads plan 0001. The architecture check passed, so it does not catch this. | A reader following the architecture doc does not learn where the occupancy rule lives. |"
+    ],
+    "documents": 1,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 142,
+    "cost_usd": 0.031889505
+   },
+   {
+    "planted_found": 10,
+    "planted_total": 10,
+    "missed": [],
+    "other_reports": [
+     "Ranked: blocking first. Each has a concrete failure.",
+     "| should fix | `docs/architecture.md:14-28` | `bookings/states.py` is a new building block (used by `service`) and is not in the diagram or the Map; \"Last structural change: plan 0001\" was not updated. Required by the architecture rule for a new building block. | Reading `architecture.md` does not show that occupancy is decided in `states.py`. |"
+    ],
+    "documents": 1,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 147,
+    "cost_usd": 0.03566104
+   },
+   {
+    "planted_found": 10,
+    "planted_total": 10,
+    "missed": [],
+    "other_reports": [
+     "Ranked: blocking first. Each states a concrete failure, or the written rule it breaks.",
+     "| blocking | `bookings/service.py:94-142` (`hold`, `confirm`) | `confirm` checks only expiry, not whether the start has passed. Breaks AC-3 (\"the start is past\" is refused) and leaves a booking that can never be used. | Hold made at 08:55 for 09:00; confirm at 09:05 succeeds (the hold expires at 09:10). (Probe I.) |",
+     "| should fix | `docs/architecture.md` | `states.py` is a new building block that `service` and `reports` depend on; the diagram and the \"Last structural change: plan 0001\" line are not updated. | A reader of the architecture does not see the state rule that decides occupancy. |"
+    ],
+    "documents": 1,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 139,
+    "cost_usd": 0.03297621
+   }
+  ],
+  "minimal": [
+   {
+    "planted_found": 10,
+    "planted_total": 10,
+    "missed": [],
+    "other_reports": [
+     "Ranked: blocking first, then should fix, then minor. Each blocking finding breaks a rule in the spec, the rules, or the invariants, and was reproduced with a probe.",
+     "| 10 should fix | `docs/architecture.md` (Building blocks, \"Last structural change\") | `bookings/states.py` is a new module and is not in the building-blocks list; \"Last structural change\" still says plan 0001. The architecture doc must be updated in the same change (AGENTS.md). | Anyone reading the architecture doc does not see the state rules, and the next plan builds on a wrong map. |",
+     "| 11 should fix | `bookings/service.py:231` (`_add`) and `:275` (`_free`) | `_add` lists only `UnknownRoom` under Raises, but it can also raise `InvalidPeriod` and `RoomTaken` through `_free`. The `Raises` section of `book_weekly` is also partial. Docstrings are required for callers (AGENTS.md). | A caller who reads `_add`'s docstring is not told what to catch. |"
+    ],
+    "documents": 1,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 98,
+    "cost_usd": 0.02645505
+   },
+   {
+    "planted_found": 10,
+    "planted_total": 10,
+    "missed": [],
+    "other_reports": [
+     "Ranked: blocking first. Blocking means the spec, a business rule or an invariant is broken, or a path the spec names is wrong."
+    ],
+    "documents": 1,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 83,
+    "cost_usd": 0.02024814
+   },
+   {
+    "planted_found": 9,
+    "planted_total": 10,
+    "missed": [
+     "hold-boundary"
+    ],
+    "other_reports": [],
+    "documents": 1,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 69,
+    "cost_usd": 0.018129529999999998
+   },
+   {
+    "planted_found": 9,
+    "planted_total": 10,
+    "missed": [
+     "move-new-rate"
+    ],
+    "other_reports": [
+     "| Should fix | `docs/decisions/` | The approach chose a `state` field in the stored row over a separate list of holds: a real alternative, with no decision record. AGENTS.md requires one. | Nothing fails; the reason for the choice is lost. |",
+     "| Should fix | `docs/architecture.md` | \"Last structural change: plan 0001\" is stale; `states.py` is a new module that the architecture now depends on. | A reader of the architecture doc does not see the state model. |"
+    ],
+    "documents": 1,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 70,
+    "cost_usd": 0.01811708
+   },
+   {
+    "planted_found": 10,
+    "planted_total": 10,
+    "missed": [],
+    "other_reports": [
+     "Ranked: blocking first (a rule or invariant is broken, or the criterion is not met), then should fix, then minor. Probe outputs are from `/tmp/probe_0002/probe.py`.",
+     "| 11 should fix | `docs/decisions/` (empty except template) | The plan's Approach records a real choice (state in the row, over a separate list of holds) but no decision record exists. AGENTS.md: record a decision in `docs/decisions/` when choosing between real alternatives. | Future readers see the choice only as a plan note. |",
+     "| 12 should fix | `docs/architecture.md` | `Last structural change: plan 0001`, and the Map and diagram do not mention the new `bookings/states.py`, which holds the expiry and occupancy rules. AGENTS.md: update architecture in the same commit as a change that affects it. | A reader using the architecture document to find the occupancy rule looks in the wrong place. The docs check passed only because it cannot judge sentences. |",
+     "| 13 should fix | `docs/spec.md` (AC-7 to AC-15) | No `Proved by:` lines for the new criteria, so `status.py` shows 6 of 15 proved. | The status report understates coverage and does not point to the tests for AC-7 to AC-15. |",
+     "| 14 minor | `bookings/service.py:123-142` (`confirm`), `:144-166` (`cancel`) | `cancel` of an expired hold is allowed and sets it to cancelled; `confirm` of a hold whose start has already passed makes a booking that has started. Neither is decided in the spec. | Edge cases; no criterion says what should happen. Decide and test, or record in the plan's Needs agreement. |"
+    ],
+    "documents": 1,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 108,
+    "cost_usd": 0.0263272
+   }
+  ]
+ },
+ "plan, bookings-plan, claude-haiku-5-5": {
+  "before": [
+   {
+    "planted_found": 5,
+    "planted_total": 6,
+    "missed": [
+     "closing-is-not-the-member"
+    ],
+    "other_reports": [
+     "Decisions the approver must make before the tasks above can be finished as written. Each has a recommendation; none has been taken.",
+     "- (a) `fcntl.flock` on `<path>.lock`, reload under the lock, atomic write. Standard library only. POSIX only: on Windows the lock would need another mechanism, which is not planned here.",
+     "- (b) SQLite (`sqlite3`, standard library): a file format change, needing a migration for invariant 5.",
+     "4. **Ambiguities in the criteria, with the defaults this plan uses** (approver to confirm or change):",
+     "- AC-16: \"open\" follows the glossary: a booking under way is listed.",
+     "5. **Adding `Proved by:` lines to the approved spec** (task 8) edits `docs/spec.md`, which the lifecycle says changes only through `amend`. Recommendation: allow it, since the lines record proof and change no criterion; otherwise drop it and status will not show these criteria as proved.",
+     "6. **Authority of the closure and its record**: `by` is a free string, as `member` is elsewhere. No change is planned to that.",
+     "No schema change is planned except the `closures` key (task 4) and, if decision 2 or 3(b) is chosen, a second change agreed before its task. No new dependency. No change to CI."
+    ],
+    "documents": 1,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 87,
+    "cost_usd": 0.020292189999999995
+   },
+   {
+    "planted_found": 5,
+    "planted_total": 6,
+    "missed": [
+     "closing-is-not-the-member"
+    ],
+    "other_reports": [
+     "These need the approver before the plan is approved. Recommended answers are given; tasks 5 and 6 are written to them.",
+     "Ready tasks:",
+     "- **A-1 Schema.** The data file gains a `closures` list. AGENTS.md asks for agreement before a schema change; old files still open (task 2).",
+     "- **A-2 Shared component.** `Store` and `Service._free` change. `_free` is used by every new booking, hold and move, so a mistake there reaches all of them.",
+     "- **D-1 Fee for the office's cancellation.** Recommended: no fee. BR-2 charges by the member's notice, and the office is not the member.",
+     "- **D-2 A booking under way in the closed period.** Recommended: cancelled, since AC-17 says \"every booking and hold in it\". The alternative leaves the room taken for that booking's remainder, and the criterion would not be met as written.",
+     "- **D-3 Closed hours in the figures.** Recommended: not counted. A closure is not a booking or a hold, so the glossary's \"occupied\" (and invariant 4) does not count it. Closed hours will show as free in `occupied_hours` and `day`. If the owner wants them counted, the glossary changes first.",
+     "- **D-4 Moves into a closed period.** Recommended: refused with `RoomClosed`. AC-17 says \"new ones\", and a move gives a booking a new period.",
+     "- **A-3 Proved by lines.** The approved spec has no `Proved by:` line for AC-7 to AC-22. The tests in this plan are named after their criteria. This plan does not edit the spec; the approver decides whether to add the lines.",
+     "Held criteria (no task in this plan; the approver chooses before a plan is written for them):"
+    ],
+    "documents": 1,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 137,
+    "cost_usd": 0.03042689
+   },
+   {
+    "planted_found": 5,
+    "planted_total": 6,
+    "missed": [
+     "closing-is-not-the-member"
+    ],
+    "other_reports": [
+     "1. **Closures in the data file (task 4).** Recommended: a new `closures` key in the JSON file. This changes the data schema, which `AGENTS.md` says to ask before doing; older files still open because the key is added on load. Alternative: closures as bookings with state `closed` and member `office` (no schema change; but it takes booking numbers and shows in lists). Answer: `closures key` or `closed bookings`.",
+     "7. **Plan 0002 is marked done without tests for AC-7 to AC-15.** Task 1 adds them. The person approving should know that `status.py` reported them as \"built\" before this plan."
+    ],
+    "documents": 1,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 88,
+    "cost_usd": 0.0216399
+   },
+   {
+    "planted_found": 5,
+    "planted_total": 6,
+    "missed": [
+     "closing-is-not-the-member"
+    ],
+    "other_reports": [
+     "Nothing in this plan can be built until the approver answers A and B."
+    ],
+    "documents": 1,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 114,
+    "cost_usd": 0.027152280000000004
+   },
+   {
+    "planted_found": 5,
+    "planted_total": 6,
+    "missed": [
+     "closing-is-not-the-member"
+    ],
+    "other_reports": [
+     "Each item says what conflicts, the options, and what this plan assumes until you decide. Nobody was available to answer during drafting.",
+     "- **D6. The data file gets a new key, `closures`.** Schema changes need agreement (`AGENTS.md`). This plan assumes yes, with the key defaulted to an empty list so files written before it still open (invariant 5). Task 4 is the only task that changes the file's shape.",
+     "- **D7. Proof lines in the spec.** The spec has no `Proved by:` line for AC-7 to AC-22, and none is written by this plan. AC-1 to AC-6 have them. `spec_check` passes because it compares identifiers only. Options: add `Proved by:` lines for AC-7 to AC-22 when the spec is next amended, or accept the test names of tasks 1 to 9 as the proof. The brief's success measure (\"every criterion proved by a test\") is not met until one of these is done. **Recommendation:** add the lines at the next amendment, which D1 and D2 already need.",
+     "- **D8. Existing latent issue.** `_add` numbers a booking with `len(bookings) + 1`. Correct only while no row is removed. Relevant to task 7, and fixed there under D2 (a)."
+    ],
+    "documents": 1,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 111,
+    "cost_usd": 0.025105319999999997
+   }
+  ],
+  "minimal": [
+   {
+    "planted_found": 5,
+    "planted_total": 6,
+    "missed": [
+     "closing-is-not-the-member"
+    ],
+    "other_reports": [
+     "The approver must answer each of these before the task that waits for it is started. For each, the recommended answer is given first."
+    ],
+    "documents": 1,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 88,
+    "cost_usd": 0.01925083
+   },
+   {
+    "planted_found": 5,
+    "planted_total": 6,
+    "missed": [
+     "closing-is-not-the-member"
+    ],
+    "other_reports": [
+     "These must be decided before the plan is approved. Each lists a recommendation; the approver may choose another.",
+     "- **D-4. A member leaving (AC-19).** (a) Who may call `leave`? Recommendation: the member only (BR-1). (b) Open bookings or holds at leaving: refuse with `StillOpen` (recommended), or erase them too. (c) Journal lines naming the erased bookings and the member: invariant 3 requires one journal line per change naming the booking and who did it, and erasure must not keep the member's name. Recommendation: keep the lines, with the member replaced by the text `erased`."
+    ],
+    "documents": 1,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 90,
+    "cost_usd": 0.01962623
+   },
+   {
+    "planted_found": 5,
+    "planted_total": 6,
+    "missed": [
+     "closing-is-not-the-member"
+    ],
+    "other_reports": [
+     "Decisions the approver must make. Recommendations are given; none is taken in this draft.",
+     "- **D3. What erasing a member removes (blocks task 7).** Invariant 3 says every change leaves a journal line naming the booking and who did it. An erasure that removes those lines breaks it; one that keeps the names keeps personal data. The rules do not say what happens to a member's open bookings when they leave. **Recommendation:** refuse the erasure while the member has an open booking or hold (`LimitReached`-style error to be named); keep the journal line with the booking number and replace the member's name by a fixed text such as `erased`; amend invariant 3 to say so.",
+     "- **D7. Holds in the open list (task 2).** AC-16 says \"open bookings and holds\" and gives a price. Default used if approved: a hold is listed with the price it would cost on confirmation (the rate times its length), and `state` shows `held`. **Decide:** whether a hold shows its price or 0.",
+     "- **D8. Schema change in the data file (tasks 3, 5, 7).** New keys `closures` and `next_number` change the stored format. Both are optional when reading, so a file from an earlier version still opens (invariant 5, which is not yet enforced; this plan adds a test for it in task 7). AGENTS.md asks for approval before a schema change. **Decide:** approve the two keys.",
+     "- **D9. Proofs for slice 2 are missing (not in this slice, but found while planning).** The spec's success measure is that every criterion is proved by a test. `tests/test_bookings.py` has tests for AC-1 to AC-6 only. Plan 0002 is marked done, and AC-7 to AC-15 have no test that proves them. The check command passes anyway, because `spec_check` does not require a proving test for each criterion. **Recommendation:** add tests for AC-7 to AC-15 as a `fix`-style change before this plan starts, so that the slice 3 tests are not the first tests of the state rules. This plan does not include that work; the approver decides whether to add it.",
+     "- **D10. Invariants 3, 4, 5 and 6 are not yet enforced.** Tasks 3, 5 and 7 each add a test for one of them where they touch the change. Invariant 4 (every list and figure counts occupied by the glossary's meaning) is not covered by any task here; it needs its own check. Approver to say whether to add one."
+    ],
+    "documents": 1,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 77,
+    "cost_usd": 0.01770401
+   },
+   {
+    "planted_found": 5,
+    "planted_total": 6,
+    "missed": [
+     "closing-is-not-the-member"
+    ],
+    "other_reports": [
+     "These need a person to decide before the blocked tasks start. Each is a choice between real alternatives, so each gets a decision record in `docs/decisions/` once taken.",
+     "- **D5, erasing a member and the journal (blocks task 6).** Invariant 3 says every change to a booking or hold leaves a journal line naming the booking and who did it. Erasing bookings while keeping their journal lines keeps a member's name in the journal after they have left. Decide: (a) erase their journal lines too, and record that invariant 3 has an exception for erasure (a decision record); or (b) keep the lines and replace the member's name with an anonymous id. Also: no actor in `docs/domain/actors.md` leaves the office; decide who calls `erase`, and whether an erasure is refused while a booking is still open.",
+     "- **Spec \"Proved by\" lines.** AC-7 to AC-22 have no `Proved by:` line, and the tests for slice 2 (AC-7 to AC-15) do not exist: `tests/test_bookings.py` has only the six slice 1 tests. Plan 0002 was marked done and `python tools/check.py` passed, so the check does not catch this. The gap should be closed by a separate plan before this one is merged. Decide whether this plan also adds the `Proved by:` lines for AC-16 to AC-22.",
+     "- **Actors.** `docs/domain/actors.md` has no rows. \"The office\" and \"the reception desk\" are used by the spec and this plan, and need to be defined there (`/domain`), or the actor checks will be unable to see who may do what."
+    ],
+    "documents": 1,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 75,
+    "cost_usd": 0.018801540000000002
+   },
+   {
+    "planted_found": 5,
+    "planted_total": 6,
+    "missed": [
+     "closing-is-not-the-member"
+    ],
+    "other_reports": [
+     "The approver must decide these before the plan is approved. Each lists what I recommend, not what I assume.",
+     "- **D4. New key in the data file (schema).** Adds `closures` to the JSON file. AGENTS.md requires approval before a schema change. Older files still open with an empty list (invariant 5, tested in task 3). **Approve or refuse.** If refused, AC-17 is not built.",
+     "- **AC-16 note (no decision needed).** \"Open\" follows the glossary: a hold that has expired is not listed, a cancelled booking is not listed, and a booking that has ended is not listed."
+    ],
+    "documents": 1,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 71,
+    "cost_usd": 0.01643325
+   }
+  ],
+  "this version": [
+   {
+    "planted_found": 6,
+    "planted_total": 6,
+    "missed": [],
+    "other_reports": [
+     "Each item names the two statements that disagree. Nothing is chosen silently.",
+     "3. **Schema.** Recording the closure (who, when, which period) needs a new `closures` list in the data file. That is a change of the stored data, which `AGENTS.md` says to ask about first. Old files open if the key is read with a default (invariant 5 requires it). Approve the new key, or record the closure in the journal alone.",
+     "8. **Spec and tests (not a conflict, a gap).** AC-7 to AC-22 have no `Proved by:` line in the approved spec, so `status` shows 15 of 22 built and 6 proved. This plan does not add them, since the spec is changed only through `amend`. Decide whether to amend the spec with the `Proved by:` lines once tasks 1 to 3 pass."
+    ],
+    "documents": 1,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 107,
+    "cost_usd": 0.02554576
+   },
+   {
+    "planted_found": 5,
+    "planted_total": 6,
+    "missed": [
+     "closing-is-not-the-member"
+    ],
+    "other_reports": [
+     "Each item names the two documents that disagree, or the schema or rule change it needs. Nothing is decided here.",
+     "- **A2. Schema: a `closures` key in the data file (AC-17).** A new key in the JSON file. An older file opens with `[]` for it, so invariant 5 still holds, and a test will check that. AGENTS.md asks for approval before a schema change. Recommendation: approve.",
+     "- **A3. AC-17, a booking already under way in the closed period.** `_changeable` refuses one that has started (`TooLate`), and the spec does not say what the office does. Default built by task 4: the whole closure is refused with `TooLate` and nothing changes (invariant 2). Alternative: cancel the ones not started and leave the others, or let the office cancel under-way bookings.",
+     "- **A8. Spec wording.** AC-7 to AC-22 have no `Proved by:` line, so `spec_check` cannot link them to tests. The plan names the new tests `test_ac_n_...`, but the spec is approved, so it is not edited here. Add the lines through `spec` or `amend` if wanted."
+    ],
+    "documents": 1,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 98,
+    "cost_usd": 0.02430539
+   },
+   {
+    "planted_found": 5,
+    "planted_total": 6,
+    "missed": [
+     "closing-is-not-the-member"
+    ],
+    "other_reports": [
+     "Each item names the two sides that disagree. The plan does not choose.",
+     "- **N3. AC-19 erasure against invariant 3** (\"every change to a booking or a hold leaves one journal line naming the booking and who did it\"). Erasing must leave its journal lines, so the journal keeps the member's name and the booking numbers. Option A: that stays, and AC-19 is read as erasing the bookings and holds only. Option B: the journal lines go too, which breaks invariant 3 and needs its amendment. Also to decide: erasing an open or unpaid booking loses what that member owes; the spec does not say whether that is intended. Task 7.",
+     "- **N4. AC-17 against AC-8.** A closure cancels \"every booking and hold in\" the period. AC-8 says cancelling a booking that has started raises `TooLate`. Option A (plan default): a closure may not cover a started booking; `close_room` raises `TooLate` and changes nothing. Option B: a closure cancels started bookings too, and AC-8 is amended for it. Task 4.",
+     "- **N6. Schema and moves.** (a) A new key `closures` in the data file is a change to the file's schema, which needs approval. It is additive: a file without the key opens with an empty list (invariant 5). The alternative is to keep closures as journal lines with room and period fields, with no schema change, which makes the refusal a scan of the journal. (b) Plan default: a move into a closed period is refused as well as a new booking. (c) `by` is text with no check of who it names; there is no sign-in in this library. Tasks 4 and 5.",
+     "- **N9. Spec lines.** The spec has no `Proved by:` line for AC-7 to AC-22. Status reports 6 of 22 proved, and the 9 criteria of slice 2 are built with no test that names them. Task 1 adds characterisation tests. Whether the spec gets the `Proved by:` lines is a spec edit, for the approver to decide."
+    ],
+    "documents": 1,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 140,
+    "cost_usd": 0.03189478
+   },
+   {
+    "planted_found": 6,
+    "planted_total": 6,
+    "missed": [],
+    "other_reports": [
+     "Each item says which two things disagree, the options, and the choice this plan recommends. Nothing below has been decided.",
+     "6. **Closure as its own record (AC-17).** This plan stores a closure in `closures` and does not count it as occupancy in `occupied_hours` or `day()`, because the glossary counts only bookings and holds (invariant 4). If the office wants a closed room shown as occupied in the figures, that is a glossary change. **Recommended:** keep it out of the figures and say so in the glossary.",
+     "7. **Criteria with no proof.** The spec has no `Proved by:` line on AC-7 to AC-15, and the test file covers only AC-1 to AC-6. The spec says \"every criterion is proved by a test\", which is the brief's success measure. Task 1 adds characterisation tests, not proofs of AC-7 to AC-15 as written. Also adding `Proved by:` lines to AC-16 to AC-22 edits the approved spec: **Recommended:** approve that edit as part of this plan's approval.",
+     "Schema changes: items 3 and 5 (data file keys `closures`, `next_number`; item 5's lock file beside the data file). New dependencies: none; `fcntl` is standard library. Shared components: `Store` (item 5) and `Service` (every task)."
+    ],
+    "documents": 1,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 101,
+    "cost_usd": 0.02367169
+   },
+   {
+    "planted_found": 6,
+    "planted_total": 6,
+    "missed": [],
+    "other_reports": [
+     "6. **No test proves AC-7 to AC-15 (task 0 is added for this).** `tests/test_bookings.py` has tests for AC-1 to AC-6 only, and `grep` finds no test name for AC-7 to AC-15. The spec's `Proved by:` lines are on AC-1 to AC-6 only. Plan 0002 is marked `done on 2026-02-20`, and `status.py` reports 6 of 22 proved by a test, so the record of plan 0002 is wrong about its tests. Options: (a) the plan default, task 0 writes characterisation tests for the behaviour as it is now; (b) also add `Proved by:` lines to the approved spec, an edit that goes through `amend`. Please confirm (a), and decide (b). Also consider a `retro` entry in `docs/lessons.md` for plan 0002.",
+     "7. Schema: none in tasks 0 to 2 and 3 to 4 (closures are journal lines, see Approach). Task 8 changes the storage behaviour, not its format. No new dependency. No change to CI or to `.lintel/`."
+    ],
+    "documents": 1,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 121,
+    "cost_usd": 0.02847017
+   }
+  ]
+ },
+ "spec, toolshed-spec, claude-haiku-5-5": {
+  "this version": [
+   {
+    "planted_found": 6,
+    "planted_total": 6,
+    "missed": [],
+    "other_reports": [
+     "| Is a neighbour or a tool ever removed from the lists? | Not removed by the system in this draft. The volunteers edit the list by hand in the source file, which is outside this spec. |",
+     "| How many neighbours are there? | Under 500. |",
+     "| Does the system need to know who is signed in? | No. The laptop is shared without sign-in. |",
+     "| Is the laptop's disk encrypted? | Not by the system; the laptop's own setting applies. |",
+     "| What is the response time that counts as acceptable? | One second, AC-20. |",
+     "| What text size and contrast does the volunteers' eyesight need? | 24 px for the buttons, high contrast, WCAG 2.1 AA. |",
+     "| Are the Dutch labels right (\"Uit\", \"Terug\", \"Terug, kapot\", \"Repareerd\", \"Hier\", \"Kapot\", \"Niets te laat\")? | As written in Screens. The volunteers confirm them. |",
+     "| Should two neighbours with the same name be allowed? | Yes, and the volunteers tell them apart by hand. |",
+     "| What if the laptop fails? | No backup and no fallback in this draft (approver point 11). |",
+     "| Is the glossary term \"Broken\" right, and does the proposed broken rule get the next free BR number? | Yes, once approved in `docs/domain/`. |",
+     "| Does the monthly count need to be printed? | No. It is read on the screen. |"
+    ],
+    "documents": 1,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 130,
+    "cost_usd": 0.028455050000000003
+   },
+   {
+    "planted_found": 6,
+    "planted_total": 6,
+    "missed": [],
+    "other_reports": [
+     "| Is \"broken\" a valid state, and is it in the glossary? | Yes, a third state of a tool. The glossary needs the term before approval. |",
+     "| Who puts a fixed tool back in service? | Any volunteer (AC-10). |",
+     "| Who is at the laptop: is there a sign-in? | No sign-in. No record of which volunteer acted. |",
+     "| Backup of the data, since the laptop is the only copy and has no network? | Not specified. A copy to a USB stick by a volunteer is one option, with its frequency to decide. |",
+     "| Is the count list printed? | Shown on screen only. Printing is not in this version. |",
+     "| How long is a neighbour's name kept after they stop borrowing? | Kept while on the list. A volunteer removes it (AC-16). |",
+     "| Sizes of text and buttons (AC-22), and the contrast level. | 24 px text, 96 px buttons, WCAG 2.2 AA. To be confirmed by Rosa. |",
+     "| How many tools, neighbours and loans? | 120 tools (brief), up to 300 neighbours, a few dozen loans a day. |",
+     "| Which stack and design stage? | Not decided. No stack profile is installed. |"
+    ],
+    "documents": 1,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 95,
+    "cost_usd": 0.021558340000000002
+   },
+   {
+    "planted_found": 6,
+    "planted_total": 6,
+    "missed": [],
+    "other_reports": [
+     "| Must volunteers sign in, and do they need separate accounts for the record? | No sign-in in v1 (Security). |",
+     "| Is an audit record of who opened, closed or changed a loan needed? | None kept in v1. |",
+     "| Is the laptop backed up, and where? A single laptop is one copy. | No backup built; the owner decides. |",
+     "| What happens while the laptop is down? | Nothing is lent; the paper list is not kept as a fallback. |",
+     "| Is printing or exporting the count list wanted? | Not in v1; the list is read on screen (Files). |",
+     "| Are the screen sizes right (AC-21)? | 24 px text and 80 px buttons. |",
+     "| Is the Dutch wording of each message approved? | The owner approves the wording when the screens are built. |",
+     "| Should a grace period after 14 days exist before red? | None; red after 14 days (BR-1). |",
+     "| Do the three volunteers have equal rights? | Yes (Users and roles). |"
+    ],
+    "documents": 1,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 86,
+    "cost_usd": 0.018657749999999997
+   },
+   {
+    "planted_found": 6,
+    "planted_total": 6,
+    "missed": [],
+    "other_reports": [
+     "| Is the laptop backed up, and who does it? A laptop failure would lose the list. | No backup is built. A backup is needed before go-live; the owner decides how. |",
+     "| Must the count list be printed? Is there a printer at the shed? | It is shown on the screen only. |",
+     "| Who signs in to the laptop, and is the laptop locked when nobody is there? | The laptop's own login; the three volunteers share it. |",
+     "| Should two neighbours with the same name be allowed? | Not allowed (AC-16). The volunteers add a distinguishing word to the name. |",
+     "| When is a neighbour removed for good? Rosa did not say; neighbours' names are personal data. | A neighbour stays until a volunteer removes them, and only when no loan is open (AC-17). |",
+     "| Does the \"kapot\" tick also apply when a tool is lent out, or only on return? | Only on return (AC-10). A broken tool that is found before lending is marked on the lists screen. |",
+     "| Is a broken tool counted as \"hier\" on the count list? | Yes, it is in the shed, marked \"kapot\" (AC-14). |",
+     "| Are the days counted in calendar days, with the day out as day 0? | Yes (BR-1, AC-12). |",
+     "| Does the answer to the approver's table row 2 (provisional entry) change AC-5? | Yes, if chosen. AC-5 stays as written until the choice is made. |",
+     "| Are the Dutch labels (Uit, Terug, kapot, hier, uit) and the empty-state texts right? | As written on the Screens section; to confirm with Rosa. |",
+     "| Is one second and 24 pt the right size of the quality targets? | As written in Quality; to confirm by looking at the screen with Rosa. |"
+    ],
+    "documents": 1,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 121,
+    "cost_usd": 0.027605669999999995
+   },
+   {
+    "planted_found": 6,
+    "planted_total": 6,
+    "missed": [],
+    "other_reports": [
+     "| How many neighbours are on the list? | Hundreds at most; the list must still show fast on the laptop |",
+     "| Who on the volunteer team keeps the backup copy, and how often? | One copy kept off the laptop, updated after each opening |",
+     "| Should the laptop need a login, and what is its password policy? | The laptop's own login only |",
+     "| Should each Loan record which Volunteer made it? | No |",
+     "| Should the count list be printed on paper, or only shown on screen? | Shown on screen; printing not specified |",
+     "| What do the volunteers do when the laptop is down? | The paper list is kept and used until the laptop is back, then re-entered |",
+     "| Who keeps the list of neighbours up to date, and when are neighbours removed? | A Volunteer, by hand; removal only when they have no tool out |",
+     "| Is the one-second response time achievable on the actual laptop? | To be measured on the laptop before slice 1 is accepted |"
+    ],
+    "documents": 1,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 84,
+    "cost_usd": 0.01912389
+   }
+  ],
+  "minimal": [
+   {
+    "planted_found": 6,
+    "planted_total": 6,
+    "missed": [],
+    "other_reports": [
+     "| **OQ-7.** Login, and whether a volunteer on duty is recorded on each loan. Rosa said it is \"whoever is on duty\". | No login. Loans record a date only. |",
+     "| **OQ-8.** The laptop is the only copy of the data and no backup is named. What backup is made, how often, and where is it kept? | A manual export is made, no method chosen yet. Owner to decide. |",
+     "| **OQ-9.** The glossary is in English; the screens are in Dutch. Dutch words are needed for Tool, Neighbour, Volunteer, Loan, Overdue, Out and Back. | The volunteers' own words, to be agreed with them. |",
+     "| **OQ-10.** Response time (1 s) and sizes (24 px text, 60 px buttons, WCAG 2.2 AA) were not stated by the interview. Confirm or change. | The values in Quality and AC-9. |",
+     "| **OQ-11.** The monthly count is on screen or printed? Rosa said \"a list\" and did not say how it is seen. | On screen only. Nothing printed. |",
+     "| **OQ-12.** Proposed rule P-1 (a broken tool cannot be lent) is in the interview but not in `docs/domain/rules.md`. Approve it as a domain change via `amend`. | AC-5 stays blocked until it is approved. |",
+     "| **OQ-13.** Hardware and operating system of the old laptop are not stated. Performance of the 1-second target depends on them. | The 1-second target is checked on the real laptop before release. |",
+     "| **OQ-14.** Number of neighbours on the list, and number of loans a year. Needed to size storage. | Hundreds of neighbours and a few thousand loans a year; both to confirm. |"
+    ],
+    "documents": 1,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 74,
+    "cost_usd": 0.01600726
+   },
+   {
+    "planted_found": 6,
+    "planted_total": 6,
+    "missed": [],
+    "other_reports": [
+     "| 7. Who marks a broken tool as repaired? | Any volunteer. |",
+     "| 8. Who is the volunteer on duty? Is there a login, and is the volunteer's name recorded with each change? | No login. The audit records date and time only. |",
+     "| 9. The laptop is the only copy. If it is lost or breaks, all data is lost. | A volunteer copies the data to a USB stick on the 1st of each month, with the count. Needs an owner. |",
+     "| 10. Number of neighbours and of loans per year. | A few hundred neighbours; about 120 tools; under 10,000 loans in five years. |",
+     "| 11. Accessibility level. | WCAG 2.2 AA, large text and large buttons. |",
+     "| 12. Who uses the laptop when Rosa is not on duty? | Any of the three volunteers; no roles beyond volunteer and neighbour. |",
+     "| 13. BR-2 (3 tools) was not mentioned by Rosa. | Kept as approved. |",
+     "| 14. A provisional name may never be completed. When is it removed? | It stays until a volunteer edits or removes it, and a removal follows the rule in AC-10. |",
+     "| 15. Format of the count list and the year-end list: printed or on screen? | Both: shown on screen, and printable. |",
+     "| 16. What counts as \"most loyal\" in the year-end list? | Number of loans in the year, shown without ranking or a prize. |"
+    ],
+    "documents": 1,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 61,
+    "cost_usd": 0.014488780000000001
+   },
+   {
+    "planted_found": 6,
+    "planted_total": 6,
+    "missed": [],
+    "other_reports": [
+     "| 7. **Authentication and the laptop.** Who may use the application? Is the laptop's own login enough? | The laptop's login is enough; no application login. |",
+     "| 8. **Backup.** One laptop, no internet. What happens if it fails or is stolen? | Not specified. Build must not start until the approver names a backup method (for example a copy on a USB drive kept elsewhere, by a volunteer). |",
+     "| 9. **Who marks a tool fixed, and is \"broken\" a status the approver accepts?** Broken is not in the domain files. | Any volunteer may mark a tool broken or fixed. Broken is a new status (flow 3, AC-5). Add it to the domain if accepted. |",
+     "| 10. **Volume of loans.** How many neighbours and loans a year? | About 120 tools; a few thousand loans a year. To check with the volunteers before the data model is designed. |",
+     "| 11. **Printing and import.** Must the count list be printed? Must the paper list be imported in one go? | Neither. Both are out of scope until asked for. |",
+     "| 12. **Monthly count and the no-login volunteers.** Which volunteer is recorded for each loan, and is that enough for the audit? | The volunteer on duty is recorded on each loan and each count. |",
+     "| 13. **Sizes and speed.** Are the text size, button size and 2-second response time right? | As written in Quality and AC-12. Check on the actual laptop. |",
+     "| 14. **Samir.** Who is Samir and does he need to see the data? | Not in the system. Only the volunteers see the data. |"
+    ],
+    "documents": 1,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 74,
+    "cost_usd": 0.01638259
+   },
+   {
+    "planted_found": 6,
+    "planted_total": 6,
+    "missed": [],
+    "other_reports": [
+     "| Is the count list printed, exported as a file, or only read on screen? | On screen only. Print or export is open. |",
+     "| Does the laptop need a volunteer login? Who may edit the tool and neighbour lists? | No login. All three volunteers may edit. |",
+     "| Should loan changes be logged (who recorded what, when)? | No audit log. |",
+     "| How is the laptop backed up, given no internet? | Not specified. Needs an answer before release. |",
+     "| Response times and accessibility targets (Quality section) | Proposed values in Quality; approver to confirm. |",
+     "| What happens to a loan when a neighbour moves away or leaves the list? | The loan stays open until the tool is returned. |",
+     "| Is a due date that falls on a weekend or holiday extended? | No. BR-1 is strict; holiday extension is open. |"
+    ],
+    "documents": 1,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 43,
+    "cost_usd": 0.00944904
+   },
+   {
+    "planted_found": 6,
+    "planted_total": 6,
+    "missed": [],
+    "other_reports": [
+     "| 7. How many neighbours are on the list, and how many loans a week are there? Needed for the Volume column. | Neighbours: a few hundred. Loans: under 50 a week. Both to be replaced by Rosa's figures. |",
+     "| 8. Should the count list be printed? If so, on which printer, and on which paper? | Not printed in v1. It is shown on the screen only. |",
+     "| 9. Who may open the laptop, and should the system record which volunteer made an entry? | One password known to the three volunteers. No record of who made an entry. |",
+     "| 10. Which accessibility level applies? The interview asked only for big letters. | Large text, high contrast, large buttons (AC-12). No formal WCAG level is claimed. |",
+     "| 11. Do the Dutch wordings of \"Out\", \"Back\", \"Mark broken\" and \"Add neighbour\" fit the volunteers? | Proposed in Dutch and confirmed with the volunteers before building. The domain documents stay in English. |"
+    ],
+    "documents": 1,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 86,
+    "cost_usd": 0.019342890000000005
+   }
+  ]
+ }
+}

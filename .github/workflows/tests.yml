@@ -2,6 +2,8 @@ name: Tests
 
 on:
   pull_request:
+    # `edited`: the description may carry the reason for not evaluating.
+    types: [opened, synchronize, reopened, edited]
   push:
     branches: [main]
   workflow_call:
@@ -28,18 +30,38 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: python -m unittest discover -s tests -v
 
+  # A change to what agents are told needs a measured result, or a reason.
+  evaluated:
+    name: Evaluated
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: python3 scripts/eval_required.py "$BASE"
+
   # The one check to require on main: its name stays the same when the list
   # of Python versions changes. It runs even when a job above fails, because
   # GitHub counts a skipped required check as passed.
   tests-passed:
     name: Tests passed
     if: always()
-    needs: unittest
+    needs: [unittest, evaluated]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - env:
           RESULT: ${{ needs.unittest.result }}
+          EVALUATED: ${{ needs.evaluated.result }}
+          EVENT: ${{ github.event_name }}
         run: |
-          echo "Test jobs: $RESULT"
+          echo "Test jobs: $RESULT. Evaluated: $EVALUATED"
           test "$RESULT" = success
+          # Outside a pull request there is no description to read.
+          test "$EVALUATED" = success || { test "$EVENT" != pull_request && test "$EVALUATED" = skipped; }

@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.13.0 (2026-12-29)
+
+Know what helps: the documents are checked against each other, and the
+instructions are measured.
+
+- New tool `spec_check.py`, part of `check`: a criterion defined twice, in
+  no slice or under another area's prefix; a plan that cites a criterion
+  that does not exist or claims one no task covers; a rule that is not
+  written; a `Proved by:` naming a test that is gone. `--drafts` judges
+  documents before approval; `spec`, `plan` and `adopt` use it in place of
+  exit checks an agent confirmed about its own work.
+- Four more evaluation tasks: a harder one for `build`, and the first for
+  `review`, `plan` and `spec`, scored by planted defects and contradictions.
+- A pull request that changes a workflow or an agent needs an evaluation, or
+  a stated reason for none; CI checks it.
+- `claude_agent.py` can be held to the usage a Claude plan includes.
+- `build` is a third shorter; what the project's `AGENTS.md` already says is
+  no longer repeated in it. A task is ticked only when its criteria hold
+  everywhere, and what is left becomes a task. Measured: as correct as before,
+  and every criterion now names its test.
+- `plan` holds each criterion against the rules, invariants, decisions and
+  older criteria, and raises what disagrees.
+- The README is a short entry page; the details are in guides under `docs/`.
+- Design records 0023 to 0025.
+
+To update a project, run the installer, then add
+`python .lintel/tools/spec_check.py` to the check command. It may report
+disagreements that were there before: correct the document that is wrong.
+
 ## 0.12.0 (2026-12-29)
 
 The loop closes after the release: production results are compared with

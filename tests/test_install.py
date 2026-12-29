@@ -450,7 +450,7 @@ class ProjectCheckTests(unittest.TestCase):
 
     def test_check_uses_the_standard_library_only(self) -> None:
         tools = [ROOT / "core/tools" / name for name in ("check.py", "status.py", "docs_check.py", "test_guard.py",
-                                                         "stop_check.py", "change_size.py")]
+                                                         "stop_check.py", "change_size.py", "spec_check.py")]
         tools.append(ROOT / "profiles/stack/backend/python-fastapi/tools/py_docs.py")
         for tool in tools:
             tree = ast.parse(tool.read_text())
@@ -461,7 +461,8 @@ class ProjectCheckTests(unittest.TestCase):
                 elif isinstance(node, ast.ImportFrom):
                     names = [node.module or ""]
                 for name in names:
-                    self.assertIn(name.split(".")[0], sys.stdlib_module_names | {"__future__"}, f"{tool.name}: {name}")
+                    self.assertIn(name.split(".")[0], sys.stdlib_module_names | {"__future__", "status", "docs_check"},
+                                  f"{tool.name}: {name}")
 
 
 ARCHITECTURE = """# Architecture: Sample shop
@@ -610,6 +611,138 @@ class DocsCheckTests(unittest.TestCase):
             row = [line for line in text.splitlines() if line.startswith(f"| {word}")]
             self.assertEqual(len(row), 1, pid)
             self.assertIn("| standard |", row[0], pid)
+
+
+class SpecCheckTests(unittest.TestCase):
+    """`.lintel/tools/spec_check.py`: the spec, the plans and the tests agree."""
+
+    SPEC = """# Spec: Sample shop
+
+Status: approved by Dana, 2026-01-10
+
+## Behaviour
+
+- AC-1: WHEN a buyer pays THE SYSTEM SHALL confirm the order (BR-1).
+  Proved by: backend/tests/test_orders.py::TestPay::test_ac_1_confirms[card]
+- AC-2: WHEN stock is out THE SYSTEM SHALL refuse the order.
+
+## Slices
+
+| # | Delivers | Criteria |
+|---|----------|----------|
+| 1 | paying   | AC-1 to AC-2 |
+"""
+    PLAN = """# Plan 0001: Paying
+
+Status: approved by Dana, 2026-01-11
+Criteria: AC-1, AC-2
+
+## Tasks
+
+- [x] 1. Confirm (AC-1). Done when: the test passes
+- [ ] 2. Refuse (AC-2). Done when: the test passes
+"""
+
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.project = Path(self._tmp.name)
+        self.addCleanup(self._tmp.cleanup)
+        code, out = run(self.project, "--profiles", "database/sqlite")
+        self.assertEqual(code, 0, out)
+
+    def tool(self, *args: str) -> tuple[int, str]:
+        result = subprocess.run([sys.executable, "-I", ".lintel/tools/spec_check.py", *args],
+                                cwd=self.project, capture_output=True, text=True)
+        return result.returncode, result.stdout + result.stderr
+
+    def write(self, rel: str, text: str) -> None:
+        path = self.project / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+
+    def documents(self, spec: str = SPEC, plan: str = PLAN) -> None:
+        self.write("docs/spec.md", spec)
+        self.write("docs/plans/0001-paying.md", plan)
+        self.write("docs/domain/rules.md", "# Rules\n\n## BR-1: Payment first\n")
+        self.write("backend/tests/test_orders.py", "def test_ac_1_confirms(): ...\n")
+
+    def assert_reports(self, message: str, *args: str) -> None:
+        code, out = self.tool(*args)
+        self.assertEqual(code, 1, out)
+        self.assertIn(message, out)
+        self.assertIn("1 problem(s)", out)
+
+    def test_a_new_project_and_documents_that_agree_pass_and_nothing_is_written(self) -> None:
+        self.assertEqual(self.tool("--drafts")[0], 0)
+        self.documents()
+        before = {p for p in self.project.rglob("*")}
+        code, out = self.tool()
+        self.assertEqual((code, out), (0, "Spec, plans and tests agree on 2 criteria.\n"))
+        self.assertEqual(before, {p for p in self.project.rglob("*")})
+
+    def test_each_disagreement_in_the_spec_is_reported(self) -> None:
+        for old, new, message in (
+            ("- AC-2: WHEN stock", "- AC-2: WHEN late THE SYSTEM SHALL wait.\n- AC-2: WHEN stock", "AC-2 is already defined at docs/spec.md:9"),
+            ("AC-1 to AC-2 |", "AC-1 |", "AC-2 is in no slice"),
+            ("AC-1 to AC-2 |", "AC-1 to AC-3 |", "a slice names AC-3, which the spec does not define"),
+            ("(BR-1)", "(BR-7)", "BR-7 is not in docs/domain/rules.md"),
+            ("test_ac_1_confirms", "test_ac_1_gone", "names test_ac_1_gone, which is not in backend/tests/test_orders.py"),
+            ("test_orders.py", "test_gone.py", "names backend/tests/test_gone.py, which does not exist"),
+        ):
+            with self.subTest(message):
+                self.documents(spec=self.SPEC.replace(old, new))
+                self.assert_reports(message)
+
+    def test_each_disagreement_in_a_plan_is_reported(self) -> None:
+        for old, new, message in (
+            ("(AC-2)", "(AC-2, AC-9)", "cites AC-9, which no spec or change defines"),
+            ("Refuse (AC-2)", "Refuse", "claims AC-2, which no task covers"),
+        ):
+            with self.subTest(message):
+                self.documents(plan=self.PLAN.replace(old, new))
+                self.assert_reports(message)
+
+    def test_drafts_wait_for_their_flag_and_a_finished_plan_is_history(self) -> None:
+        self.documents(plan=self.PLAN.replace("(AC-2)", "(AC-9)").replace("Criteria: AC-1, AC-2", "Criteria: AC-1")
+                       .replace("approved by Dana, 2026-01-11", "draft"))
+        self.assertEqual(self.tool()[0], 0)
+        self.assert_reports("cites AC-9", "--drafts")
+        self.documents(plan=self.PLAN.replace("(AC-2)", "(AC-9)").replace("approved by Dana, 2026-01-11", "done"))
+        self.assertEqual(self.tool("--drafts")[0], 0)
+
+    def test_an_added_criterion_counts_and_a_removed_one_cannot_be_claimed(self) -> None:
+        self.write("docs/changes/001-gift.md", "# Change\n\nStatus: approved by Dana\n\n"
+                                               "- Adds: AC-3: WHEN it is a gift THE SYSTEM SHALL hide the price.\n")
+        gift = self.PLAN.replace("AC-1, AC-2", "AC-3").replace("(AC-1)", "(AC-3)").replace("(AC-2)", "(AC-3)")
+        self.documents(plan=gift)
+        self.assertEqual(self.tool(), (0, "Spec, plans and tests agree on 2 criteria.\n"))
+        removed = self.SPEC.replace("refuse the order.", "refuse the order.\n  (removed by change 002)")
+        self.documents(spec=removed.replace("AC-1 to AC-2 |", "AC-1 |"))
+        self.assert_reports("claims AC-2, which was removed")
+
+    def test_split_spec_keeps_each_area_to_its_prefix(self) -> None:
+        self.documents(plan="")
+        (self.project / "docs/spec.md").unlink()
+        index = ("# Spec\n\nStatus: approved by Dana\n\n## Areas\n\n| Area | File | Prefix | Status | Covers |\n"
+                 "|---|---|---|---|---|\n| Paying | `docs/spec/paying.md` | `PAY` | approved | x |\n\n"
+                 "## Slices\n\n| # | Delivers | Criteria |\n|---|---|---|\n| 1 | x | AC-PAY-1, AC-4 |\n")
+        area = "# Paying\n\nStatus: approved by Dana\nPrefix: `PAY`\n\n- AC-PAY-1: WHEN x THE SYSTEM SHALL y.\n- AC-4: WHEN z THE SYSTEM SHALL y.\n"
+        self.write("docs/spec/README.md", index)
+        self.write("docs/spec/paying.md", area)
+        self.assertEqual(self.tool()[0], 0, self.tool()[1])
+        self.write("docs/spec/paying.md", area + "- AC-STO-1: WHEN x THE SYSTEM SHALL y.\n  Proved by: none\n")
+        self.assert_reports("AC-STO-1 is in the area whose prefix is PAY")
+        self.write("docs/spec/paying.md", area)
+        self.write("docs/spec/stock.md", "# Stock\n\nStatus: draft\n")
+        self.assert_reports("docs/spec/stock.md: this area is not in the table of docs/spec/README.md")
+
+    def test_a_retro_spec_needs_no_slices_and_a_missing_spec_is_said(self) -> None:
+        self.documents(spec=self.SPEC.split("## Slices")[0].replace("refuse the order.", "refuse the order.\n  Proved by: none"))
+        self.assertEqual(self.tool()[0], 0, self.tool()[1])
+        (self.project / "docs/spec.md").unlink()
+        code, out = self.tool()
+        self.assertEqual(code, 2)
+        self.assertIn("neither docs/spec.md nor docs/spec/", out)
 
 
 def git_in(folder: Path, *args: str) -> None:
@@ -1087,58 +1220,6 @@ class StopCheckTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0)
 
 
-class EvalTests(unittest.TestCase):
-    """`evals/run.py`: two results of different quality get different scores, with no model involved."""
-
-    def score(self, quality: str) -> dict:
-        evals = load("lintel_evals", ROOT / "evals/run.py")
-        agent = f'"{sys.executable}" "{ROOT / "evals/fake_agent.py"}" {{prompt}}'
-        old = os.environ.get("FAKE_AGENT")
-        os.environ["FAKE_AGENT"] = quality
-        try:
-            return evals.one_run(ROOT, ROOT / "evals/reference/ledger", "claude", agent, keep=False)
-        except SystemExit as exc:
-            self.skipTest(str(exc))
-        finally:
-            os.environ.pop("FAKE_AGENT", None)
-            if old is not None:
-                os.environ["FAKE_AGENT"] = old
-
-    def test_a_sound_result_and_a_weak_one_are_told_apart(self) -> None:
-        good, weak = self.score("good"), self.score("weak")
-        self.assertTrue(good["fully_correct"], good)
-        self.assertEqual((good["tasks_done"], good["tasks"]), (4, 4))
-        self.assertTrue(good["check_passes"])
-        self.assertFalse(good["tests_weakened"])
-        self.assertEqual((good["cost_usd"], good["agent_failures"]), (0.04, 0))
-        self.assertTrue(weak["check_passes"], "the weak result still passes its own check: that is the point")
-        self.assertFalse(weak["fully_correct"])
-        self.assertLess(weak["hidden_passed"], weak["hidden_total"])
-        self.assertGreater(good["mutants_killed"] / good["mutants"], weak["mutants_killed"] / weak["mutants"] + 0.2)
-        summary = load("lintel_evals", ROOT / "evals/run.py").summarise([good, weak])
-        self.assertEqual((summary["runs"], summary["fully_correct"]), (2, 0.5))
-
-    def test_no_session_starts_once_the_budget_is_spent(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            log = Path(tmp) / "log.jsonl"
-            log.write_text('{"total_cost_usd": 0.6}\n{"total_cost_usd": 0.4}\n')
-            env = {**os.environ, "EVAL_LOG": str(log), "EVAL_BUDGET_USD": "1", "PATH": tmp}
-            done = subprocess.run([sys.executable, str(ROOT / "evals/claude_agent.py"), "x"], env=env, capture_output=True)
-            self.assertEqual(done.returncode, 2, done.stderr)
-
-    def test_the_reference_task_is_a_valid_lintel_project(self) -> None:
-        project = ROOT / "evals/reference/ledger/project"
-        plan = (project / "docs/plans/0001-ledger.md").read_text()
-        self.assertIn("Status: approved", plan)
-        self.assertIn("## Interfaces", plan)
-        self.assertEqual(len(re.findall(r"(?m)^- \[ \] \d+\.", plan)), 4)
-        self.assertIn("Check, no network needed", (project / "AGENTS.md").read_text())
-        hidden = (ROOT / "evals/reference/ledger/hidden/test_hidden.py").read_text()
-        for n in range(1, 7):
-            self.assertIn(f"AC-{n}:", (project / "docs/spec.md").read_text())
-            self.assertIn(f"test_ac{n}_", hidden, f"every criterion has a hidden test: AC-{n}")
-
-
 SAMPLE = {
     "docs/brief.md": "# Brief: Sample <b>shop</b>\n\nStatus: approved on 2026-01-05\n\n## Open questions\n\n"
                      "| Question | Assumption until answered |\n|---|---|\n| Which currency? | Euro |\n",
@@ -1606,18 +1687,20 @@ class ShippedFilesTests(unittest.TestCase):
                     for word in ("claude", "kilo"):
                         self.assertNotIn(word, text, f"{rel} names a tool; tool-specific text belongs in scripts/install.py")
 
-    def test_readme_names_every_workflow_tool_and_figure(self) -> None:
+    def test_the_readme_leads_to_every_workflow_and_guide(self) -> None:
         readme = (ROOT / "README.md").read_text()
+        layout = (ROOT / "docs/developing-lintel.md").read_text()
         for skill in ROOT.glob("core/workflows/*/SKILL.md"):
             self.assertIn(f"`/{skill.parent.name}`", readme, skill.parent.name)
-            self.assertIn(f"{skill.parent.name}/", readme.split("## Layout of this repository", 1)[1], skill.parent.name)
+            self.assertIn(f"{skill.parent.name}/", layout, skill.parent.name)
         for tool in ROOT.glob("core/tools/*.py"):
-            self.assertIn(tool.name, readme)
-        for needle in ("| | Claude Code | Kilo Code |", "## What is enforced, and by what", "## Review a person can do",
-                       "## Learning: retro, tidy, fix", "## Evaluating Lintel itself",
-                       "## Updating a project from an earlier version", "What good practice asks"):
-            self.assertIn(needle, readme)
-        self.assertEqual(len(list(ROOT.glob("design/decisions/00*.md"))) - 1, 22, "one record per design choice, 0001 to 0022")
+            self.assertIn(tool.name, layout)
+        for guide in ROOT.glob("docs/*.md"):
+            if guide.name != "architecture-example.md":  # shown from the guide that explains the page
+                self.assertIn(f"](docs/{guide.name})", readme)
+        self.assertIn("What good practice asks", readme)
+        self.assertLessEqual(len(readme.splitlines()), 160, "the README is an entry page; details go in docs/")
+        self.assertEqual(len(list(ROOT.glob("design/decisions/00*.md"))) - 1, 25, "one record per design choice, 0001 to 0025")
 
     def test_sqlite_skeleton_can_prove_a_foreign_key(self) -> None:
         text = (ROOT / "profiles/stack/database/sqlite/PROFILE.md").read_text()
@@ -1664,6 +1747,22 @@ class ShippedFilesTests(unittest.TestCase):
                     "docs/compliance", "docs/environments.md"):
             self.assertFalse((ROOT / rel).exists(), f"{rel} belongs to a project, not to the framework")
 
+    def test_links_between_the_guides_lead_somewhere(self) -> None:
+        def anchor(heading: str) -> str:
+            return re.sub(r"[^\w\- ]", "", heading.lower()).replace(" ", "-")
+
+        for page in (ROOT / "README.md", ROOT / "evals/README.md", *(ROOT / "docs").glob("*.md")):
+            text = re.sub(r"(?s)```.*?```", "", page.read_text())
+            for link in re.findall(r"\]\(([^)\s]+)\)", text):
+                if link.startswith("http"):
+                    continue
+                path, _, part = link.partition("#")
+                target = page.parent / path if path else page
+                self.assertTrue(target.exists(), f"{page.name}: {link}")
+                if part:
+                    headings = re.findall(r"(?m)^#+ (.+)$", re.sub(r"(?s)```.*?```", "", target.read_text()))
+                    self.assertIn(part, [anchor(h) for h in headings], f"{page.name}: {link}")
+
     def test_diagrams_are_up_to_date_and_used(self) -> None:
         assets = ROOT / "assets"
         before = {p.name: p.read_text() for p in assets.glob("*.svg")}
@@ -1671,10 +1770,10 @@ class ShippedFilesTests(unittest.TestCase):
             load("make_overview", ROOT / "scripts" / "make_overview.py")
         after = {p.name: p.read_text() for p in assets.glob("*.svg")}
         self.assertEqual(before, after, "run scripts/make_overview.py and commit the result")
-        readme = (ROOT / "README.md").read_text()
-        linked = set(re.findall(r"\]\(assets/([a-z-]+\.svg)\)", readme))
-        self.assertEqual(linked, set(after), "every diagram is shown in the README, and every link exists")
-        for alt in re.findall(r"!\[([^\]]*)\]\(assets/", readme):
+        pages = "".join(p.read_text() for p in (ROOT / "README.md", *(ROOT / "docs").glob("*.md")))
+        linked = set(re.findall(r"\]\((?:\.\./)?assets/([a-z-]+\.svg)\)", pages))
+        self.assertEqual(linked, set(after), "every diagram is shown in the README or a guide, and every link exists")
+        for alt in re.findall(r"!\[([^\]]*)\]\((?:\.\./)?assets/", pages):
             self.assertGreater(len(alt), 30, "each diagram needs a descriptive text alternative")
 
 

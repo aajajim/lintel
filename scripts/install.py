@@ -34,7 +34,7 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-FRAMEWORK_VERSION = "0.12.0"
+FRAMEWORK_VERSION = "0.13.0"
 ROOT = Path(__file__).resolve().parent.parent
 CORE = ROOT / "core"
 BUILTIN_PROFILES = ROOT / "profiles"
@@ -182,9 +182,11 @@ records nothing. Keep `status.html` out of git.
 
 `python .lintel/tools/docs_check.py` checks `README.md` and
 `docs/architecture.md` against the repository: links, paths, and the
-architecture Map. `python .lintel/tools/test_guard.py` fails when a change
+architecture Map. `python .lintel/tools/spec_check.py` fails when the
+approved spec, the plans and the tests no longer agree on their criteria.
+`python .lintel/tools/test_guard.py` fails when a change
 deletes, skips or weakens tests without a row in `docs/test-changes.md`.
-Put both in the project's check command.
+Put all three in the project's check command.
 `python .lintel/tools/change_size.py` measures a change in lines of logic,
 leaving out tests, documents, comments and docstrings; reviews use it.
 
