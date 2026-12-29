@@ -27,8 +27,8 @@ runs once per git worktree, and where an agent reads its logs.
 
 `rigor/regulated` adds: strict typing in every stack, full documentation
 in the code (private members, arguments, returns, errors), a mutation
-score on changed files that must reach a threshold, agents confined to a
-sandbox with no path to production credentials, a decision record for
+score on changed files that must reach a threshold, unattended agents
+confined, with no path to production credentials, a decision record for
 every package, skill, tool server or hook added, a review record required
 for each merge, blocking CI, architecture rules verified automatically, architecture
 decisions recorded before the code that depends on them, every built

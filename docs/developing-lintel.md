@@ -11,11 +11,13 @@ core/
     frame/  domain/  spec/  integrate/  skeleton/
     plan/  build/  run/  review/  retro/  ship/  measure/
     fix/  tidy/  decide/  handoff/  amend/  reprofile/  adopt/
-  agents/                 builder, reviewer, security-reviewer, ux-verifier
+  agents/                 builder, reviewer, security-reviewer, ux-verifier,
+                          scenario-writer
   templates/              files created once in a project; on-demand/ ones
                           go to .lintel/templates/ for a workflow to copy
   tools/                  check.py, docs_check.py, spec_check.py, test_guard.py, stop_check.py,
-                          change_size.py, status.py: installed in every project
+                          change_size.py, risk.py, confined.py, scenarios.py,
+                          status.py: installed in every project
 profiles/
   stack/<slot>/<name>/    profile.json, PROFILE.md
   rigor/<name>/           a profile may add workflows/, agents/,
@@ -45,6 +47,8 @@ tests/
   test_install.py         installer, shipped files and project tools
   test_release.py         the release verification
   test_evals.py           the evaluation harness, its tasks, and when one is asked for
+  test_independent_checks.py  confined sessions, hidden scenarios, the risk of a change
+  real_tools.py           the real coding tools against Lintel's settings; run on its own
   test_starter.py         starters, and creating a project from one
 .github/workflows/
   tests.yml  release.yml  the tests on each pull request; a release per tag
@@ -93,6 +97,18 @@ profile's `py_docs.py` on documented and undocumented code;
 harness end to end with a stand-in agent; exercise the acceptance test
 book; fail if a diagram is out of date; and fail if one of Lintel's own
 scripts is not documented to the standard the Python profile sets.
+
+`tests/real_tools.py` is separate. It has the real Claude Code and Kilo Code
+try what the settings forbid, driven by a stand-in model
+(`stand_in_model.py`), so it needs neither an account nor money. On Linux,
+with `bubblewrap`, `socat` and both tools installed:
+
+```
+python -m unittest tests.real_tools -v
+```
+
+Run it when the settings, `confined.py` or the version of a tool changes.
+CI runs it in the job `Real tools`, at the versions fixed there.
 
 GitHub Actions runs them on every pull request and on `main`, with the
 oldest supported Python and the newest. `Tests passed` is the check to

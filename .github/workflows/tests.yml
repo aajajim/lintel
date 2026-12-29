@@ -30,6 +30,44 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: python -m unittest discover -s tests -v
 
+  # The real coding tools against Lintel's settings, asked by a stand-in model:
+  # no account, no cost. The versions are raised on purpose.
+  real-tools:
+    name: Real tools
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      CLAUDE_CODE: "2.1.358"
+      KILO_CODE: "7.11.3"
+      REAL_TOOLS_IMAGE: agent-with-kilo
+      REAL_TOOLS_NETWORK: agents
+      REAL_TOOLS_REQUIRED: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - name: Install the tools and what the sandbox needs
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq bubblewrap socat
+          # Ubuntu 24.04 keeps ordinary programs from creating the namespaces a sandbox is made of.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          npm install --prefix "$RUNNER_TEMP/tools" "@anthropic-ai/claude-code@$CLAUDE_CODE" "@kilocode/cli@$KILO_CODE"
+          echo "REAL_TOOLS=$RUNNER_TEMP/tools/node_modules/.bin" >> "$GITHUB_ENV"
+      - name: Build an image with Kilo Code, and a network that leads nowhere else
+        run: |
+          mkdir image
+          cp "$RUNNER_TEMP/tools/node_modules/@kilocode/cli-linux-x64-baseline/bin/kilo" image/
+          printf 'FROM python:3.14-bookworm\nCOPY kilo /usr/local/bin/kilo\n' > image/Dockerfile
+          docker build -q -t "$REAL_TOOLS_IMAGE" image
+          docker network create --internal "$REAL_TOOLS_NETWORK"
+          gateway=$(docker network inspect "$REAL_TOOLS_NETWORK" -f '{{(index .IPAM.Config 0).Gateway}}')
+          echo "REAL_TOOLS_GATEWAY=$gateway" >> "$GITHUB_ENV"
+      - run: python -m unittest tests.real_tools -v
+
   # A change to what agents are told needs a measured result, or a reason.
   evaluated:
     name: Evaluated
@@ -52,16 +90,18 @@ jobs:
   tests-passed:
     name: Tests passed
     if: always()
-    needs: [unittest, evaluated]
+    needs: [unittest, real-tools, evaluated]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - env:
           RESULT: ${{ needs.unittest.result }}
+          REAL_TOOLS: ${{ needs.real-tools.result }}
           EVALUATED: ${{ needs.evaluated.result }}
           EVENT: ${{ github.event_name }}
         run: |
-          echo "Test jobs: $RESULT. Evaluated: $EVALUATED"
+          echo "Test jobs: $RESULT. Real tools: $REAL_TOOLS. Evaluated: $EVALUATED"
           test "$RESULT" = success
+          test "$REAL_TOOLS" = success
           # Outside a pull request there is no description to read.
           test "$EVALUATED" = success || { test "$EVENT" != pull_request && test "$EVALUATED" = skipped; }

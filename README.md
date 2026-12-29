@@ -16,7 +16,7 @@ works with Claude Code and Kilo Code.
 
 ![The eight stages of the lifecycle, from Frame to Evolve, each with the artifact it produces, and the loop back to Spec for each new change](assets/lifecycle.svg)
 
-Status: version 0.13.0, an early release tested on small projects only.
+Status: version 0.14.0, an early release tested on small projects only.
 
 ## Principles
 
@@ -94,8 +94,8 @@ deployment; between those, agents work without you. See
 | Keep context small and current | one stage per session, one task per fresh builder, an agent file under 100 lines, `docs/` as the record |
 | Enforce deterministically | tool settings written by the installer, `check` before commit, `check --full` in CI, each rule proved by breaking it |
 | Measure test strength | `test_guard.py`, a mutation tool per language profile, `Proved by:` lines |
-| Review independently, in amounts a person can read | fresh-context reviewers, a size limit per plan, `Human reads` paths, a review record |
-| Secure the agent as well as the application | least access, sandbox for unattended runs, vetting of anything added, content read treated as data |
+| Review independently, in amounts a person can read | fresh-context reviewers, hidden scenarios the builder cannot read, a size limit per plan, a risk level, a review record |
+| Secure the agent as well as the application | least access, confined sessions for work nobody watches (`confined.py`), vetting of anything added, content read treated as data |
 | Learn whether it worked | `/measure`, `docs/outcomes/`: production results against the brief's success measure, each gap a proposed change |
 | Fight entropy and learn | `/retro`, `/tidy`, `/fix`, `docs/lessons.md` |
 | Keep spec, plans and tests in step | `spec_check.py`: every criterion defined once, planned, and proved by a test that exists |

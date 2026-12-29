@@ -61,8 +61,10 @@ An agent that reads, writes and runs commands is itself something to
 secure, apart from the application it builds.
 
 - **Least access.** No production credential or data where an agent runs.
-- **Sandbox for unattended work.** Writes limited to the working tree,
-  network to the package registries and the repository host.
+- **Confined when nobody watches.** Open the session for `/run` with
+  `python .lintel/tools/confined.py start claude` (or `kilo`, with
+  `--container`). `/run` first tries to get out and stops if it can. See
+  [Work nobody watches](using-lintel.md#work-nobody-watches).
 - **Nothing new is trusted unvetted.** A package, a skill, a tool server, a
   hook or an agent file is a dependency: asked for, found at its official
   source, pinned, read by the `security-reviewer`.
@@ -71,8 +73,25 @@ secure, apart from the application it builds.
 - **Evidence, not summaries.** You approve from the diff, the check output
   and the review record.
 
-`rigor/regulated` makes the sandbox and the vetting record mandatory and
-proves the sandbox at `/skeleton`.
+`rigor/regulated` makes confinement and the vetting record mandatory and
+proves the confinement at `/skeleton`.
+
+## Checks the builder cannot see
+
+Tests that a builder reads can be fitted to. Hidden scenarios are written
+from the approved spec by an agent that sees neither the plan nor the code,
+and kept outside the project. The builder learns only which criterion
+failed. They are optional: see
+[Hidden scenarios](using-lintel.md#hidden-scenarios).
+
+## The risk of a change
+
+`python .lintel/tools/risk.py` rates a change `high`, `medium` or `low`
+with its reasons. High: sign-in and permissions, money, migrations, secrets,
+deployment, CI, what instructs the agents, a path marked `Human reads`, or a
+weakened test. Medium: a dependency, a setting, an integration, or more than
+200 lines of logic. The level is in every review record. It changes no
+approval: you still approve every merge.
 
 ## Review a person can do
 

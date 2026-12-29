@@ -19,6 +19,7 @@ and scores the result with things the agent never saw or cannot influence.
 | `bookings` | `build` | an approved plan of five tasks that change a working package of six modules; rules, glossary and invariants that the plan does not repeat | 30 hidden tests |
 | `bookings-review` | `review` | the change of `bookings`, with ten defects in it that its own tests miss | how many it finds, and what else it reports |
 | `bookings-plan` | `plan` | a slice whose criteria contradict a rule, an invariant, a decision or an older criterion in six places | how many it raises instead of planning over them |
+| `rental-plan` | `plan` | the same on a large application: 8 areas, 79 criteria, 34 rules, 15 decisions and 3 contracts; the slice contradicts 13 of them | how many it raises. For stronger models, which find everything in `bookings-plan` |
 | `toolshed-spec` | `spec` | a brief, a domain and the owner's answers, which disagree in five places and leave one question open | how many it raises instead of choosing silently |
 
 For a `build` task:

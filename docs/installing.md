@@ -69,7 +69,8 @@ my-project/
     lifecycle.md  catalogue.md  profiles/  templates/  tool-settings/
     LICENSE          Lintel's MIT licence, which travels with the vendored files
     tools/           check.py, docs_check.py, spec_check.py, test_guard.py, stop_check.py,
-                     change_size.py, status.py, and the scripts profiles provide
+                     change_size.py, risk.py, confined.py, scenarios.py, status.py,
+                     and the scripts profiles provide
   status.html        written by status.py; keep it out of git
   .claude/  .agents/  .kilo/    workflows and agents, where each tool reads them
 ```
@@ -118,7 +119,8 @@ translates that into each tool's own syntax.
 | CI configuration, and the settings file itself | a person is asked | a person is asked |
 | A commit that skips the hooks | refused | not covered; CI holds |
 | An agent finishing while uncommitted code fails `check` | held back by a stop hook running `stop_check.py` | not covered; the pre-commit hook holds at the commit |
-| Sandbox for unattended runs | turned on in the tool, proved at `/skeleton` | turned on in the tool, proved at `/skeleton` |
+| The same rules for shell commands | in a session opened with `confined.py start` | in a session opened with `confined.py start` |
+| Work nobody watches | the tool's own sandbox, set up by `confined.py start` | a container, set up by `confined.py start --container` |
 
 The pre-commit hook, `check --full` in CI, review and the merge approval
 are the same whatever the tool. If a settings file already exists when
@@ -138,7 +140,8 @@ lacks, and `check.py` fails until they are merged from
 4. Add `python .lintel/tools/test_guard.py`, `docs_check.py` and
    `spec_check.py` from the same folder to the check command, and the two
    new command lines to `AGENTS.md` (the template shows them).
-5. Run `python .lintel/tools/check.py`, then commit.
+5. Add `.worktrees/` to `.gitignore`: parallel builders work there.
+6. Run `python .lintel/tools/check.py`, then commit.
 
 Checks that are new for existing code (strict typing, documentation
 linters, a mutation threshold) will report what earlier versions accepted.

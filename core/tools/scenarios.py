@@ -190,14 +190,15 @@ def main(argv: list[str] | None = None) -> int:
     project = args.project.resolve()
     folder = folder_of(project, args.folder)
     try:
-        command = json.loads((folder / "scenarios.json").read_text(encoding="utf-8"))["run"]
-        if not isinstance(command, list) or not all(isinstance(part, str) for part in command) or "{file}" not in " ".join(command):
-            raise ValueError
+        described = json.loads((folder / "scenarios.json").read_text(encoding="utf-8"))
     except OSError:
         print("Hidden scenarios not run: the scenarios folder is missing, or cannot be read from here. A confined agent "
               "is not meant to read it: run this from your own shell or in CI.")
         return 3
-    except (ValueError, KeyError, TypeError):
+    except ValueError:
+        described = None
+    command = described.get("run") if isinstance(described, dict) else None
+    if not isinstance(command, list) or not all(isinstance(part, str) for part in command) or "{file}" not in " ".join(command):
         print("Hidden scenarios not run: scenarios.json needs \"run\", a list of words with {file} in it.")
         return 3
     found = find_scenarios(folder)

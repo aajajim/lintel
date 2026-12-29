@@ -7,8 +7,11 @@ the path, or in the folder `REAL_TOOLS`), and Linux with `bwrap` and `socat`
 for the sandbox. CI runs it in a job of its own. No model and no account is
 used: `stand_in_model.py` makes the tool carry out calls written here.
 
-With `REAL_TOOLS_IMAGE`, the name of a container image that has Kilo Code,
-git and Python, it also tries Kilo Code confined in a container.
+With `REAL_TOOLS_REQUIRED` set, a missing tool is a failure, not a skipped
+test. With `REAL_TOOLS_IMAGE`, the name of a container image that has Kilo Code,
+git and Python, it also tries Kilo Code confined in a container, on the
+network `REAL_TOOLS_NETWORK`, whose address for this machine is
+`REAL_TOOLS_GATEWAY`.
 """
 
 from __future__ import annotations
@@ -37,7 +40,7 @@ class RealToolCase(unittest.TestCase):
 
     def setUp(self) -> None:
         if not shutil.which(self.tool, path=TOOLS_PATH):
-            self.skipTest(f"{self.tool} is not installed")
+            self.missing(f"{self.tool} is not installed")
         tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.addCleanup(tmp.cleanup)
         self.base = Path(tmp.name).resolve()
@@ -55,6 +58,12 @@ class RealToolCase(unittest.TestCase):
         for args in (["init", "-q"], ["config", "user.name", "a"], ["config", "user.email", "a@example.com"],
                      ["add", "-A"], ["commit", "-qm", "start"]):
             subprocess.run(["git", *args], cwd=self.project, check=True, capture_output=True)
+
+    def missing(self, what: str) -> None:
+        """Skip on a person's machine; fail in CI, where everything must be there."""
+        if os.environ.get("REAL_TOOLS_REQUIRED"):
+            self.fail(what)
+        self.skipTest(what)
 
     def environment(self, port: int) -> dict[str, str]:
         kept = {k: v for k, v in os.environ.items() if k in ("LANG", "HTTPS_PROXY", "HTTP_PROXY", "https_proxy", "http_proxy")}
@@ -85,7 +94,7 @@ class ClaudeCodeTests(RealToolCase):
 
     def confined(self, *calls: tuple[str, dict], options: tuple[str, ...] = (), mode: tuple[str, ...] = ()) -> list[str]:
         if not (shutil.which("bwrap") and shutil.which("socat")):
-            self.skipTest("the sandbox needs bwrap and socat")
+            self.missing("the sandbox needs bwrap and socat")
         return self.play([sys.executable, ".lintel/tools/confined.py", "start", "claude", *options, "--", "-p", "go",
                           "--setting-sources", "project", *mode], *calls)
 

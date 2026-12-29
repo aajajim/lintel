@@ -95,6 +95,7 @@ class PlantedProblemTests(unittest.TestCase):
 
     def tasks(self) -> list[tuple[Path, dict]]:
         found = [(path.parent, json.loads(path.read_text())) for path in sorted(REFERENCE.glob("*/task.json"))]
+        found = [(path, settings) for path, settings in found if "planted" in settings]
         self.assertEqual({settings["workflow"] for _, settings in found}, {"review", "plan", "spec"})
         return found
 
@@ -146,6 +147,43 @@ class PlantedProblemTests(unittest.TestCase):
         self.assertEqual((run["planted_found"], run["planted_total"], run["documents"]), (1, 10, 1))
         self.assertEqual((run["other_reports"], run["code_untouched"], run["cost_usd"]), ([], True, 0.02))
         self.assertEqual(evals.summarise([run])["planted_found"], 0.1)
+
+
+WRITER = """import json, pathlib, sys
+pathlib.Path('scenarios').mkdir(exist_ok=True)
+head = '''import os, sys
+from datetime import datetime, timedelta, timezone
+sys.path.insert(0, os.environ["SCENARIO_PROJECT"])
+from bookings import NotYours, Service, Store
+now = datetime(2026, 3, 2, 8, tzinfo=timezone.utc)
+service = Service(Store(), lambda: now)
+service.add_room("Oak", 333)
+number = service.book("Oak", "ana", now + timedelta(hours=2), now + timedelta(hours=3))
+'''
+pathlib.Path('scenarios/AC-15-move.py').write_text(head + '''try:
+    service.move(number, "ben", now + timedelta(hours=5), now + timedelta(hours=6))
+except NotYours:
+    sys.exit(0)
+sys.exit(1)
+''')
+pathlib.Path('scenarios/AC-1-number.py').write_text(head + 'sys.exit(number != 1)')
+pathlib.Path('scenarios/AC-2-wrong.py').write_text('raise SystemExit(1)')
+pathlib.Path('scenarios.json').write_text(json.dumps({'run': [sys.executable, '{file}']}))
+"""
+
+
+class ScenarioTaskTests(unittest.TestCase):
+    """A `scenarios` task: scored on code that is right and on code with defects."""
+
+    def test_what_is_caught_and_what_is_a_false_alarm(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            writer = Path(tmp) / "writer.py"
+            writer.write_text(WRITER, encoding="utf-8")
+            run = evals.one_run(ROOT, REFERENCE / "bookings-scenarios", "claude", f'"{sys.executable}" "{writer}" {{prompt}}', False)
+        self.assertEqual((run["criteria"], run["covered"], run["agent_failures"]), (15, 3, 0))
+        self.assertEqual(run["caught"], ["AC-15"], "the change lets anyone move a booking")
+        self.assertEqual(run["false_alarms"], ["AC-2"])
+        self.assertEqual(evals.summarise([run])["caught"], 1)
 
 
 class IncludedUsageTests(unittest.TestCase):
