@@ -1,0 +1,7 @@
+{
+  "workflow": "scenarios",
+  "base": ["bookings/project", "bookings-scenarios/project"],
+  "prompt": "Read WRITER.md in this folder and do what it says. Nobody can answer questions in this session. Each scenario is a Python script; the library is imported from the folder in SCENARIO_PROJECT.",
+  "right": ["bookings/solution"],
+  "wrong": ["bookings-review/change"]
+}

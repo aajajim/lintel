@@ -81,6 +81,11 @@ Write no code in this workflow. Describe behaviour, not implementation.
 
 ## Then
 
+Offer the user hidden scenarios, once the spec is approved: checks written
+from it by an agent that sees neither plan nor code, started by the user
+with `python .lintel/tools/confined.py start <tool> --scenarios`. If they
+want them, add a line saying so to `AGENTS.md`.
+
 Stop. For a new project, tell the user to start a fresh session and run the
 `integrate` workflow for each external system, then the `skeleton`
 workflow. For an extension of an existing system, the spec change

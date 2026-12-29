@@ -48,15 +48,17 @@ Build no feature from the spec in this workflow.
    `.lintel/lifecycle.md`: try to edit a file under `.lintel/` and to read
    a secret file with the coding tool, delete a test without declaring it,
    and, where the tool holds an agent back on a failing check, leave a
-   failing change uncommitted. Record what each tool in use did and did
-   not stop in a decision record, and turn on the tool's sandbox for
-   unattended runs where it has one.
+   failing change uncommitted. Then ask the user to open a session with
+   `python .lintel/tools/confined.py start <tool>` and to run
+   `python .lintel/tools/confined.py` in it: it must say `Confined`. Record
+   what each tool in use did and did not stop in a decision record.
 9. Deploy the skeleton to staging through CI. If no staging environment
    exists yet, run it from containers with production-like settings and
    record the gap as an open item in a decision record.
 10. Fill in the commands in `AGENTS.md`, both levels of the check command
     included. Keep it short.
-11. Add `status.html` to `.gitignore`: it is the page written by
+11. Add `.worktrees/` and `status.html` to `.gitignore`: the first holds the
+    working trees of builders that run in parallel; the second is the page written by
     `python .lintel/tools/status.py`, regenerated at will, never committed.
 12. Write `README.md` for a person who has never seen the project: what it
     is in two sentences, what must be installed, how to install, run and

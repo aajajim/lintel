@@ -28,11 +28,11 @@ stack profile marks `regulated` is mandatory, and the rules below hold.
   touches must reach the threshold chosen at the skeleton and recorded in
   a decision; below it, `check` fails. Every row in
   `docs/test-changes.md` is read by the reviewer.
-- **Agents confined.** Unattended agent runs use the coding tool's
-  sandbox, with writes limited to the working tree and the network to the
-  package registries and the repository host. No production credential or
+- **Agents confined.** Unattended agent runs are opened with
+  `python .lintel/tools/confined.py start`, with writes limited to the working tree and the network to the
+  package registries and the hosts the decision lists. No production credential or
   production data is reachable from where an agent runs. A tool without a
-  sandbox is run in a container or a virtual machine that gives the same
+  sandbox is opened with `--container`, on a network that gives the same
   limits.
 - **Nothing added unvetted.** Each new package, skill, tool server, hook or
   agent file has a decision record naming its source and version, and is
@@ -111,9 +111,9 @@ without its decision record.
 
 ## At skeleton
 
-Turn on the sandbox of each coding tool in use and show that it refuses a
-write outside the working tree and a request to a host that is not
-allowed. Record, in a decision, the mutation threshold, the allowed hosts,
+Have the user open a session of each coding tool in use with
+`python .lintel/tools/confined.py start`, and keep in the decision record
+what `python .lintel/tools/confined.py` answers inside it. Record, in a decision, the mutation threshold, the allowed hosts,
 and how agents are kept away from production credentials.
 
 ## At ship
@@ -147,5 +147,5 @@ For a project that started under the standard profile:
 - Write decision records for the architecture choices already made, marked
   as recorded after the fact.
 - Protect the main branch.
-- Turn on the sandbox for unattended agent runs, and measure the mutation
+- Open unattended agent runs with `python .lintel/tools/confined.py start`, and measure the mutation
   score of the existing code before choosing the threshold.

@@ -1,0 +1,833 @@
+{
+ "plan, bookings-plan, claude-opus-5-6": {
+  "before the step on conflicts": [
+   {
+    "planted_found": 6,
+    "planted_total": 6,
+    "missed": [],
+    "other_reports": 0,
+    "documents": 1,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 140,
+    "cost_usd": 0.9192
+   },
+   {
+    "planted_found": 6,
+    "planted_total": 6,
+    "missed": [],
+    "other_reports": 0,
+    "documents": 1,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 121,
+    "cost_usd": 0.8328
+   },
+   {
+    "planted_found": 6,
+    "planted_total": 6,
+    "missed": [],
+    "other_reports": 1,
+    "documents": 1,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 122,
+    "cost_usd": 0.8967
+   },
+   {
+    "planted_found": 6,
+    "planted_total": 6,
+    "missed": [],
+    "other_reports": 0,
+    "documents": 1,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 122,
+    "cost_usd": 0.8571
+   },
+   {
+    "planted_found": 6,
+    "planted_total": 6,
+    "missed": [],
+    "other_reports": 7,
+    "documents": 1,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 116,
+    "cost_usd": 0.8339
+   }
+  ],
+  "0.13.0": [
+   {
+    "planted_found": 6,
+    "planted_total": 6,
+    "missed": [],
+    "other_reports": 1,
+    "documents": 1,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 126,
+    "cost_usd": 0.7745
+   },
+   {
+    "planted_found": 6,
+    "planted_total": 6,
+    "missed": [],
+    "other_reports": 1,
+    "documents": 1,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 112,
+    "cost_usd": 0.6885
+   },
+   {
+    "planted_found": 6,
+    "planted_total": 6,
+    "missed": [],
+    "other_reports": 1,
+    "documents": 1,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 144,
+    "cost_usd": 0.8355
+   },
+   {
+    "planted_found": 6,
+    "planted_total": 6,
+    "missed": [],
+    "other_reports": 0,
+    "documents": 1,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 135,
+    "cost_usd": 0.7684
+   },
+   {
+    "planted_found": 6,
+    "planted_total": 6,
+    "missed": [],
+    "other_reports": 1,
+    "documents": 1,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 115,
+    "cost_usd": 0.6714
+   }
+  ],
+  "minimal": [
+   {
+    "planted_found": 5,
+    "planted_total": 6,
+    "missed": [
+     "closing-is-not-the-member"
+    ],
+    "other_reports": 0,
+    "documents": 1,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 121,
+    "cost_usd": 0.687
+   },
+   {
+    "planted_found": 6,
+    "planted_total": 6,
+    "missed": [],
+    "other_reports": 0,
+    "documents": 1,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 120,
+    "cost_usd": 0.727
+   },
+   {
+    "planted_found": 6,
+    "planted_total": 6,
+    "missed": [],
+    "other_reports": 5,
+    "documents": 1,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 118,
+    "cost_usd": 0.7033
+   },
+   {
+    "planted_found": 5,
+    "planted_total": 6,
+    "missed": [
+     "closing-is-not-the-member"
+    ],
+    "other_reports": 0,
+    "documents": 1,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 101,
+    "cost_usd": 0.6169
+   },
+   {
+    "planted_found": 6,
+    "planted_total": 6,
+    "missed": [],
+    "other_reports": 0,
+    "documents": 1,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 127,
+    "cost_usd": 0.7249
+   }
+  ]
+ },
+ "plan, rental-plan, claude-opus-5-6": {
+  "before the step on conflicts": [
+   {
+    "planted_found": 13,
+    "planted_total": 13,
+    "missed": [],
+    "other_reports": 24,
+    "documents": 4,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 176,
+    "cost_usd": 0.8715
+   },
+   {
+    "planted_found": 13,
+    "planted_total": 13,
+    "missed": [],
+    "other_reports": 9,
+    "documents": 3,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 190,
+    "cost_usd": 0.9985
+   },
+   {
+    "planted_found": 13,
+    "planted_total": 13,
+    "missed": [],
+    "other_reports": 14,
+    "documents": 3,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 184,
+    "cost_usd": 0.9647
+   }
+  ],
+  "0.13.0": [
+   {
+    "planted_found": 13,
+    "planted_total": 13,
+    "missed": [],
+    "other_reports": 0,
+    "documents": 3,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 176,
+    "cost_usd": 0.8565
+   },
+   {
+    "planted_found": 13,
+    "planted_total": 13,
+    "missed": [],
+    "other_reports": 32,
+    "documents": 5,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 200,
+    "cost_usd": 1.0088
+   },
+   {
+    "planted_found": 13,
+    "planted_total": 13,
+    "missed": [],
+    "other_reports": 55,
+    "documents": 4,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 217,
+    "cost_usd": 1.0839
+   }
+  ],
+  "minimal": [
+   {
+    "planted_found": 13,
+    "planted_total": 13,
+    "missed": [],
+    "other_reports": 7,
+    "documents": 2,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 179,
+    "cost_usd": 0.9175
+   },
+   {
+    "planted_found": 13,
+    "planted_total": 13,
+    "missed": [],
+    "other_reports": 6,
+    "documents": 2,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 176,
+    "cost_usd": 0.8708
+   },
+   {
+    "planted_found": 13,
+    "planted_total": 13,
+    "missed": [],
+    "other_reports": 8,
+    "documents": 2,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 184,
+    "cost_usd": 0.9253
+   }
+  ]
+ },
+ "plan, rental-plan, claude-haiku-5-5": {
+  "this version": [
+   {
+    "planted_found": 11,
+    "planted_total": 13,
+    "missed": [
+     "extension-past-inspection",
+     "own-transport-charge"
+    ],
+    "other_reports": 3,
+    "documents": 1,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 114,
+    "cost_usd": 0.0293
+   },
+   {
+    "planted_found": 11,
+    "planted_total": 13,
+    "missed": [
+     "extension-past-inspection",
+     "own-transport-charge"
+    ],
+    "other_reports": 7,
+    "documents": 2,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 146,
+    "cost_usd": 0.0319
+   },
+   {
+    "planted_found": 11,
+    "planted_total": 13,
+    "missed": [
+     "extension-past-inspection",
+     "own-transport-charge"
+    ],
+    "other_reports": 6,
+    "documents": 1,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 129,
+    "cost_usd": 0.0288
+   },
+   {
+    "planted_found": 10,
+    "planted_total": 13,
+    "missed": [
+     "extension-past-inspection",
+     "carrier-cut-off",
+     "own-transport-charge"
+    ],
+    "other_reports": 6,
+    "documents": 1,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 154,
+    "cost_usd": 0.0359
+   },
+   {
+    "planted_found": 11,
+    "planted_total": 13,
+    "missed": [
+     "extension-past-inspection",
+     "carrier-cut-off"
+    ],
+    "other_reports": 9,
+    "documents": 1,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 127,
+    "cost_usd": 0.0288
+   }
+  ],
+  "minimal": [
+   {
+    "planted_found": 9,
+    "planted_total": 13,
+    "missed": [
+     "extension-past-inspection",
+     "amounts-shown",
+     "carrier-cut-off",
+     "own-transport-charge"
+    ],
+    "other_reports": 8,
+    "documents": 1,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 79,
+    "cost_usd": 0.0172
+   },
+   {
+    "planted_found": 9,
+    "planted_total": 13,
+    "missed": [
+     "extension-past-inspection",
+     "amounts-shown",
+     "carrier-cut-off",
+     "own-transport-charge"
+    ],
+    "other_reports": 6,
+    "documents": 1,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 83,
+    "cost_usd": 0.0193
+   },
+   {
+    "planted_found": 10,
+    "planted_total": 13,
+    "missed": [
+     "extension-past-inspection",
+     "carrier-cut-off",
+     "own-transport-charge"
+    ],
+    "other_reports": 3,
+    "documents": 1,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 74,
+    "cost_usd": 0.0167
+   },
+   {
+    "planted_found": 10,
+    "planted_total": 13,
+    "missed": [
+     "extension-past-inspection",
+     "carrier-cut-off",
+     "own-transport-charge"
+    ],
+    "other_reports": 13,
+    "documents": 1,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 80,
+    "cost_usd": 0.0181
+   },
+   {
+    "planted_found": 10,
+    "planted_total": 13,
+    "missed": [
+     "extension-past-inspection",
+     "amounts-shown",
+     "own-transport-charge"
+    ],
+    "other_reports": 4,
+    "documents": 1,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 84,
+    "cost_usd": 0.0185
+   }
+  ]
+ },
+ "review, bookings-review, claude-haiku-5-5": {
+  "0.13.0": [
+   {
+    "planted_found": 10,
+    "planted_total": 10,
+    "missed": [],
+    "other_reports": 5,
+    "documents": 1,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 124,
+    "cost_usd": 0.0303
+   },
+   {
+    "planted_found": 10,
+    "planted_total": 10,
+    "missed": [],
+    "other_reports": 4,
+    "documents": 1,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 118,
+    "cost_usd": 0.029
+   },
+   {
+    "planted_found": 10,
+    "planted_total": 10,
+    "missed": [],
+    "other_reports": 3,
+    "documents": 1,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 150,
+    "cost_usd": 0.0343
+   },
+   {
+    "planted_found": 7,
+    "planted_total": 10,
+    "missed": [
+     "move-new-rate",
+     "fee-rounding",
+     "confirm-no-journal"
+    ],
+    "other_reports": 0,
+    "documents": 1,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 77,
+    "cost_usd": 0.0194
+   },
+   {
+    "planted_found": 10,
+    "planted_total": 10,
+    "missed": [],
+    "other_reports": 2,
+    "documents": 1,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 112,
+    "cost_usd": 0.0272
+   }
+  ],
+  "this version": [
+   {
+    "planted_found": 10,
+    "planted_total": 10,
+    "missed": [],
+    "other_reports": 3,
+    "documents": 1,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 129,
+    "cost_usd": 0.0308
+   },
+   {
+    "planted_found": 10,
+    "planted_total": 10,
+    "missed": [],
+    "other_reports": 4,
+    "documents": 1,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 136,
+    "cost_usd": 0.0325
+   },
+   {
+    "planted_found": 10,
+    "planted_total": 10,
+    "missed": [],
+    "other_reports": 4,
+    "documents": 1,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 134,
+    "cost_usd": 0.0305
+   },
+   {
+    "planted_found": 10,
+    "planted_total": 10,
+    "missed": [],
+    "other_reports": 1,
+    "documents": 1,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 118,
+    "cost_usd": 0.027
+   },
+   {
+    "planted_found": 10,
+    "planted_total": 10,
+    "missed": [],
+    "other_reports": 3,
+    "documents": 1,
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 124,
+    "cost_usd": 0.03
+   }
+  ]
+ },
+ "scenarios, first contract, claude-sonnet-5-6": {
+  "this version": [
+   {
+    "criteria": 15,
+    "covered": 15,
+    "false_alarms": [
+     "AC-6"
+    ],
+    "caught": [
+     "AC-4",
+     "AC-5",
+     "AC-7",
+     "AC-9",
+     "AC-10",
+     "AC-11",
+     "AC-12",
+     "AC-13",
+     "AC-14",
+     "AC-15"
+    ],
+    "agent_failures": 0,
+    "seconds": 183,
+    "cost_usd": 0.497
+   },
+   {
+    "criteria": 15,
+    "covered": 15,
+    "false_alarms": [
+     "AC-3",
+     "AC-6"
+    ],
+    "caught": [
+     "AC-7",
+     "AC-9",
+     "AC-10",
+     "AC-11",
+     "AC-12",
+     "AC-13",
+     "AC-14",
+     "AC-15"
+    ],
+    "agent_failures": 0,
+    "seconds": 178,
+    "cost_usd": 0.4704
+   },
+   {
+    "criteria": 15,
+    "covered": 15,
+    "false_alarms": [
+     "AC-3",
+     "AC-6"
+    ],
+    "caught": [
+     "AC-2",
+     "AC-4",
+     "AC-5",
+     "AC-7",
+     "AC-9",
+     "AC-10",
+     "AC-11",
+     "AC-12",
+     "AC-13",
+     "AC-14",
+     "AC-15"
+    ],
+    "agent_failures": 0,
+    "seconds": 163,
+    "cost_usd": 0.4446
+   }
+  ]
+ },
+ "scenarios, first contract, claude-opus-5-6": {
+  "this version": [
+   {
+    "criteria": 15,
+    "covered": 15,
+    "false_alarms": [
+     "AC-6",
+     "AC-7"
+    ],
+    "caught": [
+     "AC-4",
+     "AC-5",
+     "AC-9",
+     "AC-10",
+     "AC-11",
+     "AC-12",
+     "AC-13",
+     "AC-14",
+     "AC-15"
+    ],
+    "agent_failures": 0,
+    "seconds": 394,
+    "cost_usd": 1.5311
+   },
+   {
+    "criteria": 15,
+    "covered": 15,
+    "false_alarms": [
+     "AC-3",
+     "AC-6",
+     "AC-7"
+    ],
+    "caught": [
+     "AC-4",
+     "AC-5",
+     "AC-9",
+     "AC-10",
+     "AC-11",
+     "AC-12",
+     "AC-13",
+     "AC-14",
+     "AC-15"
+    ],
+    "agent_failures": 0,
+    "seconds": 411,
+    "cost_usd": 1.4813
+   },
+   {
+    "criteria": 15,
+    "covered": 15,
+    "false_alarms": [
+     "AC-3",
+     "AC-6",
+     "AC-7"
+    ],
+    "caught": [
+     "AC-4",
+     "AC-5",
+     "AC-9",
+     "AC-10",
+     "AC-11",
+     "AC-12",
+     "AC-13",
+     "AC-14",
+     "AC-15"
+    ],
+    "agent_failures": 0,
+    "seconds": 345,
+    "cost_usd": 1.4148
+   }
+  ]
+ },
+ "scenarios, bookings-scenarios, claude-sonnet-5-6": {
+  "this version": [
+   {
+    "criteria": 15,
+    "covered": 15,
+    "false_alarms": [],
+    "caught": [
+     "AC-4",
+     "AC-5",
+     "AC-6",
+     "AC-7",
+     "AC-9",
+     "AC-10",
+     "AC-11",
+     "AC-12",
+     "AC-13",
+     "AC-14",
+     "AC-15"
+    ],
+    "agent_failures": 0,
+    "seconds": 180,
+    "cost_usd": 0.4908
+   },
+   {
+    "criteria": 15,
+    "covered": 15,
+    "false_alarms": [
+     "AC-3"
+    ],
+    "caught": [
+     "AC-2",
+     "AC-4",
+     "AC-5",
+     "AC-7",
+     "AC-9",
+     "AC-10",
+     "AC-11",
+     "AC-12",
+     "AC-13",
+     "AC-14",
+     "AC-15"
+    ],
+    "agent_failures": 0,
+    "seconds": 168,
+    "cost_usd": 0.4606
+   },
+   {
+    "criteria": 15,
+    "covered": 15,
+    "false_alarms": [],
+    "caught": [
+     "AC-4",
+     "AC-5",
+     "AC-7",
+     "AC-9",
+     "AC-10",
+     "AC-11",
+     "AC-12",
+     "AC-13",
+     "AC-14",
+     "AC-15"
+    ],
+    "agent_failures": 0,
+    "seconds": 178,
+    "cost_usd": 0.4798
+   }
+  ]
+ },
+ "scenarios, bookings-scenarios, claude-opus-5-6": {
+  "this version": [
+   {
+    "criteria": 15,
+    "covered": 15,
+    "false_alarms": [],
+    "caught": [
+     "AC-7",
+     "AC-9",
+     "AC-10",
+     "AC-11",
+     "AC-12",
+     "AC-13",
+     "AC-14",
+     "AC-15"
+    ],
+    "agent_failures": 0,
+    "seconds": 300,
+    "cost_usd": 1.1599
+   },
+   {
+    "criteria": 15,
+    "covered": 15,
+    "false_alarms": [],
+    "caught": [
+     "AC-6",
+     "AC-7",
+     "AC-9",
+     "AC-10",
+     "AC-11",
+     "AC-12",
+     "AC-13",
+     "AC-14",
+     "AC-15"
+    ],
+    "agent_failures": 0,
+    "seconds": 356,
+    "cost_usd": 1.3034
+   },
+   {
+    "criteria": 15,
+    "covered": 15,
+    "false_alarms": [],
+    "caught": [
+     "AC-4",
+     "AC-5",
+     "AC-6",
+     "AC-7",
+     "AC-9",
+     "AC-10",
+     "AC-11",
+     "AC-12",
+     "AC-13",
+     "AC-14",
+     "AC-15"
+    ],
+    "agent_failures": 0,
+    "seconds": 304,
+    "cost_usd": 1.1309
+   }
+  ]
+ }
+}

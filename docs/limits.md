@@ -4,14 +4,21 @@ What Lintel does not do, or has not proved.
 
 - Tested on small projects only so far. It has not been proven on a large
   codebase, with a large team, or on a long-running production system.
-- The tool settings were written from the documentation of Claude Code and
-  Kilo Code as of December 2026. The repository's tests check what the
-  installer writes, not how each tool behaves with it; `/skeleton` proves
-  each rule in the project. Kilo Code gets no stop hook and no rule
-  against a commit that skips hooks.
-- Permission rules match a tool's own calls. A shell command can still
-  write a protected path unless the tool's sandbox is on; `check.py`
-  catches an edit to `.lintel/` at the next check.
+- The tool settings were tried on Claude Code 2.1.358 and Kilo Code 7.11.3,
+  on Linux. macOS and WSL2 are not tried. Kilo Code gets no stop hook and
+  no rule against a commit that skips hooks, and with `--auto` it answers
+  yes to every rule that asks.
+- Permission rules match a tool's own calls. Outside a session opened with
+  `confined.py start`, a shell command can still write a protected path;
+  `check.py` catches an edit to `.lintel/` at the next check.
+- Confinement guards against mistakes. An agent that runs project code can
+  still use whatever the project may reach: name few hosts.
+- Hidden scenarios test only what the spec says well enough to be tested
+  from outside. Code under test runs where the scenarios can be read, so
+  code made to look for them would find them: review and a separate
+  repository are what stand against that.
+- `risk.py` reads names, not meaning. Mark a sensitive path with an
+  ordinary name under `Human reads`.
 - `test_guard.py` counts assertions and looks for markers; a test rewritten
   with fewer, stronger assertions needs a declared row. It does not judge
   whether an assertion is meaningful; mutation testing and review do.
@@ -24,11 +31,17 @@ What Lintel does not do, or has not proved.
   useful. Examples and comments on critical passages rest on review.
 - `/measure` depends on figures a person brings; Lintel connects to no
   monitoring or analytics tool.
-- The evaluation has two `/build` tasks and one each for `/review`, `/plan`
-  and `/spec`, small and in one language. On them, no workflow made the
-  result more correct than a few lines did, except one step of `/plan`;
-  what `/build` adds is the link from criterion to test
-  ([results](../evals/results/2026-12-29-harder-tasks.md)).
+- The evaluation has two tasks for `/build`, two for `/plan`, and one each
+  for `/review`, `/spec` and the hidden scenarios, all in one language and
+  none as large as a real product. On them, no workflow made the result more
+  correct than a few lines did, except one step of `/plan`; what `/build`
+  adds is the link from criterion to test
+  ([results](../evals/results/2026-12-29-harder-tasks.md)). The strongest
+  model found every conflict of the larger `/plan` task whatever the
+  instructions ([results](../evals/results/2026-12-29-independent-checks.md)).
+- A hidden scenario can be wrong: in the evaluation, some failed on code
+  that was right. Read a failure with `scenarios.py --detail` before
+  sending it back.
 - Stack profiles describe conventions, structure and required checks. Ready-made
   configuration exists for one combination, the starter
   `python-fastapi-postgresql`; for any other, the skeleton stage creates it

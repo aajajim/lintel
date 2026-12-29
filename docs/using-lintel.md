@@ -87,6 +87,50 @@ A task marked `[parallel]` in a plan may be built at the same time as
 another, each in its own git worktree. The mark is a permission: on a small
 machine `/run` builds them one after another.
 
+### Work nobody watches
+
+`/run` can build for an hour on its own. Open its session with:
+
+```
+python .lintel/tools/confined.py start claude
+python .lintel/tools/confined.py start kilo --container <image> --network <network>
+```
+
+Inside, the agent cannot write outside the project or in `.lintel/`, read
+the secret files or the hidden scenarios, or reach a host other than the
+package registries. Add a host with `--allow-host github.com`, and pass on
+a variable whose name looks like a secret with `--pass-env NAME`. What
+follows `--` goes to the tool. `/run` begins by trying to get out; if it
+can, it stops, unless you say that you will watch each step.
+
+- **Claude Code** uses its own sandbox, on macOS, Linux and WSL2. Linux
+  needs `bubblewrap` and `socat`. Native Windows has no sandbox: use WSL2 or
+  a container.
+- **Kilo Code** has no sandbox, and its rules do not hold for shell
+  commands. It runs in a container, from an image you provide with Kilo
+  Code, git and the project's tools. Without `--network` it has no network
+  and cannot reach its model. Create one that leads only to the model and
+  the registries.
+
+### Hidden scenarios
+
+Optional, for a check the builder cannot fit the code to:
+
+1. Once the spec is approved, run
+   `python .lintel/tools/confined.py start claude --scenarios`. The
+   `scenario-writer` agent gets a copy of the spec, the domain and the
+   contracts, and writes scenarios in `../<project>-scenarios`. It lists
+   in `needs.md` what the spec does not say clearly enough to test.
+2. Read them, commit them in that folder, and push it as a repository the
+   builders have no access to. To keep it elsewhere, set
+   `LINTEL_SCENARIOS`.
+3. When a plan is built, run `python .lintel/tools/scenarios.py`, yourself
+   or in CI. It names the criteria that fail and nothing else; give that to
+   `/run`.
+4. If the code seems right all the same, read the scenario with
+   `--detail`. When both agree with the spec, the spec is unclear: correct
+   it with `/amend`.
+
 At any time:
 
 - `/fix` handles a defect: reproduce, a failing test tied to its criterion,

@@ -113,9 +113,12 @@ secure, apart from the application it builds.
   credential and no production data. Secrets used by tests are test
   secrets. The tool's settings refuse reading secret files.
 - **Sandbox for unattended work.** When agents run without a person
-  watching each step (`run`, builders), turn on the tool's sandbox where
-  it has one: writes limited to the working tree, network limited to the
-  package registries and the repository host.
+  watching each step (`run`, builders), a person opens the session with
+  `python .lintel/tools/confined.py start <tool>`: writes limited to the
+  working tree, network limited to the package registries and the hosts
+  the person names, secret files and hidden scenarios out of sight. It
+  uses the tool's own sandbox, or a container. `run` first tries to get
+  out, with `python .lintel/tools/confined.py`, and stops if it can.
 - **Nothing new is trusted unvetted.** A package, a skill, a tool server,
   a hook or an agent file added to the project is a dependency: asked for
   before it is added, found under that exact name at its official source,
@@ -127,6 +130,18 @@ secure, apart from the application it builds.
   Nothing reaches the main branch or production without a person.
 
 `rigor/regulated` makes the sandbox and the vetting record mandatory.
+
+## Checks the builder cannot see
+
+An agent that sees the checks can fit the code to them. For a project that
+wants it, scenarios are written from the approved spec by the
+`scenario-writer` agent, in a session where the plan and the code are
+hidden. They are kept outside the project, in a repository of their own
+beside it (`<project>-scenarios`, or where `LINTEL_SCENARIOS` says), and
+run by a person or by CI before the review:
+`python .lintel/tools/scenarios.py`. Whoever builds learns only which
+criterion failed. When code and scenario both agree with the spec, the
+spec is unclear: a person decides, and the spec is corrected.
 
 ## Review a person can do
 
@@ -140,8 +155,9 @@ secure, apart from the application it builds.
   review record and samples.
 - `review` ends with a record in `docs/reviews/`: verdict, each criterion
   with its test, the checks run with their output, findings by rank, the
-  size of the change, the `Human reads` files it touches, and what was
-  not verified. A merge is approved from that record and the diff.
+  size of the change, its risk level with the reasons
+  (`python .lintel/tools/risk.py`), the `Human reads` files it touches,
+  and what was not verified. The level changes no approval. A merge is approved from that record and the diff.
 
 ## Learning
 

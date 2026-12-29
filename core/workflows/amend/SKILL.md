@@ -83,5 +83,9 @@ Change no code in this workflow. Change no document before step 5.
 
 ## Then
 
+If the project has hidden scenarios and criteria changed, tell the user to
+have them rewritten first:
+`python .lintel/tools/confined.py start <tool> --scenarios`.
+
 Stop. Tell the user to start a fresh session and run the `run` workflow on
 the rework plan.

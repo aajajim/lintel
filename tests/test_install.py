@@ -1622,7 +1622,7 @@ class ShippedFilesTests(unittest.TestCase):
             "core/workflows/frame/SKILL.md": ("a target, a source and a time to read it",),
             "core/workflows/amend/SKILL.md": ("the draft the `measure` workflow left",),
             "core/templates/docs/brief.md": ("| Measure | Today | Target | Read from | Read after |",),
-            "core/workflows/skeleton/SKILL.md": ("test_guard.py", "sandbox", "tool settings Lintel requires"),
+            "core/workflows/skeleton/SKILL.md": ("test_guard.py", "confined.py start", "tool settings Lintel requires"),
             "core/workflows/adopt/SKILL.md": ("test_guard.py", ".lintel/tool-settings/"),
             "core/workflows/retro/SKILL.md": ("`docs/lessons.md`", "seen for the second time", "Prune"),
             "core/workflows/tidy/SKILL.md": ("changes no\n   behaviour", "at most five tasks"),
@@ -1700,7 +1700,7 @@ class ShippedFilesTests(unittest.TestCase):
                 self.assertIn(f"](docs/{guide.name})", readme)
         self.assertIn("What good practice asks", readme)
         self.assertLessEqual(len(readme.splitlines()), 160, "the README is an entry page; details go in docs/")
-        self.assertEqual(len(list(ROOT.glob("design/decisions/00*.md"))) - 1, 25, "one record per design choice, 0001 to 0025")
+        self.assertEqual(len(list(ROOT.glob("design/decisions/00*.md"))) - 1, 28, "one record per design choice, 0001 to 0028")
 
     def test_sqlite_skeleton_can_prove_a_foreign_key(self) -> None:
         text = (ROOT / "profiles/stack/database/sqlite/PROFILE.md").read_text()

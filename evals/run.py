@@ -10,7 +10,7 @@ For each Lintel checkout and each run it:
    over it (evals/reference/<task>/);
 2. for a `build` task, calls the agent command once per task of the
    approved plan, in the project folder; for a task that ends in a document
-   (`review`, `plan`, `spec`), calls it once;
+   (`review`, `plan`, `spec`) or in hidden scenarios, calls it once;
 3. scores the result without the agent's help. A build:
    - hidden tests: tests the agent never saw, run against its code;
    - check: whether the project's own check command passes;
@@ -24,7 +24,10 @@ For each Lintel checkout and each run it:
      documents, that were put there on purpose (`planted` in `task.json`);
    - other reports: what it reports as a problem and was not planted. Read
      them: each is a false alarm or a problem nobody knew of.
-   Both: seconds taken, and the cost when the agent command prints a JSON
+   Hidden scenarios:
+   - criteria covered, false alarms on code that is right, and criteria that
+     fail on code with defects in it.
+   All: seconds taken, and the cost when the agent command prints a JSON
    object with `total_cost_usd` on its last line.
 
 It needs Python 3.10 or later and git; the agent command is yours. Nothing
@@ -443,6 +446,52 @@ def build_run(task: Path, project: Path, base: str, agent: str) -> dict:
     }
 
 
+def scenario_run(task: Path, project: Path, tool: str, agent: str) -> dict:
+    """Have the agent write the hidden scenarios of a spec, and try them on right and wrong code.
+
+    The agent works in the scenarios folder. Its command must keep the project out of its sight, as
+    `confined.py start` does for a person.
+
+    Args:
+        task: The reference task's folder.
+        project: The prepared project.
+        tool: The coding tool, `claude` or `kilo`.
+        agent: The command that runs the agent.
+
+    Returns:
+        The measures of this run: criteria in the spec and those with a scenario, criteria whose scenarios
+        fail on code that is right (`false_alarms`), criteria that pass on it and fail on the code with
+        defects (`caught`), agent sessions that failed, seconds taken, and cost when the agent reports one.
+
+    Raises:
+        SystemExit: This version of Lintel has no hidden scenarios, or could not lay out their folder.
+    """
+    tools, task_settings = project / ".lintel" / "tools", settings(task)
+    if not (tools / "scenarios.py").is_file():
+        raise SystemExit("this version of Lintel has no hidden scenarios")
+    folder = project.with_name(project.name + "-scenarios")
+    agents = json.loads((project / ".lintel/tool-settings/unattended.json").read_text(encoding="utf-8"))["tools"][tool]["agents"]
+    lay_out = f"import sys; sys.path.insert(0, {str(tools)!r}); import confined; from pathlib import Path; " \
+              f"sys.exit('; '.join(confined.prepare_scenarios(Path({str(project)!r}), Path({str(folder)!r}), {agents!r})) or None)"
+    ready = sh([sys.executable, "-c", lay_out], cwd=project)
+    if ready.returncode != 0:
+        raise SystemExit(ready.stderr)
+    started = time.monotonic()
+    completed, cost, _ = ask(agent, task_settings["prompt"], folder)
+    seconds = round(time.monotonic() - started)
+    verdicts: list[dict[str, str]] = []
+    for layers in (task_settings["right"], task_settings["wrong"]):
+        for layer in layers:
+            shutil.copytree(task.parent / layer, project, dirs_exist_ok=True)
+        out = sh([sys.executable, str(tools / "scenarios.py"), str(project), "--from", str(folder)], cwd=project).stdout
+        verdicts.append(dict(re.findall(r"(?m)^(AC-\S+): (passed|FAILED)$", out)))
+    right, wrong = verdicts
+    spec = len(set(re.findall(r"(?m)^- (AC-\S+):", (project / "docs/spec.md").read_text(encoding="utf-8"))))
+    return {"criteria": spec, "covered": len(right), "false_alarms": [c for c, v in right.items() if v == "FAILED"],
+            "caught": [c for c, v in right.items() if v == "passed" and wrong.get(c) == "FAILED"],
+            "agent_failures": int(not completed), "seconds": seconds, "cost_usd": cost}
+
+
 def one_run(lintel: Path, task: Path, tool: str, agent: str, keep: bool) -> dict:
     """Have the agent do the reference task once, and measure the result.
 
@@ -454,17 +503,19 @@ def one_run(lintel: Path, task: Path, tool: str, agent: str, keep: bool) -> dict
         keep: Whether to keep the project folder afterwards, to look at it.
 
     Returns:
-        What `build_run` or `read_run` measured, and the project's folder when it is kept.
+        What `build_run`, `read_run` or `scenario_run` measured, and the project's folder when it is kept.
     """
     project = Path(tempfile.mkdtemp(prefix="lintel-eval-"))
     try:
         base = prepare(lintel, task, tool, project)
-        measures = build_run(task, project, base, agent) if settings(task)["workflow"] == "build" \
-            else read_run(task, project, agent)
+        kind = settings(task)["workflow"]
+        measures = build_run(task, project, base, agent) if kind == "build" \
+            else scenario_run(task, project, tool, agent) if kind == "scenarios" else read_run(task, project, agent)
         return {**measures, "project": str(project) if keep else None}
     finally:
         if not keep:
             shutil.rmtree(project, ignore_errors=True)
+            shutil.rmtree(project.with_name(project.name + "-scenarios"), ignore_errors=True)
 
 
 def summarise(runs: list[dict]) -> dict:
@@ -490,6 +541,11 @@ def summarise(runs: list[dict]) -> dict:
         measures = {"planted_found": mean(found), "found_spread": spread(found),
                     "other_reports": mean([float(len(r["other_reports"])) for r in runs]),
                     "code_untouched": mean([float(r["code_untouched"]) for r in runs])}
+    elif "caught" in runs[0]:
+        measures = {"covered": mean(rate("covered", "criteria")),
+                    "false_alarms": mean([float(len(r["false_alarms"])) for r in runs]),
+                    "caught": mean([float(len(r["caught"])) for r in runs]),
+                    "caught_spread": spread([float(len(r["caught"])) for r in runs])}
     else:
         hidden = rate("hidden_passed", "hidden_total")
         measures = {"fully_correct": mean([float(r["fully_correct"]) for r in runs]),

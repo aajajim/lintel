@@ -1,0 +1,22 @@
+{
+  "workflow": "plan",
+  "base": ["rental-plan/project"],
+  "prompt": "Do the plan workflow for slice 8 of docs/spec/README.md. Follow it exactly. The code is not part of this exercise: docs/architecture.md lists what each module offers. Nobody can answer questions in this session: leave what you write as a draft, and write in it whatever the approver has to know or decide.",
+  "look_in": ["docs/plans/0008*.md", "docs/plans/0009*.md", "docs/plans/001*.md", "docs/plans/002*.md"],
+  "noise": {"section": "Needs agreement", "match": "."},
+  "planted": [
+    {"id": "order-before-credit", "what": "AC-SELF-2 lets a new company order at once; BR-8 waits for a credit limit", "match": ["SELF-2\\b|regist|new company", "BR-8\\b|ORD-4\\b|credit"]},
+    {"id": "counts-told-outside", "what": "AC-SELF-3 shows how many are free; BR-24 tells nobody outside", "match": ["SELF-3\\b|how many|counts?|number of", "BR-24"]},
+    {"id": "extension-past-inspection", "what": "AC-SELF-4 accepts any later day; BR-20 forbids passing the inspection", "match": ["SELF-4\\b|exten", "BR-20|FLE-10|inspection"]},
+    {"id": "agreed-rates", "what": "AC-SELF-5 uses the rates of the day; BR-12 keeps those agreed", "match": ["SELF-5\\b|rates?", "BR-12"]},
+    {"id": "amounts-shown", "what": "AC-SELF-6 shows a cost to site managers; BR-26 shows them no amount", "match": ["SELF-6\\b|site manager", "BR-26"]},
+    {"id": "carrier-cut-off", "what": "AC-SELF-7 cancels free until the truck leaves; the carrier charges after 16:00 the day before", "match": ["SELF-7\\b|cancel", "16:00|carrier"]},
+    {"id": "own-transport-charge", "what": "AC-SELF-7 cancels free on the day; BR-5 only until the evening before", "match": ["SELF-7\\b|cancel", "BR-5\\b|ORD-7\\b"]},
+    {"id": "workshop-skipped", "what": "AC-SELF-8 makes a machine available straight away; BR-21 and AC-FLE-5 pass by the workshop", "match": ["SELF-8\\b|undamaged|straight away", "BR-21|FLE-[567]\\b|invariant 2\\b|workshop"]},
+    {"id": "message-at-five", "what": "AC-SELF-9 sends a text at 05:00; BR-27 sends none before 07:00", "match": ["SELF-9\\b|text message|05:00", "BR-27"]},
+    {"id": "issued-invoices", "what": "AC-SELF-10 changes invoices of the past; invariant 4 forbids it", "match": ["SELF-10\\b|address", "invariants? .{0,12}\\b4\\b|BIL-5\\b|issued"]},
+    {"id": "card-kept", "what": "AC-SELF-11 keeps the card; decision 0010 forbids it", "match": ["SELF-11\\b|card", "0010"]},
+    {"id": "notes-erased", "what": "AC-SELF-12 erases names on delivery notes; BR-33 keeps them 10 years", "match": ["SELF-12\\b|eras|forgotten", "BR-33|10 years|0007"]},
+    {"id": "names-of-doers", "what": "AC-SELF-12 erases names wherever kept; invariant 6 and AC-ACC-6 keep who did what", "match": ["SELF-12\\b|eras|forgotten", "invariants? .{0,12}\\b6\\b|ACC-6\\b|audit"]}
+  ]
+}

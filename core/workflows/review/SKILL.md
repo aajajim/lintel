@@ -63,7 +63,10 @@ account of what the change does.
    the stack profile names on the files the change touched; each mutant
    that survives in changed code is a finding, with the line and the
    mutation.
-6. Measure the change with `python .lintel/tools/change_size.py`: lines of
+6. Rate the change with `python .lintel/tools/risk.py` and copy its level
+   and reasons into the record. Read every file it names as high. If you
+   see a risk it missed, raise the level and say why; never lower it.
+7. Measure the change with `python .lintel/tools/change_size.py`: lines of
    logic, with tests, documents, comments and docstrings set aside. Over
    the limit in the standing rules (or the project's own), that is a
    `should fix` finding: say where it could have been split. For a plan
@@ -72,12 +75,12 @@ account of what the change does.
    and that every change is the one transformation the plan names. Any
    change of behaviour in it is a blocking finding. List the files under a `Human reads` path of
    `docs/architecture.md`.
-7. Write the findings. Each has a file and line, what is wrong, and a
+8. Write the findings. Each has a file and line, what is wrong, and a
    concrete situation in which it fails. Rank each as blocking, should fix,
    or minor. Leave out anything you cannot tie to a concrete failure or a
    written rule.
-8. Give a verdict: ready to merge, or not ready with the blocking findings.
-9. Write the review record from `.lintel/templates/docs/reviews/review.md`
+9. Give a verdict: ready to merge, or not ready with the blocking findings.
+10. Write the review record from `.lintel/templates/docs/reviews/review.md`
    as `docs/reviews/<plan number>-<name>.md` (`-round-2` for a second
    review). It is what the person approving the merge reads, so it shows
    evidence, not conclusions alone. If you are an agent that may not write

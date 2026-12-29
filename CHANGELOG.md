@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.14.0 (2026-12-29)
+
+Independent checks: an agent nobody watches cannot leave the project, and
+the code can be held against scenarios its builder never sees.
+
+- `confined.py start <tool>` opens Claude Code in its sandbox, or Kilo Code
+  in a container: no write outside the project or in `.lintel/`, no reading
+  of secrets, no host but the package registries and those you name.
+  `confined.py` tries to get out from inside; `run` does that first and
+  stops when it can.
+- New agent `scenario-writer` and tool `scenarios.py`, both optional:
+  scenarios written from the approved spec without the plan or the code,
+  kept in a folder beside the project, run before the review. The builder
+  learns only which criterion failed.
+- `risk.py` rates each change low, medium or high, with its reasons, in the
+  review record. No approval depends on it.
+- Lintel's settings are now tried on the real Claude Code and Kilo Code, by
+  `tests/real_tools.py` and a job in CI, with no model and no account.
+  Found that way: Kilo Code's rules do not hold for its shell commands.
+- A larger evaluation task for `plan`: 8 areas, 34 rules, 13 conflicts.
+- Parallel builders use `.worktrees/` inside the project.
+- Evaluated on included usage: two confined builds passed every hidden test,
+  and the scenarios caught a defect the tests let through
+  ([results](evals/results/2026-12-29-independent-checks.md)).
+- Design records 0026 to 0028.
+
+To update a project, run the installer, add `.worktrees/` to `.gitignore`,
+and open the session for `run` with `confined.py start`.
+
 ## 0.13.0 (2026-12-29)
 
 Know what helps: the documents are checked against each other, and the

@@ -34,7 +34,7 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-FRAMEWORK_VERSION = "0.13.0"
+FRAMEWORK_VERSION = "0.14.0"
 ROOT = Path(__file__).resolve().parent.parent
 CORE = ROOT / "core"
 BUILTIN_PROFILES = ROOT / "profiles"
@@ -62,6 +62,10 @@ ACCESS_LEVELS = ("read", "read-run", "write")
 PROTECTED_EDIT = [".lintel/**"]                      # refused: the framework's files
 ASKED_EDIT = [".github/workflows/**", ".gitlab-ci.yml", "bitbucket-pipelines.yml", "Jenkinsfile"]  # CI: a person agrees
 SECRET_READ = [".env", ".env.local", "secrets/**"]   # refused: never read
+# What a confined agent's commands may reach: where packages come from.
+REGISTRIES = ["pypi.org", "files.pythonhosted.org", "registry.npmjs.org", "repo.maven.apache.org", "repo1.maven.org",
+              "services.gradle.org", "plugins.gradle.org", "api.nuget.org", "proxy.golang.org", "sum.golang.org",
+              "index.crates.io", "static.crates.io", "rubygems.org"]
 STOP_COMMAND = 'python "$CLAUDE_PROJECT_DIR/.lintel/tools/stop_check.py"'
 SETTINGS_FILES = {"claude": Path(".claude") / "settings.json", "kilo": Path("kilo.jsonc")}
 SETTINGS_REFERENCE = FRAMEWORK_DIR / "tool-settings"
@@ -103,6 +107,44 @@ def tool_settings(tool: str) -> tuple[dict, list[dict]]:
                       for p, v in table.items() if p != "*"]
         return settings, rules
     raise InstallError(f"no settings are defined for tool '{tool}'")
+
+
+def unattended_settings(tools: list[str]) -> str:
+    """Give the file `.lintel/tools/confined.py` reads to open a tool nobody watches.
+
+    In `settings`, `{hidden}` stands for the folders to hide and `{hosts}` for the hosts a person allows.
+    A tool without `settings` has no sandbox of its own, and runs in a container. Each line was seen to
+    hold in the real tool by tests/real_tools.py.
+
+    Args:
+        tools: The tools the project uses.
+
+    Returns:
+        Indented JSON: the `secret` paths, and under `tools`, for each one, its `command`, where it keeps
+        its `agents`, which variables it needs (`keep_env`), and what its sandbox needs.
+    """
+    known = {
+        "claude": {
+            "command": ["claude", "--settings", "{settings}"],
+            "keep_env": ["ANTHROPIC_", "CLAUDE_"],
+            "settings": {
+                "permissions": {"defaultMode": "dontAsk", "disableBypassPermissionsMode": "disable",
+                                "blockReadsOutsideWorkingDirectories": True,
+                                # The sandbox holds the shell. Without `Bash` here the tool refuses, with nobody
+                                # to ask, any command it cannot read in full, such as one with `$?`.
+                                "allow": ["Edit(./**)", "Bash"]},
+                "sandbox": {"enabled": True, "failIfUnavailable": True, "allowUnsandboxedCommands": False,
+                            "autoAllowBashIfSandboxed": True, "filesystem": {"denyRead": ["{hidden}"]},
+                            "network": {"allowedDomains": [*REGISTRIES, "{hosts}"]}}},
+            # Empty files its Linux sandbox lays over these paths while they do not exist.
+            "masks": [".bash_profile", ".bashrc", ".gitconfig", ".gitmodules", ".idea", ".mcp.json", ".profile",
+                      ".ripgreprc", ".vscode", ".zprofile", ".zshrc", ".claude",
+                      *(f".claude/{name}" for name in ("agents", "commands", "hooks", "launch.json", "loop.md", "output-styles", "routines",
+                                                       "scheduled_tasks.json", "settings.local.json", "workflows"))]},
+        "kilo": {"command": ["kilo"], "keep_env": ["KILO_"], "prompt": ["run", "--auto"]},
+    }
+    chosen = {t: known[t] | {"agents": AGENT_DIRS[t].as_posix()} for t in tools}
+    return json.dumps({"secret": [p.removesuffix("/**") for p in SECRET_READ], "tools": chosen}, indent=2) + "\n"
 
 
 def settings_text(tool: str) -> str:
@@ -188,13 +230,21 @@ approved spec, the plans and the tests no longer agree on their criteria.
 deletes, skips or weakens tests without a row in `docs/test-changes.md`.
 Put all three in the project's check command.
 `python .lintel/tools/change_size.py` measures a change in lines of logic,
-leaving out tests, documents, comments and docstrings; reviews use it.
+leaving out tests, documents, comments and docstrings; reviews use it, and
+`python .lintel/tools/risk.py`, which rates a change low, medium or high.
+
+`python .lintel/tools/confined.py start <tool>` opens a coding tool that
+cannot write outside the project, read its secret files or reach a host
+nobody allowed; `python .lintel/tools/confined.py` tells an agent whether it
+is in such a session. `python .lintel/tools/scenarios.py` runs the hidden
+scenarios, kept outside the project, and names the criteria that fail.
 
 `tool-settings/` holds a copy of what Lintel wrote into each coding tool's
 own settings file (`.claude/settings.json`, `kilo.jsonc`): the paths an
 agent may not edit or read, and, where the tool can run one, the command
 that holds an agent back while its uncommitted code fails the check
-(`tools/stop_check.py`). Those settings files are the project's to extend;
+(`tools/stop_check.py`). `unattended.json` is what `confined.py` starts each
+tool with. Those settings files are the project's to extend;
 `check.py` reports a rule of Lintel's that is no longer in them.
 """
 
@@ -519,6 +569,7 @@ def managed_files(
                 if rel in files:
                     raise InstallError(f"{rel.as_posix()} is provided twice, the second time by {owner}")
                 files[rel] = path.read_text(encoding="utf-8")
+    files[SETTINGS_REFERENCE / "unattended.json"] = unattended_settings(tools)
     for tool in tools:
         files[SETTINGS_REFERENCE / f"{tool}.json"] = settings_text(tool)
         for name, (_, folder) in skills.items():
