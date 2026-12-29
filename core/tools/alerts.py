@@ -83,7 +83,7 @@ def record(project: Path, alert: str, seen: str, target: str, source: str) -> st
     if current:
         path = project / current["file"]
         text = read(path)
-        if row not in text:
+        if f"\n| {seen} |" not in text:
             text = re.sub(r"(?ms)(^## Seen\n.*?\n\|[- |]+\|\n(?:\|.*?\n)*)", lambda m: m.group(1) + row, text, count=1)
             path.write_text(text, encoding="utf-8", newline="\n")
         waiting = "" if current["status"].lower().startswith("open") else f"; it has a proposal ({current['status']})"

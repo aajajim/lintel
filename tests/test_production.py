@@ -77,8 +77,8 @@ class AlertRecordTests(ProjectCase):
         text = path.read_text()
         self.assertIn("# Alert 001: staging/ServiceDown\n\nStatus: open\nTarget: ST-1\nBefore: none\n", text)
         path.write_text(text.replace("Status: open", "Status: proposed on 2026-12-29"))
-        for _ in range(2):
-            code, out = self.record("staging/ServiceDown", "--seen", "2026-12-29T11:00:00Z")
+        for source in ("issue 7", "https://example.com/issues/7"):
+            code, out = self.record("staging/ServiceDown", "--seen", "2026-12-29T11:00:00Z", "--source", source)
             self.assertEqual(out, "known: docs/alerts/001-staging-servicedown.md; it has a proposal (proposed on 2026-12-29)\n")
         self.assertEqual(len(list(path.parent.iterdir())), 1)
         self.assertEqual(path.read_text().count("| 2026-12-29T11:00:00Z |"), 1, "the same time is written once")

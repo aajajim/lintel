@@ -126,7 +126,9 @@ it in CI. Good reasons: the wording changed and not the instruction, or no
 task exercises the workflow. Commit the JSON beside the result.
 
 Results so far: [the `build` instructions, 2026-12-29](results/2026-12-29-build-instructions.md),
-and [all four workflows on the harder tasks](results/2026-12-29-harder-tasks.md).
+[all four workflows on the harder tasks](results/2026-12-29-harder-tasks.md),
+[the independent checks](results/2026-12-29-independent-checks.md)
+and [`triage`](results/2026-12-29-triage.md).
 
 Versions before 0.13.0 cannot be compared on these tasks: their check
 command calls `spec_check.py`, which those do not install, so the check
