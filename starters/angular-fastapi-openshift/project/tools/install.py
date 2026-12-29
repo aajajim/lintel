@@ -12,6 +12,7 @@ It needs `uv` and `npm`. Exit codes: 0 installed; 1 a command failed.
 
 from __future__ import annotations
 
+import argparse
 import subprocess
 import tempfile
 from pathlib import Path
@@ -25,6 +26,8 @@ def main() -> int:
     Returns:
         The exit code.
     """
+    parser = argparse.ArgumentParser(description="Install the locked packages the checks need.")
+    parser.parse_args()
     mirror, registry = setting("packages", "python"), setting("packages", "npm")
     with tempfile.TemporaryDirectory() as folder:
         listing = str(Path(folder) / "packages.txt")
