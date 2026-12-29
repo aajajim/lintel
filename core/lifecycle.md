@@ -45,6 +45,14 @@ split one, AREA being 2 to 8 capital letters declared in the index. A
 criterion may carry a `Proved by:` line naming the tests that prove it; in
 a spec written from an existing codebase every criterion carries one.
 
+`python .lintel/tools/spec_check.py`, part of `check`, fails when an
+approved spec, a plan being built and the tests no longer agree: a criterion
+defined twice, in no slice, or under another area's prefix; a plan that
+cites a criterion that does not exist, or claims one no task covers; a rule
+not in `docs/domain/rules.md`; a `Proved by:` naming a test that is gone.
+With `--drafts` it judges documents before they are approved. It compares
+identifiers, not meaning.
+
 ## The check command
 
 Every project has one check command, with two levels. How it is spelled is
@@ -69,7 +77,7 @@ from the nearest to the agent outward:
 | Layer | What it stops | Where it lives |
 |-------|---------------|----------------|
 | The coding tool's settings | an edit to `.lintel/`; reading a secret file; a change to CI configuration without a person agreeing; where the tool can, a commit that skips the hooks and an agent finishing while its uncommitted code fails `check` | the tool's own settings file, written once by the installer; `.lintel/tool-settings/` keeps a copy and `check.py` reports a rule that has gone |
-| `check`, before each commit | a failing profile check, a framework file edited by hand, a README or architecture page that drifted, a test weakened without a declaration | the project's check command, in a pre-commit hook |
+| `check`, before each commit | a failing profile check, a framework file edited by hand, a README or architecture page that drifted, a spec, plan and tests that no longer agree, a test weakened without a declaration | the project's check command, in a pre-commit hook |
 | `check --full`, in CI | the same, plus the checks that need the network; nothing merges without it | CI |
 | Review, then a person | what no tool can judge: design, meaning, whether the right thing was built | the `review` workflow and the merge approval |
 

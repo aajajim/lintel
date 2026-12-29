@@ -22,6 +22,8 @@ are optional.
   critical passages are judged by the reviewer.
 - `README.md` and `docs/architecture.md` are part of the change that
   affects them; `python .lintel/tools/docs_check.py` runs in `check`.
+- The spec, the plans and the tests agree on their criteria:
+  `python .lintel/tools/spec_check.py` runs in `check`.
 - Tests are not weakened silently: `python .lintel/tools/test_guard.py`
   runs in `check`. The mutation tool of each language profile is run by
   the reviewer on the changed files; surviving mutants are findings, not

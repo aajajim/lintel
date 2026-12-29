@@ -67,6 +67,7 @@ def offline_checks() -> list[Check]:
         ("secrets", [f"{BIN}/detect-secrets-hook", *scanned], ROOT),
         ("framework files", [python, f"{LINTEL}/check.py"], ROOT),
         ("documents", [python, f"{LINTEL}/docs_check.py"], ROOT),
+        ("spec, plans and tests agree", [python, f"{LINTEL}/spec_check.py"], ROOT),
         ("tests not weakened", [python, f"{LINTEL}/test_guard.py"], ROOT),
     ]
 

@@ -33,8 +33,8 @@ Build no feature from the spec in this workflow.
    behind a single check command with two levels (see `The check command`
    in `.lintel/lifecycle.md`). `check` runs every check a profile marks
    `Needs network: no`, together with `python .lintel/tools/check.py`,
-   `python .lintel/tools/docs_check.py` and
-   `python .lintel/tools/test_guard.py`, and prints one line for each
+   `docs_check.py`, `spec_check.py` and `test_guard.py` from the same
+   folder, and prints one line for each
    check it leaves out. The skeleton's own code is documented to the
    standard in `Documents that stay true`: it is what builders copy. `check --full` adds
    those marked `Needs network: yes`. Run `check` in a pre-commit hook and

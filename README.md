@@ -66,6 +66,7 @@ Status: version 0.12.0, an early release tested on small projects only.
 | Secure the agent as well as the application | least access, sandbox for unattended runs, vetting of anything added, content read treated as data |
 | Learn whether it worked | `/measure`, `docs/outcomes/`: production results against the brief's success measure, each gap a proposed change |
 | Fight entropy and learn | `/retro`, `/tidy`, `/fix`, `docs/lessons.md` |
+| Keep spec, plans and tests in step | `spec_check.py`: every criterion defined once, planned, and proved by a test that exists |
 | Keep documents true | code documentation checked, `README.md` and `docs/architecture.md` updated with the change, `docs_check.py` |
 | Measure delivery, and evaluate the instructions | `status.py` flow measures; `evals/` to compare two versions of Lintel |
 
@@ -137,7 +138,7 @@ my-project/
                      sha256, and the rules required in the tool settings
     lifecycle.md  catalogue.md  profiles/  templates/  tool-settings/
     LICENSE          Lintel's MIT licence, which travels with the vendored files
-    tools/           check.py, docs_check.py, test_guard.py, stop_check.py,
+    tools/           check.py, docs_check.py, spec_check.py, test_guard.py, stop_check.py,
                      change_size.py, status.py, and the scripts profiles provide
   status.html        written by status.py; keep it out of git
   .claude/  .agents/  .kilo/    workflows and agents, where each tool reads them
@@ -439,7 +440,7 @@ and written in `AGENTS.md`:
 
 | Level | Runs | Used |
 |---|---|---|
-| `check` | every check that needs no network, with `check.py`, `docs_check.py` and `test_guard.py` | by builders, by `/run` after each task, before each commit |
+| `check` | every check that needs no network, with `check.py`, `docs_check.py`, `spec_check.py` and `test_guard.py` | by builders, by `/run` after each task, before each commit |
 | `check --full` | `check`, then the checks a profile marks `Needs network: yes`, such as dependency audits | in CI on every push; nothing is merged, shipped or released without it |
 
 So a commit made offline passes, and an audit is never forgotten: `check`
@@ -704,8 +705,8 @@ limits.
    (`docs/architecture.md`, `docs/lessons.md`, `docs/test-changes.md`, the
    tool settings files). For a settings file that already existed, it
    lists the rules to merge from `.lintel/tool-settings/`.
-4. Add `python .lintel/tools/test_guard.py` and
-   `python .lintel/tools/docs_check.py` to the check command, and the two
+4. Add `python .lintel/tools/test_guard.py`, `docs_check.py` and
+   `spec_check.py` from the same folder to the check command, and the two
    new command lines to `AGENTS.md` (the template shows them).
 5. Run `python .lintel/tools/check.py`, then commit.
 
@@ -725,7 +726,7 @@ core/
   agents/                 builder, reviewer, security-reviewer, ux-verifier
   templates/              files created once in a project; on-demand/ ones
                           go to .lintel/templates/ for a workflow to copy
-  tools/                  check.py, docs_check.py, test_guard.py, stop_check.py,
+  tools/                  check.py, docs_check.py, spec_check.py, test_guard.py, stop_check.py,
                           change_size.py, status.py: installed in every project
 profiles/
   stack/<slot>/<name>/    profile.json, PROFILE.md
@@ -774,6 +775,7 @@ combinations and for each tool; check every shipped profile, workflow and
 agent for a valid format; run each project tool on real cases (`check.py`
 against hand edits, deletions and tool settings with a rule removed;
 `docs_check.py` on documents that are true and on ones that have drifted;
+`spec_check.py` on documents that agree and on each way they can disagree;
 `test_guard.py` on deleted, skipped and weakened tests, declared and not;
 `change_size.py` on logic, comment-only and test-only changes; the Python
 profile's `py_docs.py` on documented and undocumented code;
@@ -842,6 +844,8 @@ GitHub release with that version's section of the changelog.
   over SSH was tried once against a server on the same machine, not yet from
   GitHub Actions to a real staging machine.
 - One back-end profile and two tool adapters so far.
+- `spec_check.py` compares identifiers and names. Two criteria that
+  contradict each other in words still need a reader.
 - `docs_check.py` verifies links, paths and the architecture Map, not
   meaning. The status page reads documents in the forms the templates
   give; anything else is shown with less detail, not with an error.

@@ -57,6 +57,7 @@ Describe what exists; do not describe what should exist.
     `README.md` and `docs/architecture.md` pass it; correcting the README
     is among the first gaps to close. `python .lintel/tools/test_guard.py`
     goes in from the start: it judges changes, not the existing tests.
+    `python .lintel/tools/spec_check.py` goes in with the retro-spec.
     If the installer reported rules missing from an existing tool
     settings file, merge them from `.lintel/tool-settings/`.
 11. Agree with the user the order in which gaps will be closed. Each gap
@@ -73,6 +74,7 @@ behaviour, and name that test on the line. Then change it.
 - The check command exists and passes on the code as it is today.
 - `AGENTS.md` contains commands that were actually run.
 - The baseline of failures is written down.
-- Every criterion of the retro-spec has a `Proved by:` line.
+- `python .lintel/tools/spec_check.py --drafts` passes: every criterion
+  of the retro-spec has a `Proved by:` line, and each test it names exists.
 - The gap list is ranked and the user has agreed the order.
 - No production code was changed.

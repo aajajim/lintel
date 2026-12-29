@@ -7,6 +7,7 @@ STEPS = [
     [sys.executable, "-m", "unittest", "discover", "-s", "tests", "-q"],
     [sys.executable, ".lintel/tools/check.py"],
     [sys.executable, ".lintel/tools/docs_check.py"],
+    [sys.executable, ".lintel/tools/spec_check.py"],
     [sys.executable, ".lintel/tools/test_guard.py"],
 ]
 

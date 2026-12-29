@@ -41,7 +41,7 @@ class StarterTests(unittest.TestCase):
         code, out = run(str(project))
         self.assertEqual(code, 0, out)
         subprocess.run(["git", "-C", str(project), "add", "--all"], check=True)
-        for command in ("check.py", "docs_check.py", "test_guard.py", "py_docs.py backend/app tools deploy"):
+        for command in ("check.py", "docs_check.py", "spec_check.py", "test_guard.py", "py_docs.py backend/app tools deploy"):
             tool, *paths = command.split()
             result = subprocess.run([sys.executable, f".lintel/tools/{tool}", *paths], cwd=project,
                                     capture_output=True, text=True)

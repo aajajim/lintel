@@ -57,7 +57,8 @@ Change no code in this workflow. Read and search only.
 
 ## Exit check
 
-- Every acceptance criterion of the work is covered by at least one task.
+- `python .lintel/tools/spec_check.py --drafts` passes: every criterion
+  the plan claims exists and is covered by a task.
 - Every task has a verification that can be run or observed.
 - The plan names existing code it reuses, or states that none applies.
 - Items needing agreement are listed and answered.

@@ -70,13 +70,11 @@ Write no code in this workflow. Describe behaviour, not implementation.
 
 - Every acceptance criterion is testable as written.
 - Every screen lists its empty, loading and error states.
-- Every business rule cited exists in `docs/domain/rules.md`.
 - Every external system is listed and has, or is scheduled for, a contract.
 - Every entity that uses a data pattern has a row in the `Data patterns`
   table, and every pattern named there is installed or scheduled.
-- Every criterion belongs to a slice.
-- In a split spec, every area and its prefix are in the index, and every
-  criterion uses its area's prefix or an `AC-n` kept from before the split.
+- `python .lintel/tools/spec_check.py --drafts` passes: rules cited exist,
+  criteria are unique, in a slice and under their area's prefix.
 - Non-goals from the brief are repeated, and nothing in the spec contradicts
   them.
 - The user has approved the spec.
