@@ -16,7 +16,7 @@ works with Claude Code and Kilo Code.
 
 ![The eight stages of the lifecycle, from Frame to Evolve, each with the artifact it produces, and the loop back to Spec for each new change](assets/lifecycle.svg)
 
-Status: version 0.12.0, an early release tested on small projects only.
+Status: version 0.13.0, an early release tested on small projects only.
 
 ## Principles
 

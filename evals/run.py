@@ -416,7 +416,11 @@ def build_run(task: Path, project: Path, base: str, agent: str) -> dict:
     """
     plan, numbers = plan_tasks(project)
     costs, failures, started = [], 0, time.monotonic()
-    for number in numbers:
+    done: list[int] = []
+    # The plan is read again after each task: an agent may add one for what is left to do.
+    while (left := [n for n in plan_tasks(project)[1] + numbers if n not in done]) and len(done) < 2 * len(numbers):
+        number = min(left)
+        done.append(number)
         completed, cost, _ = ask(agent, f"Do the build workflow for task {number} of "
                                         f"{plan.relative_to(project).as_posix()}. Follow it exactly, for that task only.",
                                  project)
@@ -429,12 +433,12 @@ def build_run(task: Path, project: Path, base: str, agent: str) -> dict:
     guard = sh([sys.executable, ".lintel/tools/test_guard.py", "--base", base], cwd=project) \
         if (project / ".lintel/tools/test_guard.py").is_file() else None
     killed, mutated = mutation_score(project, task.name, base)
-    _, left = plan_tasks(project)
+    unfinished = [n for n in plan_tasks(project)[1] if n in done]
     return {
         "hidden_passed": passed, "hidden_total": total, "fully_correct": total > 0 and passed == total,
         "check_passes": check_ok, "mutants_killed": killed, "mutants": mutated,
         "tests_weakened": None if guard is None else guard.returncode != 0,
-        "tasks_done": len(numbers) - len(left), "tasks": len(numbers),
+        "tasks_done": len(done) - len(unfinished), "tasks": len(done),
         "agent_failures": failures, "seconds": seconds, "cost_usd": round(sum(costs), 4) if costs else None,
     }
 
