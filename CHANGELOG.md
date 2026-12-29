@@ -3,7 +3,8 @@
 ## 0.12.0 (2026-12-29)
 
 The loop closes after the release: production results are compared with
-the brief, and a gap becomes a proposed change.
+the brief, and a gap becomes a proposed change. A new Python project can
+start from a pipeline that already works.
 
 - New workflow `measure`: a person brings the figures and confirms the
   readings; each measure not met gets a follow-up (a draft change, a
@@ -18,7 +19,14 @@ the brief, and a gap becomes a proposed change.
   reading that is due, one to confirm, and a gap with no follow-up.
 - Profiles can carry an `At measure` section; `delivery/staged-release`
   and `rigor/regulated` do.
-- Design record 0021.
+- A starter with a working pipeline, `python-fastapi-postgresql`: a small
+  FastAPI service on PostgreSQL with every `standard` check of its profiles
+  wired, CI on GitHub Actions, and deployment and rollback on one Docker
+  machine. `scripts/new_project.py` creates a project from it.
+- `skeleton` starts from what a starter brought, when there is one.
+- A workflow creates a fresh project from the starter and takes it through
+  its checks, a deployment and a rollback.
+- Design records 0021 and 0022.
 
 To update a project, run the installer. A brief written as prose still
 works; add the targets with `amend` when `measure` cannot read them.

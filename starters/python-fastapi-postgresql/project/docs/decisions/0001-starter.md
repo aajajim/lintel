@@ -1,0 +1,40 @@
+# 0001: Start from Lintel's Python and PostgreSQL starter
+
+Date: the day the project was created
+Status: accepted
+
+## Context
+
+The skeleton stage asks for the CI system, where staging runs, and each choice
+a profile leaves open. The starter answers them so that the project begins
+with a path that already works.
+
+## Decision
+
+- GitHub Actions runs `check --full` and builds the image.
+- Staging is one Linux machine with Docker Compose, reached over SSH. The
+  image travels as a file, so no registry holds it and the machine needs no
+  credential for one.
+- One API token guards every route but `/health`, until an auth profile
+  replaces it.
+- uv locks the dependencies; Alembic migrates; detect-secrets scans.
+
+## Alternatives considered
+
+- A hosted platform: less to maintain, but an account, a price and a way of
+  rolling back that belong to one vendor, and that CI cannot rehearse.
+- A registry: worth it with several machines. Change the two steps in
+  `.github/workflows/staging.yml` that carry the file.
+
+## Consequences
+
+- CI rehearses the deployment and the rollback on every push, with the script
+  staging uses.
+- One machine means a short interruption at each deployment.
+
+Open, for the `skeleton` workflow to close:
+
+- Replace the entity `Item` with the first entity of the spec.
+- Prove each guardrail once in this project, the coding tools' included.
+- Set up staging, deploy to it and roll back once.
+- Back up the database before it holds data that matters.
