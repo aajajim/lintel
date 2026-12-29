@@ -663,6 +663,67 @@ def read_stages(project: Path, docs: Path, spec_status: str, criteria: list[dict
     return stages
 
 
+def next_step(stages: list[dict], plans: list[dict], criteria: list[dict], slices: list[dict],
+              brief_status: str, spec_status: str) -> dict:
+    """Say what to do next, as one step of the lifecycle.
+
+    Args:
+        stages: Stages as `read_stages` returns them.
+        plans: Plans with their `review_rounds` and `verdict`.
+        criteria: Criteria with their `planned` mark.
+        slices: Slices as `read_criteria` returns them.
+        brief_status: The status of the brief.
+        spec_status: The status of the spec index.
+
+    Returns:
+        `do`, the step, naming the workflow to run; and `why`, one sentence.
+    """
+    state = {s["name"]: s["state"] for s in stages}
+    for plan in plans:
+        label, status = f"plan {plan['id']} ({plan['name']})", plan["status"].lower()
+        if status.startswith("done"):
+            continue
+        if plan["blocked"]:
+            return {"do": f"Answer what stopped task {plan['blocked']['n']} of {label}, then /run",
+                    "why": "Its Progress notes say what happened."}
+        if status.startswith("needs replanning"):
+            return {"do": f"/plan, to redo {label}", "why": "A change made it out of date."}
+        if not plan["total"] or status.startswith("draft"):
+            return {"do": f"Read and approve {label}, then /run", "why": "Nothing is built before you approve its plan."}
+        if plan["done"] < plan["total"]:
+            return {"do": f"/run, for {label}", "why": f"{plan['done']} of its {plan['total']} tasks are done."}
+        if not plan["review_rounds"]:
+            return {"do": f"/review, for {label}", "why": "Every task is done and no review is recorded."}
+        if plan["verdict"].lower().startswith("not ready"):
+            return {"do": f"/run, for {label}", "why": "The review left findings that block the merge."}
+        return {"do": f"Try what {label} built, approve the merge, then /ship", "why": "It is built and reviewed."}
+    if not criteria:
+        if state["Frame"] == "empty":
+            return {"do": "/frame, or /adopt if the code already exists",
+                    "why": "The brief comes first: the problem, the users and how success is measured."}
+        if state["Frame"] != "done":
+            return {"do": "Read docs/brief.md and approve it", "why": f"Its status is: {brief_status}."}
+        if state["Domain"] == "empty":
+            return {"do": "/domain", "why": "The brief is approved; its words and rules come before the spec."}
+        return {"do": "/spec", "why": "The spec has no acceptance criterion yet."}
+    if not spec_status.lower().startswith("approved"):
+        return {"do": "Read the spec and approve it", "why": "Nothing is built from a draft."}
+    if not plans:
+        if state["Skeleton"] == "empty":
+            return {"do": "/integrate for each external system, then /skeleton",
+                    "why": "The empty application comes first, with its checks and its deployment."}
+        return {"do": "/plan, for slice 1; run /skeleton before it if that was not done",
+                "why": "The spec is approved and nothing is planned."}
+    waiting = {c["id"] for c in criteria if not c["planned"]}
+    for part in slices:
+        if waiting & set(part["ids"]):
+            return {"do": f"/plan, for slice {part['n']}: {part['what']}", "why": "It has criteria that are in no plan."}
+    if waiting:
+        return {"do": "/plan", "why": f"{len(waiting)} criteria are in no plan."}
+    return {"do": "/measure when results are due, /spec to add something, /tidy every few plans",
+            "why": "Every criterion is planned and every plan is done."}
+
+
 def collect(project: Path, now: datetime | None = None) -> dict:
     """Everything the status view shows, as plain data.
 
@@ -768,14 +829,16 @@ def collect(project: Path, now: datetime | None = None) -> dict:
     if lessons["open"]:
         waiting.append(f"{lessons['open']} lesson(s) with an action not done (docs/lessons.md)")
 
+    stages = read_stages(project, docs, spec_status, criteria, plans, changes, releases, outcomes)
     return {
         "project": title_of(brief, project.name),
+        "next": next_step(stages, plans, criteria, slices, brief_status, spec_status),
         "generated": now.isoformat(timespec="minutes"),
         "lintel": manifest.get("framework_version", ""),
         "profiles": [p.get("id", "") for p in manifest.get("profiles", []) if isinstance(p, dict)],
         "git": {"branch": history["branch"],
                 "recent": [{k: c[k] for k in ("hash", "ago", "ref", "subject")} for c in commits[:12]]} if history else None,
-        "stages": read_stages(project, docs, spec_status, criteria, plans, changes, releases, outcomes),
+        "stages": stages,
         "criteria": {**count(criteria),
                      "areas": [{"prefix": a, **count([c for c in criteria if c["area"] == a])} for a in areas],
                      "slices": [{"n": s["n"], "what": s["what"], **count([by_id[i] for i in s["ids"] if i in by_id])}
@@ -844,6 +907,7 @@ def as_text(data: dict) -> str:
             lines.append(f"{doc['file']}: missing")
         elif doc["commits_since"]:
             lines.append(f"{doc['file']}: last changed {doc['ago']}, {doc['commits_since']} commit(s) since")
+    lines.append(f"Next: {data['next']['do']}. {data['next']['why']}")
     lines.append("Waiting for you:" if data["waiting"] else "Waiting for you: nothing")
     lines += [f"  - {item}" for item in data["waiting"]]
     return "\n".join(lines)
@@ -927,6 +991,8 @@ def as_html(data: dict, refresh: int = 0) -> str:
         sub.append(f"reloads every {refresh} s")
     out.append(f'<p class="sub">{" · ".join(sub)}</p>')
 
+    out.append(f'<section><h2>Next step</h2><div class="now">{e(data["next"]["do"])}</div>'
+               f'<div class="muted">{e(data["next"]["why"])}</div></section>')
     out.append('<section class="wait"><h2>Waiting for you</h2>' if data["waiting"] else "<section><h2>Waiting for you</h2>")
     if data["waiting"]:
         out.append("<ul>" + "".join(f"<li>{e(item)}</li>" for item in data["waiting"]) + "</ul>")

@@ -21,13 +21,15 @@ it.
   `on-demand/` go to `.lintel/templates/` for a workflow to copy.
 - `core/tools/`: scripts installed in every project under `.lintel/tools/`,
   standard library only: `check.py`, `status.py`, `docs_check.py`,
-  `spec_check.py`, `test_guard.py`, `stop_check.py` and `change_size.py`.
+  `spec_check.py`, `test_guard.py`, `stop_check.py`, `change_size.py` and
+  `ready.py`.
 - Lintel's own scripts are documented to the standard the Python profile
   sets; a test runs `py_docs.py` over them.
 - `profiles/`: stack, rigor, delivery and pattern profiles.
 - `docs/`: guides for people who use the framework, one per subject;
   `README.md` lists them.
 - `design/decisions/`: why the framework itself is the way it is.
+- `scripts/start.py`: asks what a project needs, then calls the two below.
 - `scripts/install.py`: installs, adds, removes, updates; translates agents
   per tool and writes each tool's enforced settings.
 - `starters/`: working projects copied by `scripts/new_project.py`. Try a

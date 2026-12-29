@@ -9,7 +9,7 @@ no exception is executed by something that is not the model.
 
 | Layer | What it stops | Where it lives |
 |---|---|---|
-| The coding tool's settings | an edit to `.lintel/`; reading a secret file; a change to CI configuration without your agreement; in Claude Code, a commit that skips the hooks and an agent finishing while its uncommitted code fails `check` | the tool's settings file ([per tool](installing.md#tools-claude-code-and-kilo-code)) |
+| The coding tool's settings | an edit to `.lintel/`; reading a secret file; a change to CI configuration without your agreement; a commit that skips the hooks; in Kilo Code, a shell command outside a short list without your agreement; in Claude Code, an agent finishing while its uncommitted code fails `check` | the tool's settings file ([per tool](installing.md#tools-claude-code-and-kilo-code)) |
 | `check`, before each commit | a failing profile check, a framework file edited by hand, a README or architecture page that drifted, a test weakened without a declaration | the project's check command, in a pre-commit hook |
 | `check --full`, in CI | the same, plus the checks that need the network; nothing merges without it | CI |
 | Review, then you | what no tool can judge | `/review` and the merge approval |

@@ -7,7 +7,7 @@ rewritten. This page says what that covers.
 
 | What | The promise |
 |---|---|
-| The commands: `scripts/install.py`, `scripts/new_project.py`, and every tool in `.lintel/tools/` | their names, subcommands, options and exit codes keep their meaning |
+| The commands: `scripts/start.py`, `scripts/install.py`, `scripts/new_project.py`, and every tool in `.lintel/tools/` | their names, subcommands, options and exit codes keep their meaning |
 | The workflows and agents | their names, and what each leaves behind |
 | The documents in `docs/` | their places, fields (`Status:`, `Risk:`), status words, sections and table columns |
 | The identifiers | `AC-n`, `AC-<AREA>-n`, `BR-n`, `ST-n`, and the numbers of plans, changes and decisions |

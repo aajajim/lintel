@@ -17,7 +17,7 @@ core/
                           go to .lintel/templates/ for a workflow to copy
   tools/                  check.py, docs_check.py, spec_check.py, test_guard.py, stop_check.py,
                           change_size.py, risk.py, approval.py, confined.py, scenarios.py,
-                          alerts.py, cost.py, status.py: installed in every project
+                          alerts.py, cost.py, status.py, ready.py: installed in every project
 profiles/
   stack/<slot>/<name>/    profile.json, PROFILE.md
   rigor/<name>/           a profile may add workflows/, agents/,
@@ -39,12 +39,14 @@ design/
 scripts/
   install.py              installs, adds, removes, updates; writes each
                           tool's agents and settings
+  start.py                asks what a project needs, then installs or creates it
   new_project.py          creates a project from a starter
   make_overview.py        regenerates the diagrams in assets/
   release.py              verifies that a version can be released
   eval_required.py        asks for an evaluation when a workflow or agent changes
 tests/
   test_install.py         installer, shipped files and project tools
+  test_start.py           the guided setup and the check of a machine
   test_release.py         the release verification
   test_evals.py           the evaluation harness, its tasks, and when one is asked for
   test_independent_checks.py  confined sessions, hidden scenarios, the risk of a change

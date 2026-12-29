@@ -39,7 +39,7 @@ def shape(template: Path) -> list[str]:
 def current() -> dict[str, dict[str, list[str]]]:
     """Read from this checkout everything the promise covers."""
     core = ROOT / "core"
-    scripts = [*sorted((core / "tools").glob("*.py")), *sorted(ROOT.glob("profiles/*/*/tools/*.py")), ROOT / "scripts/install.py", ROOT / "scripts/new_project.py"]
+    scripts = [*sorted((core / "tools").glob("*.py")), *sorted(ROOT.glob("profiles/*/*/tools/*.py")), ROOT / "scripts/install.py", ROOT / "scripts/new_project.py", ROOT / "scripts/start.py"]
     templates = sorted(p for p in (core / "templates/docs").rglob("*.md")) + sorted((core / "templates/on-demand/docs").rglob("*.md"))
     profiles = [json.loads(p.read_text(encoding="utf-8")) for p in ROOT.glob("profiles/**/profile.json")]
     stages = {s for p in ROOT.glob("profiles/**/PROFILE.md") for s in re.findall(r"(?m)^## (At \w+)$", p.read_text(encoding="utf-8"))}

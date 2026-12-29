@@ -1,5 +1,29 @@
 # Changelog
 
+## 1.1.0 (2026-12-29)
+
+A guided setup: from nothing to a configured project in one command.
+
+- **`scripts/start.py`** asks what a project needs, writes the answers in
+  `docs/setup.md`, installs the matching profiles or copies the starter that
+  fits, and says what comes next. Edit the file and run it again to change an
+  answer.
+- **A company's answers.** `--company <folder>` takes a `setup.md` with what
+  the company decided, and its own profiles; only the rest is asked.
+- **Design systems.** The front-end profiles propose three each, all under an
+  open licence; you can name your own.
+- **`ready.py`** says what a machine lacks: commands, containers, the package
+  mirror, the repository.
+- **The next step** is on the status page and in `status.py --text`.
+- **A model per kind of agent**: `install.py --model build=... --model
+  review=...`, for a project with one coding tool.
+- **Kilo Code asks before a shell command** outside a short list, and refuses a
+  commit that skips the hooks. Only new projects get this: to have it in yours,
+  copy the `bash` part of `.lintel/tool-settings/kilo.json` into `kilo.jsonc`.
+- Design record 0037.
+
+To update a project, run the installer. Nothing else is needed.
+
 ## 1.0.0 (2026-12-29)
 
 Earned autonomy: a project whose own reviews show that it can may let the

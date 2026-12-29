@@ -6,5 +6,14 @@
   "summary": "React with TypeScript in strict mode, built with Vite",
   "use_when": "A web front end where the team knows React or wants the largest component ecosystem.",
   "requires": [],
-  "conflicts": []
+  "conflicts": [],
+  "needs": [
+    {"command": "node"},
+    {"command": "npm", "mirror": ["config", "get", "registry"]}
+  ],
+  "design_systems": [
+    {"name": "MUI", "package": "@mui/material", "licence": "MIT", "use_when": "The usual choice: a large set of components that is easy to theme."},
+    {"name": "Ant Design", "package": "antd", "licence": "MIT", "use_when": "Dense business screens with many tables and forms."},
+    {"name": "Carbon", "package": "@carbon/react", "licence": "Apache-2.0", "use_when": "Internal tools that show a lot of data."}
+  ]
 }

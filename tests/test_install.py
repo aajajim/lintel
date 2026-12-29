@@ -450,7 +450,7 @@ class ProjectCheckTests(unittest.TestCase):
 
     def test_check_uses_the_standard_library_only(self) -> None:
         tools = [ROOT / "core/tools" / name for name in ("check.py", "status.py", "docs_check.py", "test_guard.py",
-                                                         "stop_check.py", "change_size.py", "spec_check.py")]
+                                                         "stop_check.py", "change_size.py", "spec_check.py", "ready.py")]
         tools.append(ROOT / "profiles/stack/backend/python-fastapi/tools/py_docs.py")
         for tool in tools:
             tree = ast.parse(tool.read_text())
@@ -818,6 +818,20 @@ class ToolSettingsTests(unittest.TestCase):
         reference = (self.project / ".lintel/tool-settings/kilo.json").read_text()
         (self.project / "kilo.jsonc").write_text("// merged by hand\n" + reference.rstrip()[:-1] + ', "model": "x", /* kept */ }\n')
         self.assertEqual(self.check(), (0, "Lintel files are intact.\n"))
+
+    def test_a_model_is_chosen_per_kind_of_agent_and_remembered(self) -> None:
+        run(self.project, "--profiles", "database/sqlite", "--tools", "kilo", "--model", "build=house/sonnet", "--model", "review=house/opus")
+        agents = {p.stem: p.read_text() for p in (self.project / ".kilo/agents").glob("*.md")}
+        self.assertIn("\nmodel: house/sonnet\n", agents.pop("builder"))
+        for name, text in agents.items():
+            self.assertIn("\nmodel: house/opus\n", text, name)
+        self.assertEqual(run(self.project, "--check")[0], 0)
+        run(self.project, "--model", "review=")
+        self.assertIn("model: house/sonnet", (self.project / ".kilo/agents/builder.md").read_text())
+        self.assertNotIn("model:", (self.project / ".kilo/agents/reviewer.md").read_text())
+        for wrong in ("plan=x", "build", "build=a b", "build=x\ny: z"):
+            self.assertEqual(run(self.project, "--model", wrong)[0], 2, wrong)
+        self.assertIn("one coding tool only", run(self.project, "--tools", "claude,kilo")[1])
 
     def test_a_rule_removed_later_fails_the_check(self) -> None:
         run(self.project, "--profiles", "database/sqlite")
@@ -1291,6 +1305,44 @@ class StatusTests(unittest.TestCase):
         self.assertEqual(data["waiting"], [])
         self.assertEqual(data["lintel"], install.FRAMEWORK_VERSION)
         self.assertIn("Waiting for you: nothing", self.status.as_text(data))
+        self.assertIn("Next: /frame, or /adopt", self.status.as_text(data))
+
+    def test_the_next_step_follows_the_documents(self) -> None:
+        def step() -> str:
+            return self.status.collect(self.project)["next"]["do"]
+
+        def write(rel: str, text: str) -> None:
+            path = self.project / rel
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding="utf-8")
+
+        spec = ("# Spec\n\nStatus: {}\n\n## Acceptance criteria\n\n- AC-1: WHEN a THE SYSTEM SHALL b\n- AC-2: WHEN c THE SYSTEM SHALL d\n\n"
+                "## Slices\n\n| # | Slice | Criteria |\n|---|---|---|\n| 1 | order | AC-1 |\n| 2 | cancel | AC-2 |\n")
+        plan = "# Plan 0001: Order\n\nStatus: {}\n\n## Tasks\n\n- [{}] 1. Order (AC-1)\n\n## Progress\n\n{}"
+        write("docs/brief.md", "# Brief: Shop\n\nStatus: draft\n")
+        self.assertIn("approve", step())
+        write("docs/brief.md", "# Brief: Shop\n\nStatus: approved on 2026-12-29\n")
+        self.assertEqual(step(), "/domain")
+        write("docs/domain/glossary.md", "| Term | Meaning |\n|---|---|\n| order | a request |\n")
+        self.assertEqual(step(), "/spec")
+        write("docs/spec.md", spec.format("draft"))
+        self.assertIn("approve", step())
+        write("docs/spec.md", spec.format("approved on 2026-12-29"))
+        self.assertIn("then /skeleton", step())
+        agents = self.project / "AGENTS.md"
+        agents.write_text(agents.read_text().replace("`TODO`", "`make check`"))
+        self.assertIn("/plan, for slice 1", step())
+        write("docs/plans/0001-order.md", plan.format("draft", " ", ""))
+        self.assertIn("approve plan", step())
+        write("docs/plans/0001-order.md", plan.format("approved on 2026-12-29", " ", ""))
+        self.assertIn("/run, for plan", step())
+        write("docs/plans/0001-order.md", plan.format("approved on 2026-12-29", " ", "- 2026-12-29 10:00 task 1 blocked\n"))
+        self.assertIn("Answer what stopped task 1", step())
+        write("docs/plans/0001-order.md", plan.format("approved on 2026-12-29", "x", ""))
+        self.assertIn("/review", step())
+        write("docs/plans/0001-order.md", plan.format("done", "x", ""))
+        self.assertIn("/plan, for slice 2: cancel", step())
+        self.assertIn("<h2>Next step</h2>", self.status.as_html(self.status.collect(self.project)))
 
     def test_counts_come_from_the_documents(self) -> None:
         self.sample()
@@ -1700,7 +1752,7 @@ class ShippedFilesTests(unittest.TestCase):
                 self.assertIn(f"](docs/{guide.name})", readme)
         self.assertIn("What good practice asks", readme)
         self.assertLessEqual(len(readme.splitlines()), 160, "the README is an entry page; details go in docs/")
-        self.assertEqual(len(list(ROOT.glob("design/decisions/00*.md"))) - 1, 36, "one record per design choice, 0001 to 0036")
+        self.assertEqual(len(list(ROOT.glob("design/decisions/00*.md"))) - 1, 37, "one record per design choice, 0001 to 0037")
 
     def test_sqlite_skeleton_can_prove_a_foreign_key(self) -> None:
         text = (ROOT / "profiles/stack/database/sqlite/PROFILE.md").read_text()

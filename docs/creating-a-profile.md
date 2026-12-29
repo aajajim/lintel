@@ -40,6 +40,15 @@ my-profile/
 | `requires` | Profile ids that must also be installed. |
 | `conflicts` | Profile ids that must not be. |
 
+Two more fields are optional:
+
+- `needs`: commands a machine must have, checked by `.lintel/tools/ready.py`,
+  such as `[{"command": "node"}, {"command": "npm", "mirror": ["config", "get", "registry"]}]`.
+  `mirror` holds the arguments that make the command print where packages
+  come from.
+- `design_systems`, for a front end: those `start.py` proposes, the usual one
+  first, each with `name`, `package`, `licence` and `use_when`.
+
 The profile's id is `<slot>/<name>` for a stack profile and `<kind>/<name>`
 otherwise. A project can hold one profile per slot, exactly one rigor
 profile, exactly one delivery profile, and any number of pattern and domain

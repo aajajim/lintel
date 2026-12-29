@@ -21,7 +21,8 @@ Change no application code in this workflow.
 4. Make sure the working tree is clean, then run the installer:
    `python <framework>/scripts/install.py . --add <id>` or `--remove <id>`.
    Adding a profile of a kind that allows only one (a stack slot, rigor,
-   delivery) replaces the current one. Commit the result on its own.
+   delivery) replaces the current one. If the project has `docs/setup.md`,
+   write the new choice there too. Commit the result on its own.
 5. Read the new profile document in `.lintel/profiles/`. If it has a
    `When adopted` section, apply it.
 6. Compare the project as it is with the profile's conventions, structure
