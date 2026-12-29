@@ -12,7 +12,7 @@ A stage is done when its exit check passes, not when the agent says so.
 | 5 | Skeleton | Running empty app, CI pipeline, `README.md`, `docs/architecture.md` | Fresh clone passes `check`; CI green; deploy path proven |
 | 6 | Build    | Code and tests for one slice           | Criteria of the slice pass in CI                         |
 | 7 | Ship     | Release                                | Independent review done; scans clean; rollback known     |
-| 8 | Evolve   | `docs/outcomes/`, `docs/changes/`      | Results compared with the brief; change expressed against the existing spec |
+| 8 | Evolve   | `docs/outcomes/`, `docs/alerts/`, `docs/changes/` | Results compared with the brief; each alert has one proposal; change expressed against the existing spec |
 
 Evolve starts from production. `ship` opens a record in `docs/outcomes/`
 that says when the brief's success measure will be read; at that date
@@ -20,6 +20,14 @@ that says when the brief's success measure will be read; at that date
 readings, and each gap becomes a draft change, a defect for `fix`, a later
 reading, or a gap a named person accepts. Nothing is built from a result
 without the approvals any other change needs.
+
+A service also speaks for itself. The spec states its service targets, the
+skeleton connects each to an alert, and `triage` turns an alert into one
+record in `docs/alerts/` with one proposal a person accepts or rejects. An
+alert that comes back while its record is open adds a line, not a second
+proposal (`python .lintel/tools/alerts.py`). `ship` keeps
+`docs/release-log.md`, from which `status.py` reads how often releases
+happen, how many fail and how long recovery takes.
 
 Evolve feeds back into Spec: an extension is a change proposal, then the same
 loop at the size its track requires.

@@ -1,0 +1,48 @@
+name: Alerts
+
+# Asks staging which alerts are raised, and opens one issue for each.
+on:
+  schedule:
+    # Twice an hour. In a private repository every run uses a minute of the plan.
+    - cron: "17,47 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: alerts
+  cancel-in-progress: false
+
+jobs:
+  staging:
+    # Off until the repository variable STAGING_HOST is set; see README.md.
+    if: vars.STAGING_HOST != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: staging
+    env:
+      TARGET: ${{ vars.STAGING_USER }}@${{ vars.STAGING_HOST }}
+      FOLDER: starter-app-staging
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Ask the machine
+        env:
+          SSH_KEY: ${{ secrets.STAGING_SSH_KEY }}
+          KNOWN_HOSTS: ${{ vars.STAGING_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          (umask 077 && printf '%s\n' "$SSH_KEY" > ~/.ssh/id_staging)
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          options="-i $HOME/.ssh/id_staging -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=20"
+          if ! ssh $options "$TARGET" "python3 $FOLDER/release.py alerts" > alerts.json; then
+            echo '{"version": "", "alerts": [{"name": "NoAnswer", "target": "", "since": "", "value": "", "summary": "The machine could not be reached, or could not say which alerts are raised."}]}' > alerts.json
+          fi
+          rm -f ~/.ssh/id_staging
+      - name: Open or update the issues
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 tools/alert_issues.py staging alerts.json

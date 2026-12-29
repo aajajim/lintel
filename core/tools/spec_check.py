@@ -14,6 +14,8 @@ The project defaults to the folder that contains `.lintel/`. It reads
 - a slice that names a criterion the spec does not define, and a criterion
   in no slice that has no `Proved by:` line either;
 - a business rule (`BR-n`) cited in the spec and absent from the rules;
+- a service target (`ST-n`) defined twice, or without an alert: its `Alert`
+  column names the file of a rule that exists and names it, or `not yet`;
 - a `Proved by:` line naming a test file, or a test in it, that does not
   exist;
 - a plan or a change that cites a criterion no document defines or that was
@@ -135,6 +137,38 @@ def proof_problems(project: Path, proof: str) -> list[str]:
     return problems
 
 
+def target_problems(project: Path, index: str, name: str) -> list[str]:
+    """Compare the spec's service targets with the alert rules.
+
+    Args:
+        project: The project's root folder.
+        index: The spec's main file, fenced blocks blanked out.
+        name: Its path, to begin each message with.
+
+    Returns:
+        One message per problem.
+    """
+    problems, seen = [], set()
+    for cells in table_rows(section(index, "Service targets")):
+        ident = cells[0].strip("`* ")
+        if not re.fullmatch(r"ST-\d+", ident):
+            continue
+        if ident in seen:
+            problems.append(f"{name}: {ident} is defined twice")
+        seen.add(ident)
+        alert = cells[3] if len(cells) > 3 else ""
+        if alert.lower().strip("`* ") == "not yet":
+            continue
+        file = re.search(r"[\w@.-]+(?:/[\w@.-]+)+|[\w@-]+\.\w+", alert)
+        if file is None:
+            problems.append(f"{name}: {ident} has no alert; name the file of its rule, or write `not yet`")
+        elif not (project / file.group()).is_file():
+            problems.append(f"{name}: the alert of {ident} is in {file.group()}, which does not exist")
+        elif not re.search(rf"\b{ident}\b", read(project / file.group())):
+            problems.append(f"{name}: {file.group()} does not name {ident}")
+    return problems
+
+
 def spec_problems(project: Path, drafts: bool) -> tuple[list[str], set[str], set[str]]:
     """Check the spec against itself, the business rules and the tests.
 
@@ -193,6 +227,7 @@ def spec_problems(project: Path, drafts: bool) -> tuple[list[str], set[str], set
                 problems += [f"{name}:{number}: {rule} is not in docs/domain/rules.md"
                              for rule in sorted(set(re.findall(RULE, line)) - rules)]
     if drafts or approved(index):
+        problems += target_problems(project, index, index_name)
         for ident in sorted(in_slices - set(defined)):
             problems.append(f"{index_name}: a slice names {ident}, which the spec does not define")
         for ident in sorted(in_slices & removed):

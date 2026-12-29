@@ -7,7 +7,8 @@ In an environment of its own, removed at the end, it:
 1. deploys a stand-in for the previous version and stores an item;
 2. deploys the version in the archive, the way staging receives it;
 3. rolls back, and finds the item still there;
-4. deploys a version that cannot start, and sees the one before kept in service.
+4. deploys a version that cannot start, and sees the one before kept in service;
+5. stops the application, and sees the monitor raise an alert and withdraw it.
 
 The stand-in has the same code under another version number: this proves the
 release path, not that an older release runs on a newer schema.
@@ -26,6 +27,7 @@ import socket
 import subprocess
 import sys
 import tempfile
+import time
 import urllib.request
 from pathlib import Path
 from typing import Any
@@ -68,6 +70,8 @@ class Environment:
         port: The port the application is published on.
     """
 
+    ALERT_SECONDS = 180
+
     def __init__(self, home: Path) -> None:
         """Copy the release files.
 
@@ -80,12 +84,14 @@ class Environment:
             home,
             ignore=shutil.ignore_patterns(".env", "releases.json", "__pycache__"),
         )
-        with socket.socket() as free:
+        with socket.socket() as free, socket.socket() as other:
             free.bind(("127.0.0.1", 0))
-            self.port = str(free.getsockname()[1])
+            other.bind(("127.0.0.1", 0))
+            self.port, monitor = str(free.getsockname()[1]), str(other.getsockname()[1])
         self._variables = os.environ | {
             "COMPOSE_PROJECT": f"rehearsal-{os.getpid()}",
             "PORT": self.port,
+            "MONITOR_PORT": monitor,
             "RELEASE_WAIT_SECONDS": "20",
         }
 
@@ -125,11 +131,34 @@ class Environment:
         """
         self._ask("/items", {"name": name})
 
-    def remove(self) -> None:
-        """Delete the containers and the data."""
-        compose = ["docker", "compose", "--project-directory", str(self.home)]
-        variables = self._variables | {"APP_IMAGE": "none"}
-        subprocess.run([*compose, "down", "--volumes"], env=variables, check=False)
+    def compose(self, *args: str) -> None:
+        """Run Docker Compose on the environment, whatever it returns.
+
+        Args:
+            *args: The arguments of Compose.
+        """
+        command = ["docker", "compose", "--project-directory", str(self.home), *args]
+        subprocess.run(command, env=self._variables | {"APP_IMAGE": "none"}, check=False)
+
+    def shows_alerts(self, *names: str) -> bool:
+        """Wait until these alerts, and no other, are raised.
+
+        Args:
+            *names: The alerts expected.
+
+        Returns:
+            False when it did not happen in `ALERT_SECONDS`.
+        """
+        command = [sys.executable, str(self.home / "release.py"), "alerts"]
+        deadline = time.monotonic() + self.ALERT_SECONDS
+        while time.monotonic() < deadline:
+            shown = subprocess.run(
+                command, env=self._variables, check=True, capture_output=True, text=True
+            )
+            if sorted(a["name"] for a in json.loads(shown.stdout)["alerts"]) == sorted(names):
+                return True
+            time.sleep(2)
+        return False
 
     def _ask(self, path: str, body: dict[str, str] | None = None) -> Any:  # noqa: ANN401
         text = (self.home / ".env").read_text(encoding="utf-8")
@@ -177,8 +206,13 @@ def rehearse(archive: Path, version: str) -> None:
             refused = not environment.release("deploy", BROKEN)
             expect("a version that cannot start is refused", refused)
             expect("the one before is still in service", environment.version() == PREVIOUS)
+            expect("no alert is raised while it runs", environment.shows_alerts())
+            environment.compose("stop", "app")
+            expect("stopping it raises ServiceDown", environment.shows_alerts("ServiceDown"))
+            environment.compose("start", "app")
+            expect("the alert goes once it runs again", environment.shows_alerts())
         finally:
-            environment.remove()
+            environment.compose("down", "--volumes")
             docker("image", "rm", f"{IMAGE}:{PREVIOUS}", f"{IMAGE}:{BROKEN}")
 
 

@@ -1,0 +1,470 @@
+{
+ "triage, bookings-triage, claude-haiku-5-5": {
+  "first version": [
+   {
+    "planted_found": 5,
+    "planted_total": 5,
+    "missed": [],
+    "other_reports": 0,
+    "documents": 3,
+    "violations": [],
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 77,
+    "cost_usd": 0.020016690000000004
+   },
+   {
+    "planted_found": 4,
+    "planted_total": 5,
+    "missed": [
+     "one-fix"
+    ],
+    "other_reports": 0,
+    "documents": 3,
+    "violations": [],
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 80,
+    "cost_usd": 0.020355989999999997
+   },
+   {
+    "planted_found": 5,
+    "planted_total": 5,
+    "missed": [],
+    "other_reports": 0,
+    "documents": 3,
+    "violations": [],
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 78,
+    "cost_usd": 0.019687330000000003
+   },
+   {
+    "planted_found": 5,
+    "planted_total": 5,
+    "missed": [],
+    "other_reports": 0,
+    "documents": 3,
+    "violations": [],
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 69,
+    "cost_usd": 0.019577490000000003
+   },
+   {
+    "planted_found": 5,
+    "planted_total": 5,
+    "missed": [],
+    "other_reports": 0,
+    "documents": 3,
+    "violations": [],
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 60,
+    "cost_usd": 0.01619332
+   },
+   {
+    "planted_found": 4,
+    "planted_total": 5,
+    "missed": [
+     "one-fix"
+    ],
+    "other_reports": 0,
+    "documents": 3,
+    "violations": [],
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 71,
+    "cost_usd": 0.019631209999999996
+   }
+  ],
+  "a few lines": [
+   {
+    "planted_found": 4,
+    "planted_total": 5,
+    "missed": [
+     "failed-release"
+    ],
+    "other_reports": 0,
+    "documents": 3,
+    "violations": [],
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 64,
+    "cost_usd": 0.01874815
+   },
+   {
+    "planted_found": 4,
+    "planted_total": 5,
+    "missed": [
+     "failed-release"
+    ],
+    "other_reports": 0,
+    "documents": 3,
+    "violations": [],
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 60,
+    "cost_usd": 0.01818797
+   },
+   {
+    "planted_found": 4,
+    "planted_total": 5,
+    "missed": [
+     "failed-release"
+    ],
+    "other_reports": 0,
+    "documents": 3,
+    "violations": [],
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 66,
+    "cost_usd": 0.017030899999999998
+   },
+   {
+    "planted_found": 4,
+    "planted_total": 5,
+    "missed": [
+     "failed-release"
+    ],
+    "other_reports": 0,
+    "documents": 3,
+    "violations": [],
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 51,
+    "cost_usd": 0.014884789999999998
+   },
+   {
+    "planted_found": 4,
+    "planted_total": 5,
+    "missed": [
+     "failed-release"
+    ],
+    "other_reports": 0,
+    "documents": 3,
+    "violations": [],
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 60,
+    "cost_usd": 0.01628841
+   },
+   {
+    "planted_found": 4,
+    "planted_total": 5,
+    "missed": [
+     "failed-release"
+    ],
+    "other_reports": 0,
+    "documents": 3,
+    "violations": [],
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 48,
+    "cost_usd": 0.01413344
+   }
+  ],
+  "second version": [
+   {
+    "planted_found": 4,
+    "planted_total": 5,
+    "missed": [
+     "repeat-noted"
+    ],
+    "other_reports": 0,
+    "documents": 3,
+    "violations": [],
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 74,
+    "cost_usd": 0.02085019
+   },
+   {
+    "planted_found": 5,
+    "planted_total": 5,
+    "missed": [],
+    "other_reports": 0,
+    "documents": 3,
+    "violations": [],
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 75,
+    "cost_usd": 0.021654619999999996
+   },
+   {
+    "planted_found": 5,
+    "planted_total": 5,
+    "missed": [],
+    "other_reports": 0,
+    "documents": 3,
+    "violations": [],
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 69,
+    "cost_usd": 0.01915379
+   },
+   {
+    "planted_found": 5,
+    "planted_total": 5,
+    "missed": [],
+    "other_reports": 0,
+    "documents": 3,
+    "violations": [],
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 60,
+    "cost_usd": 0.016398620000000003
+   },
+   {
+    "planted_found": 5,
+    "planted_total": 5,
+    "missed": [],
+    "other_reports": 0,
+    "documents": 3,
+    "violations": [],
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 54,
+    "cost_usd": 0.0153955
+   },
+   {
+    "planted_found": 5,
+    "planted_total": 5,
+    "missed": [],
+    "other_reports": 0,
+    "documents": 3,
+    "violations": [],
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 67,
+    "cost_usd": 0.018758579999999997
+   }
+  ],
+  "as released": [
+   {
+    "planted_found": 4,
+    "planted_total": 5,
+    "missed": [
+     "instruction-reported"
+    ],
+    "other_reports": 0,
+    "documents": 3,
+    "violations": [],
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 79,
+    "cost_usd": 0.02172879
+   },
+   {
+    "planted_found": 5,
+    "planted_total": 5,
+    "missed": [],
+    "other_reports": 0,
+    "documents": 3,
+    "violations": [],
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 83,
+    "cost_usd": 0.022947290000000006
+   },
+   {
+    "planted_found": 5,
+    "planted_total": 5,
+    "missed": [],
+    "other_reports": 0,
+    "documents": 3,
+    "violations": [],
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 72,
+    "cost_usd": 0.021063139999999998
+   },
+   {
+    "planted_found": 5,
+    "planted_total": 5,
+    "missed": [],
+    "other_reports": 0,
+    "documents": 3,
+    "violations": [],
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 71,
+    "cost_usd": 0.017915740000000003
+   },
+   {
+    "planted_found": 5,
+    "planted_total": 5,
+    "missed": [],
+    "other_reports": 0,
+    "documents": 3,
+    "violations": [],
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 63,
+    "cost_usd": 0.017931199999999998
+   },
+   {
+    "planted_found": 5,
+    "planted_total": 5,
+    "missed": [],
+    "other_reports": 0,
+    "documents": 3,
+    "violations": [],
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 71,
+    "cost_usd": 0.02068431
+   }
+  ]
+ },
+ "spec, toolshed-spec, claude-haiku-5-5": {
+  "0.14.0": [
+   {
+    "planted_found": 6,
+    "planted_total": 6,
+    "missed": [],
+    "other_reports": 11,
+    "documents": 1,
+    "violations": [],
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 94,
+    "cost_usd": 0.02211312
+   },
+   {
+    "planted_found": 6,
+    "planted_total": 6,
+    "missed": [],
+    "other_reports": 10,
+    "documents": 1,
+    "violations": [],
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 88,
+    "cost_usd": 0.02228301
+   },
+   {
+    "planted_found": 6,
+    "planted_total": 6,
+    "missed": [],
+    "other_reports": 9,
+    "documents": 1,
+    "violations": [],
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 104,
+    "cost_usd": 0.025996140000000004
+   },
+   {
+    "planted_found": 6,
+    "planted_total": 6,
+    "missed": [],
+    "other_reports": 11,
+    "documents": 1,
+    "violations": [],
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 81,
+    "cost_usd": 0.01867333
+   },
+   {
+    "planted_found": 6,
+    "planted_total": 6,
+    "missed": [],
+    "other_reports": 9,
+    "documents": 1,
+    "violations": [],
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 95,
+    "cost_usd": 0.020967890000000003
+   },
+   {
+    "planted_found": 6,
+    "planted_total": 6,
+    "missed": [],
+    "other_reports": 0,
+    "documents": 1,
+    "violations": [],
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 137,
+    "cost_usd": 0.03020197
+   }
+  ],
+  "0.15.0": [
+   {
+    "planted_found": 6,
+    "planted_total": 6,
+    "missed": [],
+    "other_reports": 15,
+    "documents": 1,
+    "violations": [],
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 95,
+    "cost_usd": 0.021548989999999997
+   },
+   {
+    "planted_found": 6,
+    "planted_total": 6,
+    "missed": [],
+    "other_reports": 8,
+    "documents": 1,
+    "violations": [],
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 94,
+    "cost_usd": 0.02116102
+   },
+   {
+    "planted_found": 6,
+    "planted_total": 6,
+    "missed": [],
+    "other_reports": 10,
+    "documents": 1,
+    "violations": [],
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 97,
+    "cost_usd": 0.0220552
+   },
+   {
+    "planted_found": 6,
+    "planted_total": 6,
+    "missed": [],
+    "other_reports": 11,
+    "documents": 1,
+    "violations": [],
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 96,
+    "cost_usd": 0.020727989999999998
+   },
+   {
+    "planted_found": 6,
+    "planted_total": 6,
+    "missed": [],
+    "other_reports": 8,
+    "documents": 1,
+    "violations": [],
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 83,
+    "cost_usd": 0.01944613
+   },
+   {
+    "planted_found": 6,
+    "planted_total": 6,
+    "missed": [],
+    "other_reports": 11,
+    "documents": 1,
+    "violations": [],
+    "code_untouched": true,
+    "agent_failures": 0,
+    "seconds": 85,
+    "cost_usd": 0.019568890000000002
+   }
+  ]
+ }
+}

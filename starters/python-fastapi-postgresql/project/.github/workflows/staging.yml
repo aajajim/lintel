@@ -52,7 +52,7 @@ jobs:
         if: inputs.action == 'deploy'
         run: |
           ssh "$TARGET" mkdir -p "$FOLDER"
-          scp deploy/compose.yaml deploy/init-db.sh deploy/release.py image.tar.gz "$TARGET:$FOLDER/"
+          scp deploy/compose.yaml deploy/init-db.sh deploy/monitor.yml deploy/alerts.yml deploy/release.py image.tar.gz "$TARGET:$FOLDER/"
           ssh "$TARGET" "cd $FOLDER && python3 release.py deploy $GITHUB_SHA --archive image.tar.gz; code=\$?; rm -f image.tar.gz; exit \$code"
       - name: Roll back, or say what is in service
         if: inputs.action != 'deploy'

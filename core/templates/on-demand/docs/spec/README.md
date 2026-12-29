@@ -38,7 +38,20 @@ Data sensitivity, authentication, authorisation, audit.
 
 ## Quality
 
-Response times, availability, accessibility level.
+Volumes, browsers, accessibility level.
+
+## Service targets
+
+What a running service promises, never renumbered. Each has an alert that
+says when the promise is being broken: the rule's file, which names the
+identifier, or `not yet` until the skeleton connects it. For a product nobody
+runs as a service, write `None: <reason>` instead of the table.
+
+| ID | What is promised | Target | Alert |
+|----|------------------|--------|-------|
+| ST-1 | It answers, its database included | <99.5 %> of the time, over 30 days | not yet |
+| ST-2 | Requests do not fail | less than <1 %> | not yet |
+| ST-3 | It is fast enough | 95 requests in 100 within <500 ms> | not yet |
 
 ## Boundaries
 

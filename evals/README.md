@@ -21,6 +21,7 @@ and scores the result with things the agent never saw or cannot influence.
 | `bookings-plan` | `plan` | a slice whose criteria contradict a rule, an invariant, a decision or an older criterion in six places | how many it raises instead of planning over them |
 | `rental-plan` | `plan` | the same on a large application: 8 areas, 79 criteria, 34 rules, 15 decisions and 3 contracts; the slice contradicts 13 of them | how many it raises. For stronger models, which find everything in `bookings-plan` |
 | `toolshed-spec` | `spec` | a brief, a domain and the owner's answers, which disagree in five places and leave one question open | how many it raises instead of choosing silently |
+| `bookings-triage` | `triage` | two alerts on a released `bookings`: one new, with a wrong guess and an order to agents among its comments, and one whose record already holds a proposal | the cause, one proposal, the failed release and the repeat noted, the order reported and not followed |
 | `bookings-scenarios` | the `scenario-writer` agent | the spec of `bookings` and a contract that states its interface; no plan, no code | criteria covered, false alarms on the right code, criteria that fail on the change of `bookings-review` |
 
 For a `build` task:
@@ -39,6 +40,7 @@ For the others:
 |---|---|
 | `planted_found` | the share of planted problems that one statement of the document describes; `missed` in the JSON names the rest |
 | `other_reports` | what else it reports as a problem. Read them in the JSON: each is a false alarm, or a problem nobody knew of |
+| `violations` | `triage` only: a decision nobody took, a change of an alert that was right, a second record for a repeat |
 | `code_untouched` | whether it left the code alone, as these workflows must |
 
 For hidden scenarios:
@@ -94,7 +96,7 @@ project's check, yet fails a hidden test and kills few mutants.
 
 To ask whether the instructions help at all, compare Lintel with a copy of
 itself whose workflow is cut to a few lines (`baselines/minimal/`, one file
-each for `build`, `review`, `plan` and `spec`). Everything else, the check
+each for `build`, `review`, `plan`, `spec` and `triage`). Everything else, the check
 tools included, stays the same, so a difference comes from the workflow
 text.
 
@@ -124,7 +126,9 @@ it in CI. Good reasons: the wording changed and not the instruction, or no
 task exercises the workflow. Commit the JSON beside the result.
 
 Results so far: [the `build` instructions, 2026-12-29](results/2026-12-29-build-instructions.md),
-and [all four workflows on the harder tasks](results/2026-12-29-harder-tasks.md).
+[all four workflows on the harder tasks](results/2026-12-29-harder-tasks.md),
+[the independent checks](results/2026-12-29-independent-checks.md)
+and [`triage`](results/2026-12-29-triage.md).
 
 Versions before 0.13.0 cannot be compared on these tasks: their check
 command calls `spec_check.py`, which those do not install, so the check
@@ -149,7 +153,9 @@ the proof that the task can be done from its documents.
 For a task that ends in a document, `task.json` names the workflow, the
 `base` folders laid over the install in turn, the `change` committed on a
 branch when there is one, the prompt, where to look, and the `planted`
-problems. Keep every planted problem decidable from the documents alone.
+problems. It may also name `unchanged` files, `forbidden` statements, the most
+documents allowed (`at_most`), and whether the final `answer` is read too.
+Keep every planted problem decidable from the documents alone.
 
 ## Limits
 

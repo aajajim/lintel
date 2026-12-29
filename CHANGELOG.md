@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.15.0 (2026-12-29)
+
+Production talks back: what a service promises is written down, a broken
+promise raises an alert, and an alert becomes one proposal.
+
+- The spec has `Service targets` (`ST-n`): availability, errors, speed.
+  `/spec` asks for them, `/skeleton` connects each to an alert, and
+  `spec_check.py` fails when a target and its alert rule do not agree.
+- The Python starter has a monitor (Prometheus) with one tested rule per
+  target. A GitHub workflow turns each alert into one issue, and notes when
+  it stops and comes back. CI stops the service and sees the alert.
+- New workflow `/triage` and tool `alerts.py`: one record per alert in
+  `docs/alerts/`, one proposal, no access to production.
+- `/ship` keeps `docs/release-log.md`. `status.py` shows release frequency,
+  failed releases, recovery time and the time from plan to production.
+- `cost.py` adds up what each plan cost from the coding tool's sessions.
+- Design records 0029 to 0031.
+
+To update a project, run the installer. An approved spec gets its service
+targets through a change document; the table to copy is in
+`core/templates/docs/spec.md`.
+
 ## 0.14.0 (2026-12-29)
 
 Independent checks: an agent nobody watches cannot leave the project, and

@@ -5,10 +5,13 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from prometheus_client import REGISTRY
 from pydantic import SecretStr, ValidationError
 
+from app import metrics
 from app.api.app import create_app
 from app.config import Settings
+from app.domain.items import Item
 from app.logs import JsonFormatter
 from app.services.items import ItemService
 from app.wiring import Services, build_services
@@ -59,6 +62,37 @@ def test_health_fails_when_the_database_does_not_answer() -> None:
     services = Services(items=ItemService(MemoryItemStore()), ping_database=ping)
     answer = TestClient(create_app(settings(), services)).get("/health")
     assert answer.status_code == 503
+
+
+def answered(status: str) -> float:
+    return (
+        REGISTRY.get_sample_value("http_requests_total", {"method": "GET", "status": status}) or 0
+    )
+
+
+def test_the_monitor_sees_requests_failures_included_but_not_health_checks() -> None:
+    class Broken(MemoryItemStore):
+        def all(self) -> list[Item]:
+            raise RuntimeError
+
+    services = Services(items=ItemService(Broken()), ping_database=lambda: None)
+    app = create_app(settings(), services)
+    client = TestClient(app, raise_server_exceptions=False)
+    failed, refused, fine = answered("500"), answered("401"), answered("200")
+    assert client.get("/items", headers=AUTH).status_code == 500
+    client.get("/items")
+    client.get("/health")
+    assert (answered("500"), answered("401"), answered("200")) == (failed + 1, refused + 1, fine)
+
+
+def test_the_monitor_sees_whether_the_database_answers() -> None:
+    def ping() -> None:
+        raise ConnectionError
+
+    metrics.watch_health(lambda: None)
+    assert REGISTRY.get_sample_value("service_healthy") == 1
+    metrics.watch_health(ping)
+    assert REGISTRY.get_sample_value("service_healthy") == 0
 
 
 def test_every_log_line_carries_the_request_identifier(caplog: pytest.LogCaptureFixture) -> None:

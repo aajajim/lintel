@@ -71,6 +71,9 @@ Then, when that date comes:
    and turns each gap into a proposed change (see
    [After the release](#after-the-release-measure)).
 
+And when a service raises an alert, `/triage` turns it into one proposed
+fix or change (see [When an alert is raised](#when-an-alert-is-raised-triage)).
+
 A builder that finds more to do than the plan foresaw adds a task to the
 plan, so `/run` picks it up.
 
@@ -196,6 +199,47 @@ where it is read and how long after a release.
 `/measure` changes no code and no target. A measure not met and left
 without a follow-up stays on the status page.
 
+## When an alert is raised: triage
+
+The spec states what a running service promises under `Service targets`:
+how much of the time it answers, how many requests may fail, how fast it
+is. `/skeleton` connects each target to an alert, and `spec_check.py` fails
+when a target names an alert rule that does not exist or does not name it.
+
+1. An alert reaches you. In a project made from the Python starter, a GitHub
+   workflow asks the machine twice an hour and opens an issue; a repeat is
+   noted in the same issue.
+2. If the service is still down, go back to the previous version first:
+   that is yours to decide, and `/triage` reminds you.
+3. Run `/triage` with the issue. It opens one record in `docs/alerts/`,
+   looks at what changed, asks you for the evidence it lacks, and proposes
+   one next step. It holds no access to production and changes no code.
+4. You accept or reject the proposal:
+
+| What the evidence shows | Proposal | Next |
+|---|---|---|
+| the code breaks a criterion, a rule or a target | a defect | `/fix` (or `/hotfix` with staged delivery) |
+| it was never specified, or the target has to change | a draft change | your approval, then `/plan` or `/amend` |
+| the alert was wrong | a correction of the alert's rule | `/fix` |
+| not enough to tell | the evidence needed | `/triage` again |
+
+`alerts.py` keeps the records: while one is open, the same alert adds a line
+to it and never a second proposal. An alert's text may have been written by
+a stranger; the agent reads it as data. Nothing starts `/triage` by itself:
+an agent started by a machine would need an account of its own, and a
+budget.
+
+## How often, how well, at what cost
+
+`/ship` adds a row to `docs/release-log.md` for each release, and says there
+if one failed and when the service was restored. `status.py` reads from it
+how often you release, how many releases failed, how long it took to
+recover, and how long a plan takes to reach production.
+
+`python .lintel/tools/cost.py --write` adds up the sessions of each plan, on
+the machine where they ran, and writes a `Cost:` line in the plan. It counts
+tokens, and money when the coding tool recorded it.
+
 ## Learning: retro, tidy, fix
 
 | Workflow | When | What it leaves |
@@ -217,7 +261,8 @@ guessing; so does a change to CI configuration or to the tool settings. A
 change of direction adds a fourth point: `/amend` shows you the impact and
 the options, and you choose before any document is touched. After a
 release, you confirm the production readings and approve, reject or
-postpone each change `/measure` proposes. Under the regulated profile, the
+postpone each change `/measure` proposes, and accept or reject what
+`/triage` proposes for an alert. Under the regulated profile, the
 release approval is written down by a named person; an agent never records
 it. With staged delivery, users test each release in UAT and the business
 owner signs it off before promotion.

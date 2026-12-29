@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from fastapi import FastAPI
 
+from app import metrics
 from app.api.app import create_app
 from app.config import Settings
 from app.logs import configure_logs
@@ -18,4 +19,8 @@ def start() -> FastAPI:
     """
     settings = Settings()
     configure_logs(settings.log_dir)
-    return create_app(settings, build_services(settings))
+    services = build_services(settings)
+    if settings.metrics_port is not None:
+        metrics.watch_health(services.ping_database)
+        metrics.serve(settings.metrics_port)
+    return create_app(settings, services)

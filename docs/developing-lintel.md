@@ -9,7 +9,7 @@ core/
   lifecycle.md            stages, tracks, standing rules, what is enforced
   workflows/              one folder per workflow, each a SKILL.md
     frame/  domain/  spec/  integrate/  skeleton/
-    plan/  build/  run/  review/  retro/  ship/  measure/
+    plan/  build/  run/  review/  retro/  ship/  measure/  triage/
     fix/  tidy/  decide/  handoff/  amend/  reprofile/  adopt/
   agents/                 builder, reviewer, security-reviewer, ux-verifier,
                           scenario-writer
@@ -17,7 +17,7 @@ core/
                           go to .lintel/templates/ for a workflow to copy
   tools/                  check.py, docs_check.py, spec_check.py, test_guard.py, stop_check.py,
                           change_size.py, risk.py, confined.py, scenarios.py,
-                          status.py: installed in every project
+                          alerts.py, cost.py, status.py: installed in every project
 profiles/
   stack/<slot>/<name>/    profile.json, PROFILE.md
   rigor/<name>/           a profile may add workflows/, agents/,
@@ -49,7 +49,8 @@ tests/
   test_evals.py           the evaluation harness, its tasks, and when one is asked for
   test_independent_checks.py  confined sessions, hidden scenarios, the risk of a change
   real_tools.py           the real coding tools against Lintel's settings; run on its own
-  test_starter.py         starters, and creating a project from one
+  test_starter.py         starters, creating a project from one, alerts to issues
+  test_production.py      service targets, alert records, delivery figures, cost
 .github/workflows/
   tests.yml  release.yml  the tests on each pull request; a release per tag
   starter.yml             a fresh project from the starter, deployed and rolled back
