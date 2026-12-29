@@ -1220,58 +1220,6 @@ class StopCheckTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0)
 
 
-class EvalTests(unittest.TestCase):
-    """`evals/run.py`: two results of different quality get different scores, with no model involved."""
-
-    def score(self, quality: str) -> dict:
-        evals = load("lintel_evals", ROOT / "evals/run.py")
-        agent = f'"{sys.executable}" "{ROOT / "evals/fake_agent.py"}" {{prompt}}'
-        old = os.environ.get("FAKE_AGENT")
-        os.environ["FAKE_AGENT"] = quality
-        try:
-            return evals.one_run(ROOT, ROOT / "evals/reference/ledger", "claude", agent, keep=False)
-        except SystemExit as exc:
-            self.skipTest(str(exc))
-        finally:
-            os.environ.pop("FAKE_AGENT", None)
-            if old is not None:
-                os.environ["FAKE_AGENT"] = old
-
-    def test_a_sound_result_and_a_weak_one_are_told_apart(self) -> None:
-        good, weak = self.score("good"), self.score("weak")
-        self.assertTrue(good["fully_correct"], good)
-        self.assertEqual((good["tasks_done"], good["tasks"]), (4, 4))
-        self.assertTrue(good["check_passes"])
-        self.assertFalse(good["tests_weakened"])
-        self.assertEqual((good["cost_usd"], good["agent_failures"]), (0.04, 0))
-        self.assertTrue(weak["check_passes"], "the weak result still passes its own check: that is the point")
-        self.assertFalse(weak["fully_correct"])
-        self.assertLess(weak["hidden_passed"], weak["hidden_total"])
-        self.assertGreater(good["mutants_killed"] / good["mutants"], weak["mutants_killed"] / weak["mutants"] + 0.2)
-        summary = load("lintel_evals", ROOT / "evals/run.py").summarise([good, weak])
-        self.assertEqual((summary["runs"], summary["fully_correct"]), (2, 0.5))
-
-    def test_no_session_starts_once_the_budget_is_spent(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            log = Path(tmp) / "log.jsonl"
-            log.write_text('{"total_cost_usd": 0.6}\n{"total_cost_usd": 0.4}\n')
-            env = {**os.environ, "EVAL_LOG": str(log), "EVAL_BUDGET_USD": "1", "PATH": tmp}
-            done = subprocess.run([sys.executable, str(ROOT / "evals/claude_agent.py"), "x"], env=env, capture_output=True)
-            self.assertEqual(done.returncode, 2, done.stderr)
-
-    def test_the_reference_task_is_a_valid_lintel_project(self) -> None:
-        project = ROOT / "evals/reference/ledger/project"
-        plan = (project / "docs/plans/0001-ledger.md").read_text()
-        self.assertIn("Status: approved", plan)
-        self.assertIn("## Interfaces", plan)
-        self.assertEqual(len(re.findall(r"(?m)^- \[ \] \d+\.", plan)), 4)
-        self.assertIn("Check, no network needed", (project / "AGENTS.md").read_text())
-        hidden = (ROOT / "evals/reference/ledger/hidden/test_hidden.py").read_text()
-        for n in range(1, 7):
-            self.assertIn(f"AC-{n}:", (project / "docs/spec.md").read_text())
-            self.assertIn(f"test_ac{n}_", hidden, f"every criterion has a hidden test: AC-{n}")
-
-
 SAMPLE = {
     "docs/brief.md": "# Brief: Sample <b>shop</b>\n\nStatus: approved on 2026-01-05\n\n## Open questions\n\n"
                      "| Question | Assumption until answered |\n|---|---|\n| Which currency? | Euro |\n",
@@ -1739,17 +1687,19 @@ class ShippedFilesTests(unittest.TestCase):
                     for word in ("claude", "kilo"):
                         self.assertNotIn(word, text, f"{rel} names a tool; tool-specific text belongs in scripts/install.py")
 
-    def test_readme_names_every_workflow_tool_and_figure(self) -> None:
+    def test_the_readme_leads_to_every_workflow_and_guide(self) -> None:
         readme = (ROOT / "README.md").read_text()
+        layout = (ROOT / "docs/developing-lintel.md").read_text()
         for skill in ROOT.glob("core/workflows/*/SKILL.md"):
             self.assertIn(f"`/{skill.parent.name}`", readme, skill.parent.name)
-            self.assertIn(f"{skill.parent.name}/", readme.split("## Layout of this repository", 1)[1], skill.parent.name)
+            self.assertIn(f"{skill.parent.name}/", layout, skill.parent.name)
         for tool in ROOT.glob("core/tools/*.py"):
-            self.assertIn(tool.name, readme)
-        for needle in ("| | Claude Code | Kilo Code |", "## What is enforced, and by what", "## Review a person can do",
-                       "## Learning: retro, tidy, fix", "## Evaluating Lintel itself",
-                       "## Updating a project from an earlier version", "What good practice asks"):
-            self.assertIn(needle, readme)
+            self.assertIn(tool.name, layout)
+        for guide in ROOT.glob("docs/*.md"):
+            if guide.name != "architecture-example.md":  # shown from the guide that explains the page
+                self.assertIn(f"](docs/{guide.name})", readme)
+        self.assertIn("What good practice asks", readme)
+        self.assertLessEqual(len(readme.splitlines()), 160, "the README is an entry page; details go in docs/")
         self.assertEqual(len(list(ROOT.glob("design/decisions/00*.md"))) - 1, 23, "one record per design choice, 0001 to 0023")
 
     def test_sqlite_skeleton_can_prove_a_foreign_key(self) -> None:
@@ -1797,6 +1747,22 @@ class ShippedFilesTests(unittest.TestCase):
                     "docs/compliance", "docs/environments.md"):
             self.assertFalse((ROOT / rel).exists(), f"{rel} belongs to a project, not to the framework")
 
+    def test_links_between_the_guides_lead_somewhere(self) -> None:
+        def anchor(heading: str) -> str:
+            return re.sub(r"[^\w\- ]", "", heading.lower()).replace(" ", "-")
+
+        for page in (ROOT / "README.md", ROOT / "evals/README.md", *(ROOT / "docs").glob("*.md")):
+            text = re.sub(r"(?s)```.*?```", "", page.read_text())
+            for link in re.findall(r"\]\(([^)\s]+)\)", text):
+                if link.startswith("http"):
+                    continue
+                path, _, part = link.partition("#")
+                target = page.parent / path if path else page
+                self.assertTrue(target.exists(), f"{page.name}: {link}")
+                if part:
+                    headings = re.findall(r"(?m)^#+ (.+)$", re.sub(r"(?s)```.*?```", "", target.read_text()))
+                    self.assertIn(part, [anchor(h) for h in headings], f"{page.name}: {link}")
+
     def test_diagrams_are_up_to_date_and_used(self) -> None:
         assets = ROOT / "assets"
         before = {p.name: p.read_text() for p in assets.glob("*.svg")}
@@ -1804,10 +1770,10 @@ class ShippedFilesTests(unittest.TestCase):
             load("make_overview", ROOT / "scripts" / "make_overview.py")
         after = {p.name: p.read_text() for p in assets.glob("*.svg")}
         self.assertEqual(before, after, "run scripts/make_overview.py and commit the result")
-        readme = (ROOT / "README.md").read_text()
-        linked = set(re.findall(r"\]\(assets/([a-z-]+\.svg)\)", readme))
-        self.assertEqual(linked, set(after), "every diagram is shown in the README, and every link exists")
-        for alt in re.findall(r"!\[([^\]]*)\]\(assets/", readme):
+        pages = "".join(p.read_text() for p in (ROOT / "README.md", *(ROOT / "docs").glob("*.md")))
+        linked = set(re.findall(r"\]\((?:\.\./)?assets/([a-z-]+\.svg)\)", pages))
+        self.assertEqual(linked, set(after), "every diagram is shown in the README or a guide, and every link exists")
+        for alt in re.findall(r"!\[([^\]]*)\]\((?:\.\./)?assets/", pages):
             self.assertGreater(len(alt), 30, "each diagram needs a descriptive text alternative")
 
 

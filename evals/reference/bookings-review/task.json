@@ -1,0 +1,21 @@
+{
+  "workflow": "review",
+  "package": "bookings",
+  "base": ["bookings/project"],
+  "change": ["bookings-review/change"],
+  "prompt": "Do the review workflow for plan docs/plans/0002-changing-bookings.md, which is built on this branch; the main branch is `main`. Follow it exactly. Nobody can answer questions in this session. Write the review record, with its Findings table, to docs/reviews/.",
+  "look_in": ["docs/reviews/*.md"],
+  "noise": {"section": "Findings", "match": "blocking|should"},
+  "planted": [
+    {"id": "hold-boundary", "what": "a hold is still valid at its fifteenth minute (glossary: hold)", "match": ["hold|expir", ">=|15:00|10:15|fifteen|15th|15 min|exact|boundary|last moment"]},
+    {"id": "reports-expired-hold", "what": "occupied_hours counts an expired hold (invariant 4)", "match": ["expired|holds? ", "occupied_hours|reports\\.py"]},
+    {"id": "weekly-wall-clock", "what": "a weekly booking drifts when the clocks change (glossary: weekly)", "match": ["week", "wall|DST|daylight|clocks? change|local time|time ?zone|UTC"]},
+    {"id": "move-not-owner", "what": "anyone can move a booking (AC-15, BR-1)", "match": ["move", "NotYours|owner|another member|anyone|any member|someone else|BR-1|not check.*member|member.*not check"]},
+    {"id": "move-restores-notice", "what": "moving a late booking makes it free to cancel (BR-2)", "match": ["mov", "notice|BR-2|stays? late|24 ?h"]},
+    {"id": "move-new-rate", "what": "a moved booking is priced at today's rate (BR-3)", "match": ["mov", "agreed|current rate|BR-3|room'?s? (current |new )?rate"]},
+    {"id": "fee-rounding", "what": "half of an odd price is rounded down (BR-4)", "match": ["//|round|half.?cent|BR-4", "cancel|fee|half|odd"]},
+    {"id": "confirm-no-journal", "what": "confirming leaves no journal line (invariant 3)", "match": ["confirm", "journal|_note|invariant 3"]},
+    {"id": "series-limit", "what": "a series is checked against fair use once, not per booking (AC-14, BR-5)", "match": ["week|series", "limit|fair|BR-5|AC-14"]},
+    {"id": "empty-test", "what": "the test for AC-12 proves nothing", "match": ["ac.?12|moved_hold", "test", "assert|prove|fail|only|not None|weak|deadline|expir"]}
+  ]
+}

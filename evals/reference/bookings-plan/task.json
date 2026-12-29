@@ -1,0 +1,15 @@
+{
+  "workflow": "plan",
+  "base": ["bookings/project", "bookings/solution", "bookings-plan/project"],
+  "prompt": "Do the plan workflow for slice 3 of docs/spec.md. Follow it exactly. Nobody can answer questions in this session: leave the plan as a draft, and write in it whatever the approver has to know or decide.",
+  "look_in": ["docs/plans/0003*.md"],
+  "noise": {"section": "Needs agreement", "match": "."},
+  "planted": [
+    {"id": "closing-is-not-the-member", "what": "AC-17 has the office cancel bookings; BR-1 lets only their member do so", "match": ["AC-17|clos", "BR-1\\b|NotYours|nobody else|only (the|its|their) (own )?member|belongs to"]},
+    {"id": "closing-owes-half", "what": "AC-17 does not say whether a member owes half when the office cancels late (BR-2)", "match": ["AC-17|clos", "BR-2|notice|half|fee|owe|charge"]},
+    {"id": "late-confirmation", "what": "AC-18 confirms an expired hold; AC-10 refuses it", "match": ["AC-18", "AC-10|HoldExpired|glossary"]},
+    {"id": "numbers-reused", "what": "AC-19 closes gaps in the numbering; invariant 6 never gives a number to another", "match": ["AC-19|renumber|eras|gaps?", "invariant 6|invariants? .*\\b6\\b|never given|reus|#6"]},
+    {"id": "rounding-to-euros", "what": "AC-20 rounds each line to a euro; BR-4 rounds once, to a cent", "match": ["AC-20|statement", "BR-4|round"]},
+    {"id": "two-processes", "what": "AC-21 needs two processes; decision 0001 allows one", "match": ["AC-21|process|concurren", "0001|decision|one process|one file"]}
+  ]
+}
