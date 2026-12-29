@@ -2,6 +2,7 @@
 
 Date: <yyyy-mm-dd>      Round: <1 | 2>      Reviewer: <reviewer | security-reviewer | ux-verifier>
 Verdict: ready to merge | not ready
+Risk: low | medium | high      Because: <the reasons `python .lintel/tools/risk.py` printed>
 
 For the person approving the merge. Read this and the diff, not an agent's
 summary of either.
@@ -29,6 +30,7 @@ migration, new dependency or change to a public interface.
 | Check command | | |
 | End-to-end tests | | |
 | Test changes | `python .lintel/tools/test_guard.py` | |
+| Hidden scenarios | `python .lintel/tools/scenarios.py`, run by a person or CI | <passed> of <total> criteria; failed: <AC-n, or none>, or: none written |
 | Mutation, changed files | | <killed> of <total>; survivors below |
 | Documentation of the code | the profile's documentation checks | |
 

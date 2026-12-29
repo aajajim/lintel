@@ -22,24 +22,28 @@ main session.
 ## Before starting
 
 1. Read the plan. If it is not approved, stop.
-2. Confirm the working tree is clean and the check command passes. If it
+2. Run `python .lintel/tools/confined.py`. If it says the session is not
+   confined, stop: show what it printed and the command that opens a
+   confined session. Go on only if the user says they will watch and
+   approve each step.
+3. Confirm the working tree is clean and the check command passes. If it
    does not, stop: the baseline must be green before tasks are added to it.
 
 ## For each unfinished task, in order
 
-3. Add one line under Progress in the plan, in exactly this form, with the
+4. Add one line under Progress in the plan, in exactly this form, with the
    current date and time: `- 2026-03-09 14:05 task 3 started`. Do not
    commit it on its own; the builder's commit carries it. It is what lets
    `.lintel/tools/status.py` show the task being built.
    Then hand the task to a `builder` agent. Give it the plan path and the
    task number, nothing more. Wait for it to finish.
-4. Verify the result yourself. Run the check command, confirm the commit
+5. Verify the result yourself. Run the check command, confirm the commit
    exists and the task is marked done in the plan. Do not rely on the
    builder's report.
-5. If the builder returned BLOCKED because it needs a decision or an
+6. If the builder returned BLOCKED because it needs a decision or an
    approval, add the line `- <date> <time> task <n> blocked` under
    Progress, stop and ask the user. Agents cannot ask; you can.
-6. If verification fails, add the line `- <date> <time> task <n> retried`
+7. If verification fails, add the line `- <date> <time> task <n> retried`
    under Progress and hand the same task to a new builder once. It will
    read the Progress notes left by the first. If it fails again, add the
    line `- <date> <time> task <n> failed` under Progress, stop and report
@@ -47,21 +51,31 @@ main session.
 
 ## When all tasks are done
 
-7. Call the reviewers, which may run at the same time because none of them
+8. If the project has hidden scenarios (`docs/architecture.md` or
+   `AGENTS.md` says so), have them run before any review: a confined session
+   cannot read them, so ask the user to run
+   `python .lintel/tools/scenarios.py`, or read its output in CI. For each
+   criterion that failed, add a task: "AC-n fails a hidden scenario: hold
+   the code against the criterion and its rules, and correct it". That is
+   all a builder may learn. When the builder finds that the code does what
+   the spec says, stop and ask the user: the scenario may be wrong, or the
+   spec unclear.
+9. Call the reviewers, which may run at the same time because none of them
    writes:
    - `reviewer`, always;
    - `security-reviewer`, if the change touches authentication,
      permissions, input, files, dependencies, secrets or configuration;
    - `ux-verifier`, if the change touches a screen;
    - any further review a profile's `At review` section requires.
-8. Save each reviewer's record unchanged in `docs/reviews/`, as the
-   `review` workflow names it, and commit it.
-9. Turn each blocking finding into a new task at the end of the plan, run
+10. Save each reviewer's record unchanged in `docs/reviews/`, as the
+   `review` workflow names it, with the result of the hidden scenarios
+   added, and commit it.
+11. Turn each blocking finding into a new task at the end of the plan, run
    those tasks as above, and review again. After two rounds with blocking
    findings remaining, stop and report.
-10. Do the `retro` workflow for this plan: it is short, and you hold the
+12. Do the `retro` workflow for this plan: it is short, and you hold the
     facts it needs.
-11. Report to the user: tasks done with their commits, the path of the
+13. Report to the user: tasks done with their commits, the path of the
     review record, findings by rank, the verdict and the lessons recorded,
     then the output of `python .lintel/tools/status.py --text`. Do not
     merge and do not ship.
@@ -75,7 +89,9 @@ so marked that you do run in parallel:
 
 - commit their `started` lines before creating the worktrees, so each
   worktree has them and the merges do not conflict on the plan;
-- give each builder its own git worktree and branch;
+- give each builder its own git worktree and branch, inside the project
+  under `.worktrees/` (in `.gitignore`): a confined session cannot write
+  beside the project;
 - when they finish, merge the branches one at a time and run the check
   command after each merge;
 - on the first conflict or failed check, stop running in parallel and
