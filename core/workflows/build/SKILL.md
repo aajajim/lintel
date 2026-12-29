@@ -22,7 +22,8 @@ next one. The rules of `AGENTS.md` apply; they are not repeated here.
    criterion's `Proved by:` line. See it fail for the right reason.
 4. Write the smallest change that makes it pass. Reuse what the plan named,
    and apply the conventions and the `At build` section of each profile in
-   `.lintel/profiles/`. For a screen: open it, and check its empty, loading
+   `.lintel/profiles/`. For a screen: match its drawing in
+   `docs/screens/` if there is one, open it, and check its empty, loading
    and error states and its use of the design system.
 5. Run the check command (`check`, the level that needs no network) and fix
    what it reports, never by deleting, skipping or loosening a test: one

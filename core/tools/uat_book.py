@@ -1,10 +1,11 @@
-"""Generate the acceptance test book for a release.
+"""Generate the page on which people try a release, or what one plan built.
 
 Usage:
-    python .lintel/tools/uat_book.py <release-folder> [--only S-03,S-07] [--round 2]
+    python .lintel/tools/uat_book.py <folder> [--only S-03,S-07] [--round 2]
 
-Reads <release-folder>/scenarios.json and writes
-<release-folder>/uat-test-book.html (or uat-test-book-round-N.html), a single
+The folder is a release's (`docs/releases/<version>`) or a plan's
+(`docs/trials/<plan>`). Reads <folder>/scenarios.json and writes
+<folder>/uat-test-book.html (or uat-test-book-round-N.html), a single
 file that testers open in a browser. They mark each scenario, comment, attach
 screenshots, and export one results file to send back.
 """
@@ -33,7 +34,7 @@ LABELS = {
         "notSaved": "Your answers could not be saved in this browser. Export them before closing the page.",
         "saved": "Answers are saved in this browser as you go.",
         "exported": "Results file downloaded. Send it back as described in the instructions.",
-        "environment": "Environment", "round": "Round", "instructions": "How to answer",
+        "environment": "Environment", "round": "Round", "instructions": "How to answer", "notTried": "Not in this book",
         "instructionsText": "For each scenario, follow the steps, then choose one answer. If it does not work, describe what happened and add a screenshot if it helps. When you have finished, enter your name and export your results: a file is downloaded, which you send back.",
     },
     "fr": {
@@ -50,7 +51,7 @@ LABELS = {
         "notSaved": "Vos réponses n'ont pas pu être enregistrées dans ce navigateur. Exportez-les avant de fermer la page.",
         "saved": "Vos réponses sont enregistrées dans ce navigateur au fur et à mesure.",
         "exported": "Fichier de résultats téléchargé. Renvoyez-le comme indiqué dans les consignes.",
-        "environment": "Environnement", "round": "Tour", "instructions": "Comment répondre",
+        "environment": "Environnement", "round": "Tour", "instructions": "Comment répondre", "notTried": "Absent de ce cahier",
         "instructionsText": "Pour chaque scénario, suivez les étapes puis choisissez une réponse. Si cela ne fonctionne pas, décrivez ce qui s'est passé et ajoutez une capture d'écran si elle aide à comprendre. Quand vous avez terminé, saisissez votre nom et exportez vos résultats : un fichier est téléchargé, que vous renvoyez.",
     },
 }
@@ -76,7 +77,7 @@ button.primary { background:#1f6feb; border-color:#1f6feb; color:#fff; font-weig
 #note.warn { color:var(--fail); font-weight:600; }
 main { max-width:900px; margin:0 auto; padding:20px; }
 .help { background:#fff; border:1px solid var(--line); border-radius:8px; padding:12px 16px; margin-bottom:16px; font-size:15px; }
-.help strong { display:block; margin-bottom:4px; }
+.help strong { display:block; margin-bottom:4px; } .help ul { margin:0; padding-left:22px; }
 .card { background:#fff; border:1px solid var(--line); border-left:6px solid var(--line); border-radius:8px; padding:16px 18px; margin-bottom:16px; }
 .card.pass { border-left-color:var(--pass); } .card.fail { border-left-color:var(--fail); } .card.blocked { border-left-color:var(--blocked); }
 .card.missing { outline:2px solid var(--fail); }
@@ -111,6 +112,7 @@ textarea { width:100%; min-height:70px; font:inherit; padding:8px 10px; border:1
 </header>
 <main>
   <div class="help"><strong id="helpTitle"></strong><span id="helpText"></span></div>
+  <div class="help" id="notTried" hidden><strong></strong><ul></ul></div>
   <div id="list"></div>
 </main>
 <script id="data" type="application/json">__DATA__</script>
@@ -223,6 +225,10 @@ textarea { width:100%; min-height:70px; font:inherit; padding:8px 10px; border:1
   document.getElementById('meta').textContent = meta.join('  ·  ');
   document.getElementById('helpTitle').textContent = L.instructions;
   document.getElementById('helpText').textContent = book.instructions || L.instructionsText;
+  var left = document.getElementById('notTried'), skipped = Object.keys(book.not_tried);
+  left.hidden = !skipped.length;
+  left.querySelector('strong').textContent = L.notTried;
+  skipped.forEach(function (id) { left.querySelector('ul').appendChild(el('li', id + ': ' + book.not_tried[id])); });
   var tester = document.getElementById('tester');
   tester.placeholder = L.tester; tester.setAttribute('aria-label', L.tester); tester.value = state.tester || '';
   tester.addEventListener('input', function () { state.tester = tester.value; save(); });
@@ -269,14 +275,14 @@ def load_scenarios(folder: Path) -> dict:
     """Read and validate <folder>/scenarios.json.
 
     Args:
-        folder: The release folder.
+        folder: The folder of the release or of the plan.
 
     Returns:
         The content of the file.
 
     Raises:
         BookError: The file is missing, is not valid JSON, lacks a required key, or uses a
-            scenario id twice.
+            scenario id twice, or `not_tried` is not a criterion-to-reason object.
     """
     path = folder / "scenarios.json"
     if not path.is_file():
@@ -288,6 +294,9 @@ def load_scenarios(folder: Path) -> dict:
     for key in ("release", "title", "scenarios"):
         if not book.get(key):
             raise BookError(f"{path}: '{key}' is required")
+    skipped = book.get("not_tried", {})
+    if not isinstance(skipped, dict) or not all(isinstance(why, str) and why.strip() for why in skipped.values()):
+        raise BookError(f"{path}: 'not_tried' must give a reason for each criterion")
     seen: set[str] = set()
     for n, scenario in enumerate(book["scenarios"], 1):
         for key in ("id", "title", "steps", "expected"):
@@ -305,7 +314,7 @@ def build(folder: Path, only: list[str], round_number: int) -> Path:
     """Write the test book and return its path.
 
     Args:
-        folder: The release folder, holding `scenarios.json`.
+        folder: The folder of the release or of the plan, holding `scenarios.json`.
         only: Scenario ids to include; empty for all.
         round_number: The acceptance round, shown in the book and in its file name.
 
@@ -333,6 +342,7 @@ def build(folder: Path, only: list[str], round_number: int) -> Path:
         "url": book.get("url", ""),
         "instructions": book.get("instructions", ""),
         "round": round_number,
+        "not_tried": book.get("not_tried", {}),
         "labels": LABELS[language],
         "scenarios": book["scenarios"],
     }
@@ -354,8 +364,8 @@ def main(argv: list[str] | None = None) -> int:
     Returns:
         The exit code: 0 written, 2 the scenarios file is invalid.
     """
-    parser = argparse.ArgumentParser(description="Generate the acceptance test book for a release.")
-    parser.add_argument("folder", type=Path, help="release folder containing scenarios.json")
+    parser = argparse.ArgumentParser(description="Generate the page on which people try what was built.")
+    parser.add_argument("folder", type=Path, help="folder containing scenarios.json")
     parser.add_argument("--only", default="", help="comma-separated scenario ids, for a retest round")
     parser.add_argument("--round", type=int, default=1, dest="round_number", help="test round number (default 1)")
     args = parser.parse_args(argv)

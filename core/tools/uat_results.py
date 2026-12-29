@@ -1,11 +1,11 @@
-"""Collect the testers' results for a release and summarise them.
+"""Collect what the testers of a release, or of one plan, answered and summarise it.
 
 Usage:
-    python .lintel/tools/uat_results.py <release-folder> [--require-complete]
+    python .lintel/tools/uat_results.py <folder> [--require-complete]
 
-Reads every *.json in <release-folder>/results/, extracts the screenshots to
-<release-folder>/results/screenshots/, and writes
-<release-folder>/uat-summary.md.
+Reads every *.json in <folder>/results/, extracts the screenshots to
+<folder>/results/screenshots/, and writes
+<folder>/uat-summary.md.
 
 With --require-complete the exit code is 1 unless every scenario has at
 least one pass and no open failure, which lets a pipeline use it as a gate.
@@ -84,11 +84,12 @@ def overall(statuses: list[str]) -> str:
     return "not-run"
 
 
-def collect(folder: Path) -> dict:
+def collect(folder: Path, extract: bool = True) -> dict:
     """Read the scenarios and every results file; extract screenshots.
 
     Args:
-        folder: The release folder, holding `scenarios.json` and `results/`.
+        folder: The folder of the release or of the plan, holding `scenarios.json` and `results/`.
+        extract: Whether to write the screenshots to files; without, nothing is written.
 
     Returns:
         `book`, `scenarios` by id, the `latest` answer of each tester per scenario, `warnings`
@@ -138,7 +139,7 @@ def collect(folder: Path) -> dict:
             if current and current["order"] >= order:
                 continue
             images: list[str] = []
-            for n, shot in enumerate(entry.get("screenshots") or [], 1):
+            for n, shot in enumerate((entry.get("screenshots") or []) if extract else [], 1):
                 decoded = decode_image(str(shot.get("data", "")))
                 if decoded is None:
                     warnings.append(f"{path.name}: scenario {sid}: screenshot {n} is not a usable image, ignored")
@@ -155,11 +156,23 @@ def collect(folder: Path) -> dict:
     return {"book": book, "scenarios": scenarios, "latest": latest, "warnings": warnings, "files": files}
 
 
+def by_scenario(got: dict) -> dict[str, str]:
+    """Give each scenario one result.
+
+    Args:
+        got: What `collect` returns.
+
+    Returns:
+        The combined status of the testers' latest answers, by scenario id.
+    """
+    return {sid: overall([a["status"] for (_, s), a in got["latest"].items() if s == sid]) for sid in got["scenarios"]}
+
+
 def summarise(folder: Path) -> tuple[str, bool]:
     """Return the summary text and whether acceptance is complete.
 
     Args:
-        folder: The release folder.
+        folder: The folder of the release or of the plan.
 
     Returns:
         The Markdown summary, and True when every scenario passed.
@@ -170,16 +183,14 @@ def summarise(folder: Path) -> tuple[str, bool]:
     got = collect(folder)
     book, scenarios, latest = got["book"], got["scenarios"], got["latest"]
     testers = sorted({tester for tester, _ in latest})
-    per_scenario: dict[str, str] = {}
-    for sid in scenarios:
-        per_scenario[sid] = overall([a["status"] for (_, s), a in latest.items() if s == sid])
+    per_scenario = by_scenario(got)
     counts = {status: sum(1 for v in per_scenario.values() if v == status) for status in STATUSES}
     complete = counts["pass"] == len(scenarios)
 
     lines = [
         f"# Acceptance results: {book['title']}",
         "",
-        f"Release {book['release']}. Generated from {len(got['files'])} results file(s) "
+        f"For {book['release']}. Generated from {len(got['files'])} results file(s) "
         f"by {len(testers)} tester(s). Do not edit; run the script again instead.",
         "",
         f"**{counts['pass']} pass, {counts['fail']} fail, {counts['blocked']} blocked, "
@@ -230,8 +241,8 @@ def main(argv: list[str] | None = None) -> int:
     Returns:
         The exit code: 0 written, 1 `--require-complete` given and acceptance is not complete, 2 the folder is invalid.
     """
-    parser = argparse.ArgumentParser(description="Summarise acceptance test results for a release.")
-    parser.add_argument("folder", type=Path, help="release folder containing scenarios.json and results/")
+    parser = argparse.ArgumentParser(description="Summarise what the testers answered.")
+    parser.add_argument("folder", type=Path, help="folder containing scenarios.json and results/")
     parser.add_argument("--require-complete", action="store_true", help="exit 1 unless every scenario passes")
     args = parser.parse_args(argv)
     try:

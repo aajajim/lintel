@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.2.0 (2026-12-29)
+
+What a person sees before the code, and tries before the merge.
+
+- **`/screens`** draws the screens of an approved spec as pages to click
+  through, with sample data, the chosen design system, and the empty, loading
+  and error states. `screens.py` puts them in one file, `screens.html`, with
+  phone, tablet and desktop widths and a place for your notes. Once you approve
+  them, builders match them and `ux-verifier` compares.
+- **`/try`** prepares a page for each plan: the steps, the expected result, and
+  your answer. A failure becomes a task; the corrections come back on a new
+  page. `/run` ends by preparing it, and `/ship` stops until it is accepted.
+- **A plan says** on its `Test book:` line where that page is, or why there is
+  nothing to try. A plan without the line works as before.
+- **The status page** has a section with both, and the next step names them.
+- **`spec_check.py`** also reports a screen that is incomplete or cites an
+  unknown criterion, and a criterion that a test book leaves out silently.
+- `uat_book.py` and `uat_results.py` now come with every project, at the same
+  place, no longer with staged delivery only.
+- Design record 0038.
+
+To update a project, run the installer. Nothing else is needed.
+
 ## 1.1.0 (2026-12-29)
 
 A guided setup: from nothing to a configured project in one command.

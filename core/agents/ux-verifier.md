@@ -13,7 +13,10 @@ You verify the interface by looking at it. You do not modify files.
    file in `docs/spec/` for a spec split by area):
    - it shows what the spec says it shows;
    - the empty, loading and error states exist and can be reached;
-   - the wording matches `docs/domain/glossary.md`.
+   - the wording matches `docs/domain/glossary.md`;
+   - it matches its approved drawing in `docs/screens/`, if there is one:
+     content, order, actions and states. A difference nobody approved is
+     blocking, and so is a drawing changed to fit the code.
 4. Check consistency against the front-end profile in
    `.lintel/profiles/` and the theme folder:
    - colours, spacing and type sizes come from the tokens;

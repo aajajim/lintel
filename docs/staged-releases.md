@@ -28,4 +28,8 @@ agent reads before proposing a fix. After fixes, a retest book contains only
 the scenarios to run again. The same script, with `--require-complete`,
 can gate the pipeline.
 
+With this profile the users test a release; each plan in it has been tried
+before, by you, with the same kind of page (see [Screens and test
+books](screens-and-test-books.md)). `/release` may reuse those scenarios.
+
 An agent never records a tester's answer or a sign-off.

@@ -15,7 +15,8 @@ production by hand.
 ## Steps
 
 1. Confirm the preconditions: the plan is complete, its record in
-   `docs/reviews/` has the verdict ready to merge, and a person has
+   `docs/reviews/` has the verdict ready to merge, its test book, if it
+   names one, is accepted (`status.py --text` says so), and a person has
    approved the merge, or the pipeline made it under light approval (its
    commit says `Light-approval: yes`). If any is missing, stop.
 2. Confirm CI, which runs `check --full`, is green on the merged main

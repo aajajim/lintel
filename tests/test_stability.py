@@ -44,7 +44,7 @@ def current() -> dict[str, dict[str, list[str]]]:
     profiles = [json.loads(p.read_text(encoding="utf-8")) for p in ROOT.glob("profiles/**/profile.json")]
     stages = {s for p in ROOT.glob("profiles/**/PROFILE.md") for s in re.findall(r"(?m)^## (At \w+)$", p.read_text(encoding="utf-8"))}
     return {
-        "commands": {p.relative_to(ROOT).as_posix(): arguments(p) for p in scripts},
+        "commands": {(f".lintel/tools/{p.name}" if p.parent.name == "tools" else p.relative_to(ROOT).as_posix()): arguments(p) for p in scripts},
         "documents": {p.relative_to(core / "templates").as_posix(): shape(p) for p in templates},
         "names": {
             "workflows": sorted(p.parent.name for p in ROOT.glob("**/workflows/*/SKILL.md")),

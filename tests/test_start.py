@@ -91,7 +91,7 @@ class SetupTests(StartCase):
         self.assertFalse((self.project / ".claude").exists())
         self.assertFalse((self.project / ".github").exists(), "the starter for GitHub does not suit these answers")
         self.assertTrue((self.project / ".git").is_dir())
-        self.assertEqual(len(json.loads((self.project / ".vscode/tasks.json").read_text())["tasks"]), 2)
+        self.assertEqual(len(json.loads((self.project / ".vscode/tasks.json").read_text())["tasks"]), 3)
         # The company's profiles are found again without naming the folder.
         self.assertEqual(self.run_it()[0], 0)
         self.assertIn("hosting/openshift", self.profiles())

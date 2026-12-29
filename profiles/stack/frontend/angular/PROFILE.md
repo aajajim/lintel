@@ -34,7 +34,7 @@ code, and prefer it to remembered conventions.
 
 ## Design system
 
-- One component library, chosen at the skeleton stage and recorded as a
+- One component library, chosen at setup or by the skeleton stage and recorded as a
   decision (for example Angular Material with the CDK, or the
   organisation's own library).
 - Theme through the library's tokens and CSS custom properties, defined in
@@ -96,6 +96,12 @@ there is a finding even when the screen looks right.
 | Full JSDoc | the same rules on functions and classes that are not exported | regulated | no |
 | Bundle budgets                 | `budgets` in `angular.json`, as errors | regulated     | no |
 | Mutation score, changed files | Stryker on the files the change touches, against the threshold set at skeleton | regulated | no |
+
+## At screens
+
+Draw only what the chosen library offers, in its look and spacing. Name the
+component in a comment before each use (`<!-- mat-table -->`), so that the builder
+takes the real one. For a component the library lacks, say so to the user.
 
 ## At skeleton
 

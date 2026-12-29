@@ -20,8 +20,8 @@
 <line x1="448" y1="88.0" x2="463" y2="88.0" stroke="#57606A" stroke-width="1.5" marker-end="url(#a)"/>
 <rect x="466" y="64" width="124" height="48" rx="24" fill="#E6EEFB" stroke="#3B6FD4" stroke-width="1.5"/>
 <text x="528.0" y="94" font-size="15" font-weight="600" fill="#1F2328" text-anchor="middle">4 Design</text>
-<text x="528.0" y="136" font-size="12.5" font-weight="600" fill="#57606A" text-anchor="middle">decisions</text>
-<text x="528.0" y="154" font-size="12.5" font-weight="400" fill="#57606A" text-anchor="middle">contracts</text>
+<text x="528.0" y="136" font-size="12.5" font-weight="600" fill="#57606A" text-anchor="middle">screens</text>
+<text x="528.0" y="154" font-size="12.5" font-weight="400" fill="#57606A" text-anchor="middle">decisions, contracts</text>
 <line x1="592" y1="88.0" x2="607" y2="88.0" stroke="#57606A" stroke-width="1.5" marker-end="url(#a)"/>
 <rect x="610" y="64" width="124" height="48" rx="24" fill="#E6EEFB" stroke="#3B6FD4" stroke-width="1.5"/>
 <text x="672.0" y="94" font-size="15" font-weight="600" fill="#1F2328" text-anchor="middle">5 Skeleton</text>

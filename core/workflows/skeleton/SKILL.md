@@ -15,7 +15,8 @@ Build no feature from the spec in this workflow.
 
 1. Read the spec (`docs/spec.md`, or `docs/spec/` for a spec split by
    area), `.lintel/manifest.json` and every profile document in
-   `.lintel/profiles/`. If the spec is not approved, stop.
+   `.lintel/profiles/`. If the spec, or a drawing in `docs/screens/`, is not
+   approved, stop.
 2. If a stack slot the spec needs has no profile (for example the spec has
    screens and no front-end profile is installed), stop and tell the user
    to add one with the installer. Do not choose a stack yourself.
@@ -29,7 +30,8 @@ Build no feature from the spec in this workflow.
    verify those and build only what is missing. Otherwise create the project
    structure each stack profile describes.
 5. Build one trivial slice through every installed slot: one entity from
-   the spec, stored, served, displayed, with access denied by default.
+   the spec, stored, served, displayed, with access denied by default. The
+   theme takes the values at the head of `docs/screens/style.css` if it exists.
    Then apply the `At skeleton` section of every profile.
 6. Wire every check the profiles require at the installed rigor level
    behind a single check command with two levels (see `The check command`

@@ -1,6 +1,6 @@
 {
  "commands": {
-  "core/tools/alerts.py": [
+  ".lintel/tools/alerts.py": [
    "--project",
    "--seen",
    "--source",
@@ -9,18 +9,18 @@
    "list",
    "record"
   ],
-  "core/tools/approval.py": [
+  ".lintel/tools/approval.py": [
    "--base",
    "--evidence",
    "project"
   ],
-  "core/tools/change_size.py": [
+  ".lintel/tools/change_size.py": [
    "--base",
    "--limit",
    "project"
   ],
-  "core/tools/check.py": [],
-  "core/tools/confined.py": [
+  ".lintel/tools/check.py": [],
+  ".lintel/tools/confined.py": [
    "--allow-host",
    "--container",
    "--network",
@@ -29,55 +29,59 @@
    "start",
    "tool"
   ],
-  "core/tools/cost.py": [
+  ".lintel/tools/cost.py": [
    "--write",
    "project"
   ],
-  "core/tools/docs_check.py": [
+  ".lintel/tools/docs_check.py": [
    "project"
   ],
-  "core/tools/ready.py": [
+  ".lintel/tools/ready.py": [
    "project"
   ],
-  "core/tools/risk.py": [
+  ".lintel/tools/risk.py": [
    "--base",
    "project"
   ],
-  "core/tools/scenarios.py": [
+  ".lintel/tools/scenarios.py": [
    "--detail",
    "--from",
    "project"
   ],
-  "core/tools/spec_check.py": [
+  ".lintel/tools/screens.py": [
+   "--check",
+   "project"
+  ],
+  ".lintel/tools/spec_check.py": [
    "--drafts",
    "project"
   ],
-  "core/tools/status.py": [
+  ".lintel/tools/status.py": [
    "--json",
    "--out",
    "--text",
    "--watch",
    "project"
   ],
-  "core/tools/stop_check.py": [],
-  "core/tools/test_guard.py": [
+  ".lintel/tools/stop_check.py": [],
+  ".lintel/tools/test_guard.py": [
    "--base",
    "project"
   ],
-  "profiles/delivery/staged-release/tools/uat_book.py": [
+  ".lintel/tools/uat_book.py": [
    "--only",
    "--round",
    "folder"
   ],
-  "profiles/delivery/staged-release/tools/uat_results.py": [
+  ".lintel/tools/uat_results.py": [
    "--require-complete",
    "folder"
   ],
-  "profiles/rigor/regulated/tools/build_records.py": [
+  ".lintel/tools/build_records.py": [
    "--since",
    "project"
   ],
-  "profiles/rigor/regulated/tools/check_commit_trailers.py": [],
+  ".lintel/tools/check_commit_trailers.py": [],
   "scripts/install.py": [
    "--add",
    "--check",
@@ -193,6 +197,7 @@
    "Dated notes:",
    "Size:",
    "Status:",
+   "Test book:",
    "Work:"
   ],
   "docs/spec.md": [
@@ -265,6 +270,13 @@
    "| Criterion | Test | Would it fail without the behaviour | Failure path tested |",
    "| Rank | File and line | What is wrong | When it fails |"
   ],
+  "on-demand/docs/screens/README.md": [
+   "## Decided while drawing",
+   "## Screens",
+   "Design system:",
+   "Status:",
+   "| Screen | File | Criteria | States left out |"
+  ],
   "on-demand/docs/spec/README.md": [
    "## Areas",
    "## Boundaries",
@@ -324,11 +336,13 @@
    "retro",
    "review",
    "run",
+   "screens",
    "ship",
    "skeleton",
    "spec",
    "tidy",
-   "triage"
+   "triage",
+   "try"
   ],
   "agents": [
    "builder",
@@ -375,6 +389,7 @@
    "At measure",
    "At plan",
    "At review",
+   "At screens",
    "At ship",
    "At skeleton",
    "At spec",
