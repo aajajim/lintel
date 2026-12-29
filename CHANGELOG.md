@@ -21,6 +21,9 @@ the code can be held against scenarios its builder never sees.
   Found that way: Kilo Code's rules do not hold for its shell commands.
 - A larger evaluation task for `plan`: 8 areas, 34 rules, 13 conflicts.
 - Parallel builders use `.worktrees/` inside the project.
+- Evaluated on included usage: two confined builds passed every hidden test,
+  and the scenarios caught a defect the tests let through
+  ([results](evals/results/2026-12-29-independent-checks.md)).
 - Design records 0026 to 0028.
 
 To update a project, run the installer, add `.worktrees/` to `.gitignore`,
